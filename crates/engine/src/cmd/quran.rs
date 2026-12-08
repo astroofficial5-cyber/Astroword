@@ -4,6 +4,8 @@
 use serde_json::{Value, json};
 use wordcraft_doc::StoryRef;
 use wordcraft_doc::indexes::{Anchor, IndexKind};
+use wordcraft_doc::para::InlineObject;
+use wordcraft_doc::props::CharProps;
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -58,8 +60,15 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
     // adds none; al-Fatiha 1 is a verse, so it adds its own.
     if before.story == StoryRef::Body {
         let anchor = Anchor::Position { path: before.path.0.iter().map(|&i| i as usize).collect(), offset: before.off };
-        let text = format!("{} {}", found.sura_name, wordcraft_quran::arabic_digits(found.ayah));
-        s.doc.indexes.add(IndexKind::Ayah, text, anchor);
+        let entry = format!("{} {}", found.sura_name, wordcraft_quran::arabic_digits(found.ayah));
+        s.doc.indexes.add(IndexKind::Ayah, entry.clone(), anchor);
+        // The same entry in Word's own model: an XE mark of type آيات whose text is the citation,
+        // so the verse is still in the ayat index in a file that has lost our registry.
+        let instr = format!("XE \"{entry}\" \\f \"{}\"", IndexKind::Ayah.word_type());
+        let field = InlineObject::Field { instr, result: String::new(), locked: false, dirty: false, code: false, form: String::new() };
+        s.doc
+            .insert_object(&after, field, &CharProps { hidden: Some(true), ..Default::default() })
+            .map_err(|e| CmdError::Params(e.to_string()))?;
     }
     sel_result(s)
 }
