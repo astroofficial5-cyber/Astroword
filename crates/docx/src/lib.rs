@@ -4,6 +4,10 @@
 //! between the shared `craft-wordmodel` and Astroword's application document model.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+/// The name this fork writes into `docProps/app.xml`. Upstream's name must not appear in a
+/// modified copy (the licence condition), and the writer takes its name once per process.
+pub const APP_NAME: &str = "Astroword";
+
 mod fit;
 mod indexes;
 mod model_bridge;

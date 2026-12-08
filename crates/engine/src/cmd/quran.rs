@@ -2,6 +2,8 @@
 //! citation (sura name and ayah number), set in Amiri.
 
 use serde_json::{Value, json};
+use wordcraft_doc::StoryRef;
+use wordcraft_doc::indexes::{Anchor, IndexKind};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -29,9 +31,18 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
     };
     let found = wordcraft_quran::verse(sura, ayah)
         .ok_or_else(|| CmdError::Params(format!("no verse {sura}:{ayah} in the embedded text")))?;
-    let text = wordcraft_quran::insert_text(&found);
+    // A sura's head carries the basmala unnumbered: it is not an ayah, so it is printed above the
+    // verse and gets no number, no citation and no index entry. al-Fatiha keeps its basmala as
+    // ayah 1 and at-Tawba has none, so neither gets a head; 27:30's basmala stays inside its ayah.
+    let head = wordcraft_quran::sura_head(&found);
+    let mut text = String::new();
+    if let Some(head) = head {
+        text.push_str(head);
+        text.push('\n');
+    }
+    text.push_str(&wordcraft_quran::insert_body_text(&found));
     let before = s.sel.focus.clone();
-    s.run("text.insert", &json!({"text": text, "raw": true}))?;
+    s.run("text.insert", &json!({"text": text, "raw": true, "paragraphs": true}))?;
     let after = s.sel.focus.clone();
     // The whole verse, text and citation, is one run in the verse font: the characters just
     // typed, not the word around them.
@@ -42,6 +53,13 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
                 c.font_cs = Some(FONT.to_string());
             })
             .map_err(|e| CmdError::Params(e.to_string()))?;
+    }
+    // The ayat index: one entry per verse inserted. The basmala above it is not a verse, so it
+    // adds none; al-Fatiha 1 is a verse, so it adds its own.
+    if before.story == StoryRef::Body {
+        let anchor = Anchor::Position { path: before.path.0.iter().map(|&i| i as usize).collect(), offset: before.off };
+        let text = format!("{} {}", found.sura_name, wordcraft_quran::arabic_digits(found.ayah));
+        s.doc.indexes.add(IndexKind::Ayah, text, anchor);
     }
     sel_result(s)
 }

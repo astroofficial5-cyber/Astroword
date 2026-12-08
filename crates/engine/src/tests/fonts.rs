@@ -322,6 +322,7 @@ fn missing_fonts_are_what_layout_drew_in_shown_text() {
             kind: wordcraft_doc::PartKind::TextBox,
             blocks: vec![wordcraft_doc::para_block(para_in("gone", "Wordcraft Orphan Face"))],
             body: Default::default(),
+            stream: 0,
         },
     );
     let names: Vec<String> = missing_in(doc).into_iter().map(|f| f.font).collect();

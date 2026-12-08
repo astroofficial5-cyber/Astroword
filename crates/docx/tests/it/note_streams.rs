@@ -1,0 +1,45 @@
+//! A document with no note streams: the stream fields are inert and nothing is written for them.
+
+/// An ordinary document (no notes at all) round trips with no streams and no stream part.
+#[test]
+fn a_document_without_notes_has_no_streams() {
+    let doc = wordcraft_doc::Document::from_text("Alpha\nBeta");
+    let bytes = wordcraft_docx::write(&doc).expect("write");
+    let back = wordcraft_docx::read(&bytes).expect("read");
+    assert!(back.note_streams.is_empty(), "no stream definitions may appear");
+    assert!(back.parts.values().all(|p| p.stream == 0), "every part is in stream 0");
+    assert!(!back.passthrough.keys().any(|k| k.to_ascii_lowercase().contains("astrowordindexes")));
+}
+
+/// A document carrying a footnote part writes no stream definition for it: stream 0 is not
+/// written down, it is the absence of one, and the round trip leaves it absent.
+///
+/// (An unreferenced footnote part is not written at all, which is existing behaviour and not
+/// this change: a note survives because something in the text points at it.)
+#[test]
+fn a_stream_zero_note_writes_no_stream_definition() {
+    let mut doc = wordcraft_doc::Document::from_text("Alpha");
+    let Some(id) = wordcraft_doc::free_id(doc.parts.keys().max().copied(), doc.parts.keys().copied(), 100) else {
+        panic!("no free part id")
+    };
+    let note = wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("note text", Default::default()));
+    doc.parts.insert(
+        id,
+        wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Footnote, blocks: vec![note], body: Default::default(), stream: 0 },
+    );
+    let bytes = wordcraft_docx::write(&doc).expect("write");
+    let back = wordcraft_docx::read(&bytes).expect("read");
+    assert!(back.note_streams.is_empty(), "stream 0 is never written as a definition");
+    assert_eq!(back.note_stream_of(id), 0);
+}
+
+/// A part that names a stream the document does not define counts as stream 0, never as a phantom.
+#[test]
+fn an_undefined_stream_is_normalized_to_zero() {
+    let mut doc = wordcraft_doc::Document::from_text("Alpha");
+    let Some(id) = wordcraft_doc::free_id(doc.parts.keys().max().copied(), doc.parts.keys().copied(), 100) else {
+        panic!("no free part id")
+    };
+    doc.parts.insert(id, wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Footnote, blocks: vec![], body: Default::default(), stream: 3 });
+    assert_eq!(doc.note_stream_of(id), 0);
+}

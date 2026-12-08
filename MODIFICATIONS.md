@@ -52,3 +52,16 @@ replaces them.
   rather than discovered later.
 - Verified by unit tests only so far (registry logic, ids never reused, DOCX write/read round trip,
   no part when empty, foreign part ignored). No layout or UI work yet.
+
+## Basmala at the head of a sura (insert.quranVerse)
+
+- The basmala is never composed: the text is the asset's own. `wordcraft_quran::basmala()` is ayah
+  1 of al-Fatiha, and a sura's head is the exact prefix of that sura's own first ayah, cut where the
+  basmala's letters end (marks ignored when comparing, characters taken verbatim). Two suras, 95
+  and 97, spell it with a different mark on the first letter; each keeps its own spelling.
+- Inserting the first ayah of a sura other than al-Fatiha and at-Tawba puts the basmala above the
+  verse as its own paragraph, unnumbered and with no citation. al-Fatiha 1 is the basmala numbered
+  as ayah 1; at-Tawba 1 has none; 27:30 keeps the basmala inside the ayah, untouched.
+- Each inserted verse adds one entry to the document's ayat index; the unnumbered basmala adds
+  none, because it is not a verse.
+- `docProps/app.xml` now names Astroword rather than upstream's name.

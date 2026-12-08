@@ -287,7 +287,7 @@ pub(super) fn finish(s: &mut Session, v: &Value) -> CmdResult {
                 let mut blocks = part.blocks.clone();
                 let mut c = record;
                 merge_blocks(s, &mut blocks, &mut c, to, 0);
-                out.parts.insert(next_id, Part { kind: part.kind, blocks, body: part.body });
+                out.parts.insert(next_id, Part { kind: part.kind, blocks, body: part.body, stream: part.stream });
                 map.push((*id, next_id));
                 next_id += 1;
             }

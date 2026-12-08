@@ -462,6 +462,8 @@ fn add_custom_part(document: &mut craft_wordmodel::Document, part: &str, xml: Ve
 
 /// Converts a Astroword document to the shared model for serialization.
 pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmodel::Document, DocxError> {
+    // Everything this crate writes is Astroword's, including the name in docProps/app.xml.
+    craft_docx::set_application_name(crate::APP_NAME);
     let mut document = craft_wordmodel::Document::new();
     document.body = blocks_to_shared(&source.body)?;
     document.last_section = convert_ref(&source.last_section)?;

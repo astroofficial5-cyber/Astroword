@@ -72,6 +72,64 @@ pub fn arabic_digits(n: u16) -> String {
     n.to_string().chars().map(|c| DIGITS[c.to_digit(10).unwrap_or(0) as usize]).collect()
 }
 
+/// The basmala exactly as the asset writes it: ayah 1 of al-Fatiha, where it is a numbered ayah.
+/// Nothing here composes it; these are the asset's own characters.
+pub fn basmala() -> &'static str {
+    match verse(1, 1) {
+        Some(v) => v.text,
+        None => "",
+    }
+}
+
+/// Whether `c` is an Arabic combining mark (haraka, shadda, sukun, dagger alif, Quranic marks),
+/// which carries no letter of its own.
+fn is_mark(c: char) -> bool {
+    matches!(c as u32,
+        0x0610..=0x061A | 0x064B..=0x065F | 0x0670 | 0x06D6..=0x06ED | 0x08D3..=0x08FF)
+}
+
+/// The letters `s` is built on, with the byte index of each, ignoring the marks over and under it.
+fn letters(s: &str) -> Vec<(usize, char)> {
+    s.char_indices().filter(|&(_, c)| !is_mark(c)).collect()
+}
+
+/// The unnumbered basmala a sura's head displays, or `None` when the sura has none of its own.
+///
+/// The asset merges the basmala into the first ayah of every sura except at-Tawba, so the head is
+/// the exact prefix of that ayah, cut where the basmala's letters end. The prefix comes from the
+/// ayah itself, not from another sura, because two suras (95 and 97) spell the basmala with a
+/// different mark on its first letter, and the book must print what the asset has for that sura.
+///
+/// al-Fatiha keeps its basmala numbered as ayah 1 and at-Tawba has none, so both give `None`; any
+/// ayah other than the first gives `None`, which leaves 27:30's basmala inside its ayah.
+pub fn sura_head(v: &Verse) -> Option<&'static str> {
+    if v.ayah != 1 || v.sura == 1 || v.sura == 9 {
+        return None;
+    }
+    let want = letters(basmala());
+    if want.is_empty() {
+        return None;
+    }
+    let have = letters(v.text);
+    if have.len() < want.len() {
+        return None;
+    }
+    if !want.iter().zip(&have).all(|((_, a), (_, b))| a == b) {
+        return None;
+    }
+    // Cut at the next letter after the basmala's, so the cut never falls inside a letter's marks.
+    let cut = have.get(want.len()).map_or(v.text.len(), |&(i, _)| i);
+    Some(&v.text[..cut])
+}
+
+/// The ayah's own text without the sura-head basmala: what follows the head in the same ayah.
+pub fn verse_body(v: &Verse) -> &'static str {
+    match sura_head(v) {
+        Some(head) => v.text[head.len()..].trim_start(),
+        None => v.text,
+    }
+}
+
 /// The verse's citation as the book prints it: ﴿البقرة: ٢٥٥﴾.
 pub fn reference_text(v: &Verse) -> String {
     format!("﴿{}: {}﴾", v.sura_name, arabic_digits(v.ayah))
@@ -80,6 +138,12 @@ pub fn reference_text(v: &Verse) -> String {
 /// What an insert puts in the document: the vocalized text, then its citation.
 pub fn insert_text(v: &Verse) -> String {
     format!("{} {}", v.text, reference_text(v))
+}
+
+/// What an insert puts in the document when the sura's head basmala is printed above the verse:
+/// the ayah's own text (the head's words are not repeated), then its citation.
+pub fn insert_body_text(v: &Verse) -> String {
+    format!("{} {}", verse_body(v), reference_text(v))
 }
 
 #[cfg(test)]
@@ -114,6 +178,53 @@ mod tests {
             total += usize::from(n);
         }
         assert_eq!(total, AYAH_COUNT);
+    }
+
+    #[test]
+    fn the_basmala_is_the_assets_own_verse_text() {
+        assert_eq!(basmala(), verse(1, 1).unwrap().text);
+        assert!(basmala().starts_with('ب'));
+    }
+
+    #[test]
+    fn a_sura_head_is_the_assets_own_prefix() {
+        assert_eq!(sura_head(&verse(1, 1).unwrap()), None);
+        assert_eq!(sura_head(&verse(9, 1).unwrap()), None);
+        assert_eq!(sura_head(&verse(2, 255).unwrap()), None);
+        assert_eq!(sura_head(&verse(27, 30).unwrap()), None);
+        let two = verse(2, 1).unwrap();
+        assert_eq!(sura_head(&two), Some(basmala()));
+        assert_eq!(verse_body(&two), "الٓمٓ");
+        for sura in [95u16, 97] {
+            let v = verse(sura, 1).unwrap();
+            let head = sura_head(&v).expect("a head");
+            assert!(v.text.starts_with(head));
+            assert_ne!(head, basmala(), "sura {sura} has its own spelling");
+            assert!(!verse_body(&v).is_empty());
+        }
+        // The ayah's own text follows the head: it starts at the head's end and no longer starts
+        // with the basmala's first letter. Written as a property, not a typed verse, because a
+        // retyped Arabic literal is exactly the mistake this function exists to avoid.
+        let one12 = verse(112, 1).unwrap();
+        let head = sura_head(&one12).unwrap();
+        let body = verse_body(&one12);
+        assert_eq!(one12.text.trim_start_matches(head).trim_start(), body);
+        assert!(!body.starts_with('ب'), "the head was not cut off: {body}");
+    }
+
+    #[test]
+    fn every_sura_head_is_a_real_prefix_of_its_own_first_ayah() {
+        for sura in 1..=SURA_COUNT {
+            let v = verse(sura, 1).unwrap();
+            match sura_head(&v) {
+                Some(head) => {
+                    assert!(v.text.starts_with(head), "sura {sura}");
+                    assert!(letters(head).len() == letters(basmala()).len(), "sura {sura}");
+                    assert!(!verse_body(&v).is_empty(), "sura {sura} lost its ayah text");
+                }
+                None => assert!(sura == 1 || sura == 9, "sura {sura} has no head"),
+            }
+        }
     }
 
     #[test]
