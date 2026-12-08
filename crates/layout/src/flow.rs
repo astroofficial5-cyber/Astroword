@@ -981,7 +981,7 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
 fn notes_limit(pb: &PageBuilder, new_notes: &[NoteBox], line_notes: &[NoteBox]) -> f32 {
     let height = |notes: &[NoteBox]| notes.iter().map(|n| n.h).sum::<f32>();
     // A block that opens here brings its own stream's separator (stream 0's for an ordinary note).
-    let sep = |notes: &[NoteBox]| notes.first().map_or(0.0, |n| pb.seps_for(n.stream).sep_h(false));
+    let sep = |notes: &[NoteBox]| notes.first().map_or(0.0, |n| pb.open_h(n.stream));
     let extra = height(line_notes) + if pb.notes.is_empty() && new_notes.is_empty() { sep(line_notes) } else { 0.0 };
     pb.bottom - height(new_notes) - if pb.notes.is_empty() && !new_notes.is_empty() { sep(new_notes) } else { 0.0 } - extra
 }

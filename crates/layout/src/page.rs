@@ -157,6 +157,12 @@ impl PageBuilder<'_> {
     pub(crate) fn seps_for(&self, stream: u8) -> &NoteSeps {
         stream_seps(&self.seps, &self.streams, stream)
     }
+    /// The room a stream's block takes before its first note: the rule it opens with and the
+    /// layer's name above it.
+    pub(crate) fn open_h(&self, stream: u8) -> f32 {
+        let head = self.streams.get(&stream).and_then(|a| a.heading.as_ref()).map_or(0.0, |(_, h)| *h);
+        self.seps_for(stream).sep_h(false) + head
+    }
     /// Where a stream's block sits among the page's blocks: its document order, then its id.
     pub(crate) fn rank(&self, stream: u8) -> (i32, u8) {
         stream_rank(&self.streams, stream)
@@ -217,11 +223,24 @@ impl PageBuilder<'_> {
             let (stream, cont) = (n.stream, n.cont);
             let opens = open != Some(stream);
             let sep = if opens { self.seps_for(stream).sep_h(cont) } else { 0.0 };
-            let room = self.orig_bottom - (y + sep);
+            // A block that opens carries the layer's name, which takes its own room.
+            let head = if opens { self.streams.get(&stream).and_then(|a| a.heading.clone()) } else { None };
+            let head_h = head.as_ref().map_or(0.0, |(_, h)| *h);
+            let room = self.orig_bottom - (y + sep + head_h);
             if fits || n.h <= room + 0.01 {
                 if opens {
                     rules.push((stream, cont, y));
                     y += sep;
+                    if let Some((items, h)) = &head {
+                        if let Some(pg) = self.pages.last_mut() {
+                            pg.items.extend(items.iter().cloned().map(|mut it| {
+                                it.translate(x, y);
+                                it
+                            }));
+                        }
+                        y += h;
+                        end = y;
+                    }
                     open = Some(stream);
                 }
                 let ny = y;
@@ -243,6 +262,16 @@ impl PageBuilder<'_> {
             if opens && (cut.is_some() || first) {
                 rules.push((stream, cont, y));
                 y += sep;
+                if let Some((items, h)) = &head {
+                    if let Some(pg) = self.pages.last_mut() {
+                        pg.items.extend(items.iter().cloned().map(|mut it| {
+                            it.translate(x, y);
+                            it
+                        }));
+                    }
+                    y += h;
+                    end = y;
+                }
                 open = Some(stream);
             }
             match cut {

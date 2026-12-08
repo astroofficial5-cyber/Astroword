@@ -61,6 +61,9 @@ pub struct NoteStream {
     /// Print this layer's notes inline in the matn, in brackets, instead of a block at the foot of
     /// the page: the way the Sunnah editions print their variant readings. Margin mode only.
     pub inline: bool,
+    /// Print the layer's name above its block, the way an edition titles its apparatus. Unset: on
+    /// when the layer has a name.
+    pub heading: Option<bool>,
     /// Numbering: `num_fmt`, `num_start`, `num_restart`. `pos` is ignored (a stream is always a
     /// page-foot layer).
     pub props: crate::section::NoteProps,

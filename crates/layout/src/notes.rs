@@ -151,6 +151,8 @@ pub(crate) struct StreamArea {
     pub(crate) seps: NoteSeps,
     /// (the stream's document order, its id): its place on the page, top to bottom.
     pub(crate) rank: (i32, u8),
+    /// The layer's name, laid out to stand above its block on each page it appears on.
+    pub(crate) heading: Option<(Vec<Placed>, f32)>,
 }
 
 /// The separators a stream's block opens with: its own, or stream 0's when it has none of its own
@@ -177,7 +179,21 @@ pub(crate) fn stream_areas(ctx: &mut Ctx, doc: &Document, width: f32) -> std::co
         }
         let own = if def.separators.is_empty() { &base } else { &def.separators };
         let seps = NoteSeps::new(ctx, own, width);
-        map.insert(id, StreamArea { seps, rank: (def.order, id) });
+        // An edition titles its apparatus: the layer's name stands above its block. A layer with
+        // no name, or one that turned its heading off, opens straight at the rule.
+        let heading = if def.name.trim().is_empty() || def.heading == Some(false) {
+            None
+        } else {
+            let mut p = Paragraph::new().styled("FootnoteText");
+            let props = wordcraft_doc::CharProps { bold: Some(true), ..Default::default() };
+            // The heading follows the section's direction, as the notes themselves do.
+            let rtl = doc.sections().first().is_some_and(|(_, sec)| sec.rtl);
+            match p.insert_text(0, def.name.trim(), &props) {
+                Ok(_) => Some(sep_box(ctx, &note_blocks(&vec![wordcraft_doc::para_block(p)], rtl), width)),
+                Err(_) => None,
+            }
+        };
+        map.insert(id, StreamArea { seps, rank: (def.order, id), heading });
     }
     map
 }
