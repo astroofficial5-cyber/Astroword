@@ -221,7 +221,12 @@ pub(crate) fn size_menu(ui: &mut Ui, app: &mut WordApp) {
         // way (`21 cm × 29,7 cm`, #838).
         let name = if n.starts_with("Envelope ") { tl!(n) } else { n };
         let (width, height) = (app.session.format_length(*w), app.session.format_length(*h));
-        let label = crate::i18n::fmt(tl!("{paper}   {width} × {height}"), &[("paper", name), ("width", &width), ("height", &height)]);
+        // A name that already carries its dimensions (17 × 24 cm) is the whole label.
+        let label = if n.contains('×') {
+            name.to_string()
+        } else {
+            crate::i18n::fmt(tl!("{paper}   {width} × {height}"), &[("paper", name), ("width", &width), ("height", &height)])
+        };
         MenuItem::command(CommandRef::with_params("layout.size", json!({"name": n}))).label(label).check(current == Some(*n)).show(ui);
     }
     Divider::horizontal().show(ui);

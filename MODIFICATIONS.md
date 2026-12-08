@@ -22,6 +22,18 @@ Modifications made by the fork's maintainers, December 2026:
 - Added a 17x24 cm test document and its measurement scripts under
   `/downloads/book/` (not part of this repository).
 
+- Added a 17 × 24 cm (170 × 240 mm) paper size to the size menu, and gave
+  that preset a 10 mm default inside gutter for a section that has none.
+
+Verification note: the rename is a string and asset rename only. It is not
+compiler-verified for the user interface crate, because this build machine
+cannot build `harfbuzz-subset-sys` (the C++ compiler is killed by the OOM
+killer, reproduced with `-j 1` and with `-O0`). Every changed Rust line was
+checked to be identical to the line it replaced once the brand token is
+normalised (551 lines removed, 551 added, 0 mismatches), and the icon files
+were checked to be valid in their formats. The parts of the interface that
+were not compiled are listed in the commit message.
+
 Upstream licence and attribution notices are unchanged: see `LICENSE`,
 `ATTRIBUTION.md` and the per-directory notices. Nothing in this file removes or
 replaces them.

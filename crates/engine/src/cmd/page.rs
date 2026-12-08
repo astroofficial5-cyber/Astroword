@@ -624,6 +624,11 @@ pub fn margins_fit(page: (f32, f32), (t, b, l, r): (f32, f32, f32, f32), gutter:
 pub const MIN_PAGE_SIDE: f32 = 7.2;
 pub const MAX_PAGE_SIDE: f32 = 1584.0;
 
+/// The 17 x 24 cm preset (`crates/geom` `PAPER_SIZES`), the size Arabic critical editions use.
+const BOOK_PAPER: &str = "17 × 24 cm";
+/// Its default inside gutter: 10 mm, what a sewn book of this size needs for the fold.
+const BOOK_GUTTER: f32 = 28.35;
+
 /// Change paper size of the selected section(s) to the given dimensions or preset name.
 fn size(s: &mut Session, v: &Value) -> CmdResult {
     let (w, h) = if let Some(n) = p::str(v, "name") {
@@ -652,7 +657,18 @@ fn size(s: &mut Session, v: &Value) -> CmdResult {
     if !selected_section_ends(s).into_iter().all(fits) {
         return Err(CmdError::Params(MARGINS_DONT_FIT.into()));
     }
-    with_sect(s, |x| (x.page_w, x.page_h) = oriented(x))
+    let preset = p::str(v, "name").and_then(|n| wordcraft_geom::paper_by_name(n)).is_some_and(|(n, _, _)| n == BOOK_PAPER);
+    let out = with_sect(s, |x| (x.page_w, x.page_h) = oriented(x));
+    // A bound book at this size wants an inside gutter; only a section that has none yet gets
+    // the default, so a gutter the author set is never overwritten.
+    if preset {
+        let _ = with_sect(s, |x| {
+            if x.gutter == 0.0 {
+                x.gutter = BOOK_GUTTER;
+            }
+        });
+    }
+    out
 }
 
 fn columns(s: &mut Session, v: &Value) -> CmdResult {

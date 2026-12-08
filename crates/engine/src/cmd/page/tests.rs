@@ -908,3 +908,20 @@ fn exact_margins_survive_margins_and_orientation() {
     sides.sort_by(f32::total_cmp);
     assert_eq!(sides, [40.0, 60.0], "the exact margins' sizes go to the sides");
 }
+
+/// The 17 x 24 cm book preset sets the page and gives a section with no gutter the book gutter;
+/// a gutter the author set is left alone.
+#[test]
+fn book_preset_sets_page_and_default_gutter() {
+    let mut s = doc();
+    assert_eq!(sect(&s).gutter, 0.0);
+    s.run("layout.size", &json!({"name": "17 × 24 cm"})).unwrap();
+    let x = sect(&s);
+    assert_eq!((x.page_w, x.page_h), (481.89, 680.31));
+    assert_eq!(x.gutter, 28.35);
+
+    // A gutter the author set survives choosing the preset again.
+    s.run("layout.pageSetup", &with_section(|v| v["gutter"] = json!(56.7))).unwrap();
+    s.run("layout.size", &json!({"name": "17 × 24 cm"})).unwrap();
+    assert_eq!(sect(&s).gutter, 56.7);
+}

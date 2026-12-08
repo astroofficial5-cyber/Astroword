@@ -365,6 +365,8 @@ pub const PAPER_SIZES: &[(&str, f32, f32)] = &[
     ("A5", 419.53, 595.28),
     ("B4 (JIS)", 728.5, 1031.8),
     ("B5 (JIS)", 515.9, 728.5),
+    // 170 x 240 mm, the common size for Arabic critical editions (tahqiq).
+    ("17 × 24 cm", 481.89, 680.31),
     ("Tabloid", 792.0, 1224.0),
     ("Statement", 396.0, 612.0),
     ("Envelope #10", 297.0, 684.0),
@@ -639,6 +641,11 @@ mod tests {
         assert_eq!(paper_by_name(" a4 ").map(|p| p.0), Some("A4"));
         assert_eq!(paper_by_name("Legal").map(|p| (p.1, p.2)), Some((612.0, 1008.0)));
         assert_eq!(paper_by_name("Quarto"), None);
+        // The 17 x 24 cm book preset: 170 x 240 mm, found from the points a docx stores.
+        assert_eq!(paper_by_name("17 × 24 cm").map(|p| (p.1, p.2)), Some((481.89, 680.31)));
+        assert_eq!(paper_name(481.89, 680.31), Some("17 × 24 cm"));
+        assert_eq!(paper_name(680.31, 481.89), Some("17 × 24 cm"));
+        assert_eq!(paper_name(481.9, 680.3), Some("17 × 24 cm"));
     }
 
     /// Scale to paper size (#2108): one factor, centred, paper turned to the page's orientation.
