@@ -346,7 +346,12 @@ fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
             }
             para.touch();
         }
-        None => super::citations::generated_list(s, &instr, "Index")?,
+        None => {
+            // The heading names the kind, in the words the field types already use: an Arabic book
+            // should not open its a'lam index with the English "Index".
+            let heading = p::str(v, "kind").and_then(IndexKind::parse).map(|k| k.word_type().to_string()).unwrap_or_else(|| "Index".into());
+            super::citations::generated_list(s, &instr, &heading)?
+        }
     }
     let passes = settle(s, want, Some(leader))?;
     s.clamp_selection();
@@ -380,6 +385,37 @@ struct Node {
 /// Every XE entry in the body of the index's own type (`kind`, the index field's `\f`; `None` =
 /// untyped entries), with its page (or page range), grouped by entry and sorted in the order of
 /// language `lang` (Polish files `Łódź` between `L` and `M`).
+/// The text with every run of digits padded to a fixed width, for sorting only: an index sorts
+/// العلامة2 before العلامة10, which collation on the digits themselves does not do. The entry text
+/// is untouched; only the sort key is built from this.
+fn numeric_key(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 8);
+    let mut digits = String::new();
+    let flush = |out: &mut String, digits: &mut String| {
+        if !digits.is_empty() {
+            out.push_str(&format!("{:0>12}", digits));
+            digits.clear();
+        }
+    };
+    for c in s.chars() {
+        let d = match c {
+            '0'..='9' => Some(c),
+            '\u{0660}'..='\u{0669}' => char::from_u32('0' as u32 + (c as u32 - 0x0660)),
+            '\u{06f0}'..='\u{06f9}' => char::from_u32('0' as u32 + (c as u32 - 0x06f0)),
+            _ => None,
+        };
+        match d {
+            Some(d) => digits.push(d),
+            None => {
+                flush(&mut out, &mut digits);
+                out.push(c);
+            }
+        }
+    }
+    flush(&mut out, &mut digits);
+    out
+}
+
 fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<Vec<SortKey>, Node> {
     let mut marks: Vec<(FieldCode, Pos)> = Vec::new();
     for path in s.doc.para_paths(StoryRef::Body) {
@@ -417,10 +453,10 @@ fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<
         // Every level above gets a line of its own, even without pages.
         for k in 1..levels.len() {
             let head: Vec<String> = levels.iter().take(k).cloned().collect();
-            tree.entry(head.iter().map(|x| sort_key(x, lang)).collect()).or_insert_with(|| Node { levels: head, ..Default::default() });
+            tree.entry(head.iter().map(|x| sort_key(&numeric_key(x), lang)).collect()).or_insert_with(|| Node { levels: head, ..Default::default() });
         }
         let node =
-            tree.entry(levels.iter().map(|x| sort_key(x, lang)).collect()).or_insert_with(|| Node { levels: levels.clone(), ..Default::default() });
+            tree.entry(levels.iter().map(|x| sort_key(&numeric_key(x), lang)).collect()).or_insert_with(|| Node { levels: levels.clone(), ..Default::default() });
         if let Some(see) = f.arg('t') {
             if !node.see.iter().any(|x| x == see) {
                 node.see.push(see.to_string());
@@ -531,7 +567,9 @@ pub fn rebuild_from(s: &mut Session, i: usize, leader: Option<TabLeader>, instr:
         s.touch();
     }
     let cols = f.arg('c').and_then(|c| c.trim().parse::<u32>().ok()).unwrap_or(1).clamp(1, 4);
-    let sep = f.arg('e').map(str::to_string).unwrap_or_else(|| ", ".into());
+    // Word's own default for `\e` is a tab, and a tab is what the entry's tab stop turns into the
+    // dot leader to the page number; a comma would leave the leader nowhere to go.
+    let sep = f.arg('e').map(str::to_string).unwrap_or_else(|| "\t".into());
     let run_in = f.has('r');
     let headings = f.switches.iter().find(|(c, _)| *c == 'h').map(|(_, a)| a.clone().unwrap_or_default());
     let mut lines: Vec<(usize, Line)> = Vec::new();
@@ -577,8 +615,23 @@ pub fn rebuild_from(s: &mut Session, i: usize, leader: Option<TabLeader>, instr:
     let space = old_sect.as_ref().map_or(sect.columns.space, |x| x.columns.space);
     let col_w = (sect.text_width() - space * (cols as f32 - 1.0)) / cols as f32;
     let n = lines.len();
+    // An index in a right-to-left section runs from the right: entries start at the right margin and
+    // the page number sits at the left end of the line, so the entries are marked right-to-left as
+    // the section is, and the index's own paragraph (its heading) with them.
+    let rtl = s.doc.sections().get(s.doc.section_index_of(i)).is_some_and(|(_, x)| x.rtl);
+    if rtl && let Some(head) = s.doc.body.get(i).and_then(|b| b.as_para()).filter(|p| p.props.bidi != Some(true)) {
+        let _ = head;
+        if let Ok(p) = s.doc.para_mut(StoryRef::Body, &Path::top(i)) {
+            p.props.bidi = Some(true);
+            p.touch();
+        }
+        s.touch();
+    }
     for (k, (level, runs)) in lines.into_iter().enumerate() {
         let mut para = Paragraph::new().styled(ENTRY_STYLE);
+        if rtl {
+            para.props.bidi = Some(true);
+        }
         for (t, props) in runs {
             let at = para.len();
             para.insert_text(at, &t, &props)?;
