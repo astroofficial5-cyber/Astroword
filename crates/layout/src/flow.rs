@@ -966,7 +966,7 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
             && !pb.notes.iter().chain(new_notes).any(|x| x.id == *id)
             && let Some(part) = ctx.doc.parts.get(id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote)
         {
-            let blocks = part.blocks.clone();
+            let blocks = crate::notes::note_blocks(&part.blocks, pb.sect.rtl);
             let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(*id), &blocks, pb.sect.text_width(), 0, None));
             let stream = ctx.doc.note_stream_of(*id);
             out.push(NoteBox { id: *id, stream, items, h, cont: false });

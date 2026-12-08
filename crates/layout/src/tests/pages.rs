@@ -1310,6 +1310,31 @@ fn two_note_streams_on_one_page_each_number_and_rule_their_own() {
 
 /// The same page when the notes arrive out of stream order: stream 0's block still comes first,
 /// because the page orders blocks by the stream's place, not by the order notes were queued.
+/// The note styles carry no bidi flag, so a note in a right-to-left section would lay out left to
+/// right (its number at the left of the line) unless the note paragraph follows the section.
+#[test]
+fn a_note_paragraph_follows_a_right_to_left_sections_direction() {
+    crate::test_fonts();
+    let mut d = Document::from_text("Body.");
+    let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text("حاشية", Default::default()))]);
+    d.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
+        .unwrap();
+    let note_rtl = |l: &DocLayout| -> bool {
+        l.pages[0]
+            .items
+            .iter()
+            .find_map(|it| match it {
+                Placed::Lines { story: StoryRef::Part(s), para, .. } if *s == id => para.lines.first().map(|ln| ln.rtl),
+                _ => None,
+            })
+            .expect("the note's lines")
+    };
+    assert!(!note_rtl(&lay(&d)), "a note in an LTR section lays out left to right");
+    let mut rtl_doc = d.clone();
+    rtl_doc.last_section.rtl = true;
+    assert!(note_rtl(&lay(&rtl_doc)), "a note in an RTL section lays out right to left");
+}
+
 #[test]
 fn note_blocks_keep_their_stream_order_when_notes_arrive_reversed() {
     crate::test_fonts();

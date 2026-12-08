@@ -231,6 +231,27 @@ pub(crate) struct NoteBox {
     pub(crate) cont: bool,
 }
 
+/// A note's own paragraphs follow the section's direction. The note styles (`FootnoteText`,
+/// `EndnoteText`) carry no bidi flag of their own, so without this a note in a right-to-left
+/// section would lay out left to right: its number at the left of the line and its text running
+/// the wrong way. A paragraph that sets its own direction keeps it.
+pub(crate) fn note_blocks(blocks: &Blocks, rtl: bool) -> Blocks {
+    if !rtl {
+        return blocks.clone();
+    }
+    blocks
+        .iter()
+        .map(|b| match &**b {
+            Block::Para(p) if p.props.bidi.is_none() => {
+                let mut p = p.clone();
+                p.props.bidi = Some(true);
+                std::sync::Arc::new(Block::Para(p))
+            }
+            _ => std::sync::Arc::clone(b),
+        })
+        .collect()
+}
+
 /// The vertical extent of an item laid out in a horizontal frame.
 pub(crate) fn v_span(it: &Placed) -> (f32, f32) {
     it.vertical_span()
@@ -413,7 +434,7 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
     let mut added = 0usize;
     for id in ids {
         let Some(part) = ctx.doc.parts.get(&id) else { continue };
-        let blocks = part.blocks.clone();
+        let blocks = note_blocks(&part.blocks, pb.sect.rtl);
         let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(id), &blocks, pb.col_w(), 0, None));
         // A note longer than the room left continues at a line break in the next column or on
         // a new page (Word). Each page takes at least a line, so this ends; the page cap is a
@@ -496,7 +517,7 @@ pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed])
     let before = pb.notes_h();
     for id in ids {
         let Some(part) = ctx.doc.parts.get(&id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote) else { continue };
-        let blocks = part.blocks.clone();
+        let blocks = note_blocks(&part.blocks, pb.sect.rtl);
         let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(id), &blocks, pb.sect.text_width(), 0, None));
         let stream = ctx.doc.note_stream_of(id);
         pb.push_note(NoteBox { id, stream, items, h, cont: false });
