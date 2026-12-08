@@ -36,7 +36,7 @@ fn decode_utf32_bom(b: &[u8]) -> Option<String> {
     b.strip_prefix(UTF32_BE_BOM).map(|rest| utf32(rest, false))
 }
 
-// Detection is shared with the other Craft apps. WordCraft's `cp1252` and encoding_rs agree on
+// Detection is shared with the other Craft apps. Astroword's `cp1252` and encoding_rs agree on
 // every byte (pinned by `legacy_oracle_tests`), so a Windows-1252 guess needs no local mapping.
 pub use craft_mime::detect::legacy;
 

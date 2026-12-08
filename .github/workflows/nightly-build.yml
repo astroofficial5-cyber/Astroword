@@ -1,6 +1,6 @@
 name: Nightly build check
 
-# Builds the unsigned WordCraft Nightly the way the producer does (packaging/linux/nightly.sh,
+# Builds the unsigned Astroword Nightly the way the producer does (packaging/linux/nightly.sh,
 # packaging/windows/package.ps1 -Nightly, packaging/macos/nightly.sh) and checks each archive as the
 # Launcher unpacks it. No secrets and no environment: the real Nightly is signed by the shared
 # release-ref signer (craft-common-actions), which calls packaging/macos/nightly-sign.sh and the
@@ -91,9 +91,9 @@ jobs:
           out="$(env -i HOME="$work/home" PATH=/usr/bin:/bin "$work/wordcraft" --version 2>"$work/stderr")" \
             || { cat "$work/stderr"; exit 1; }
           [ ! -s "$work/stderr" ]
-          [ "$out" = "WordCraft $WORDCRAFT_VERSION (nightly-v1)" ]
+          [ "$out" = "Astroword $WORDCRAFT_VERSION (nightly-v1)" ]
           out="$(env -i HOME="$work/home" PATH=/usr/bin:/bin "$work/wordcraft" --launch-profile nightly-v1 --profile-root "$work/profile" --version)"
-          [ "$out" = "WordCraft $WORDCRAFT_VERSION (nightly-v1)" ]
+          [ "$out" = "Astroword $WORDCRAFT_VERSION (nightly-v1)" ]
           [ "$(head -c 2 "$work/wordcraft")" = '#!' ]
           echo "==> verified (unsigned): $out"
       - name: Keep the unsigned archive

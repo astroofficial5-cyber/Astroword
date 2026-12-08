@@ -42,11 +42,11 @@ class NightlyMetadata(unittest.TestCase):
             self.assertNotIn(key, rendered)
         self.assertNotEqual(rendered["CFBundleIdentifier"], stable["CFBundleIdentifier"])
         self.assertEqual(rendered["CFBundleIdentifier"], "ai.storyteller.wordcraft.nightly")
-        self.assertEqual(rendered["CFBundleExecutable"], "WordCraft")
-        self.assertEqual(rendered["WordCraftVersion"], VERSION)
-        self.assertEqual(rendered["WordCraftBuildCommit"], COMMIT)
+        self.assertEqual(rendered["CFBundleExecutable"], "Astroword")
+        self.assertEqual(rendered["AstrowordVersion"], VERSION)
+        self.assertEqual(rendered["AstrowordBuildCommit"], COMMIT)
         self.assertTrue(VERSION.startswith(rendered["CFBundleVersion"] + "-nightly."))
-        # WordCraft's own Info.plist platform metadata survives the Nightly transform unchanged.
+        # Astroword's own Info.plist platform metadata survives the Nightly transform unchanged.
         for key in ("LSMinimumSystemVersion", "NSHighResolutionCapable", "NSHumanReadableCopyright", "NSSupportsAutomaticGraphicsSwitching", "LSApplicationCategoryType"):
             self.assertEqual(rendered[key], stable[key])
         self.assertEqual(self.template.read_bytes(), prepared)
@@ -70,8 +70,8 @@ class NightlyMetadata(unittest.TestCase):
         with mock.patch.object(sys, "argv", argv):
             runpy.run_path(str(helper), run_name="__main__")
         result = plistlib.loads(self.output.read_bytes())
-        self.assertEqual(result["WordCraftVersion"], VERSION)
-        self.assertEqual(result["WordCraftBuildCommit"], COMMIT)
+        self.assertEqual(result["AstrowordVersion"], VERSION)
+        self.assertEqual(result["AstrowordBuildCommit"], COMMIT)
         self.assertEqual(self.template.read_bytes(), self.original)
 
     def test_template_alias_or_nonfile_refuses_before_output(self):
@@ -196,7 +196,7 @@ class NightlyMetadata(unittest.TestCase):
             with mock.patch.object(POLICY.OwnedBuildRoot, "_parent", swap_after_parent_open):
                 POLICY.write_plist(self.template, destination, VERSION, COMMIT)
             self.assertFalse((Path(external) / "Info.plist").exists())
-            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["WordCraftVersion"], VERSION)
+            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["AstrowordVersion"], VERSION)
 
 
 if __name__ == "__main__":

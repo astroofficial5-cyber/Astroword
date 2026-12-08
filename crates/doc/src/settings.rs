@@ -230,7 +230,7 @@ pub enum ZoomFit {
 /// Word's compatibility mode for documents that don't state one.
 pub const LEGACY_COMPAT_MODE: u32 = 12;
 
-/// The compatibility mode of documents created by Word 2013 and later, and by WordCraft.
+/// The compatibility mode of documents created by Word 2013 and later, and by Astroword.
 pub const COMPAT_MODE_CURRENT: u32 = 15;
 
 /// Word's hyphenation zone when a document doesn't set one (0.25"), points.

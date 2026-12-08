@@ -1,4 +1,4 @@
-//! Book-production helpers for WordCraft: Arabic text handling, Quran citation,
+//! Book-production helpers for Astroword: Arabic text handling, Quran citation,
 //! surah names and index building.
 //!
 //! Every module here is deliberately free of external dependencies so the crate

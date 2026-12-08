@@ -178,7 +178,7 @@ fn char_props_at_start(app: &WordApp) -> wordcraft_doc::props::CharProps {
 
 /// Paste Special lists and pastes the same formats the engine chose: the clipboard ownership
 /// result must survive into the dialog's payload, or another program's copy could be replaced
-/// by WordCraft's own fragment.
+/// by Astroword's own fragment.
 #[test]
 fn paste_special_dialog_keeps_the_clipboard_ownership_result() {
     let a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("")), crate::Services::default());
@@ -2007,7 +2007,7 @@ fn modal_dialogs_block_the_window_behind_them() {
     // Every pick the app asks for is recorded, none answered.
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::held());
     let host =
-        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "WordCraft", version: "0" }).files(files.clone()).build();
+        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "Astroword", version: "0" }).files(files.clone()).build();
     let a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default()).with_host(std::sync::Arc::new(host));
     let mut h = app_harness(a);
     h.run_steps(6);

@@ -1,4 +1,4 @@
-# Releasing WordCraft
+# Releasing Astroword
 
 1. On a branch, bump the version with `cargo xtask version set 0.2.0`, then open and
    merge a pull request into `main` (the one source of truth is
@@ -8,14 +8,14 @@
 
 | Platform | Artifacts | Signing |
 |---|---|---|
-| macOS | universal `WordCraft.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
+| macOS | universal `Astroword.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
 | Windows | x64, x86 and arm64 `.msi` (one dual-scope package: per-user by default, needs no admin rights; "Everyone on this computer" installs per machine) + portable `.zip` | Azure Trusted Signing (`AZURE_*` secrets) |
 | Linux | x86_64 and aarch64 `.AppImage` (+ `.zsync` for AppImageUpdate), `.flatpak` bundle, `.deb`, `.rpm`, `.tar.gz`; Flathub manifest | checksums |
 | Linux riscv64 | `.tar.gz` (cross-compiled on `ubuntu-24.04`, glibc >= 2.39; CLI smoke-tested under QEMU) | checksums |
 | FreeBSD 15.1+ | x86_64 and aarch64 `.tar.gz` | checksums |
 | Web | `wordcraft-web-<version>.zip` (static site: `index.html`, wasm, glue) | none |
 
-3. The run drafts a GitHub Release `WordCraft v<version>` with `SHA256SUMS.txt`; review and publish it.
+3. The run drafts a GitHub Release `Astroword v<version>` with `SHA256SUMS.txt`; review and publish it.
 
 Signing secrets live in the repository's `release` environment (deployment branch: `release` only),
 synced from the release manager's machine. On the release branch, the shared workflow fails the
@@ -44,7 +44,7 @@ policy is installed; it is not the release dry run above.
 What the channel is:
 
 - A build channel: `WORDCRAFT_BUILD_CHANNEL=nightly-v1` (with `WORDCRAFT_VERSION`, `WORDCRAFT_BUILD_SHA`
-  and `WORDCRAFT_BUILD_DATE`) compiles a `WordCraft Nightly` build with its own version line,
+  and `WORDCRAFT_BUILD_DATE`) compiles a `Astroword Nightly` build with its own version line,
   Windows identity and icon. Unset or `stable` stays the ordinary build.
 - The Launcher protocol: `--launch-profile nightly-v1 --profile-root <abs> -- files`, with
   `--version` answered in both plain and profile form before any state is read. A Nightly build
@@ -76,6 +76,6 @@ Flatpak sandbox (`~/.var/app/ai.storyteller.wordcraft.nightly/data/wordcraft-nig
 persists; the sandbox's home is discarded. Redirecting `XDG_*` alone is refused: the build's root
 validator derives the stable boundary from it, so the profile would sit inside it. The launcher
 passes an already-supplied Launcher form (`--launch-profile`, and `--version`/`-V`) straight
-through, so the ArtCraft Launcher's own root is used and its version check opens no window. The
+through, so the Astroword Launcher's own root is used and its version check opens no window. The
 remaining activation steps are described in
 [nightly-release-preparation.md](nightly-release-preparation.md).

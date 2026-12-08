@@ -72,7 +72,7 @@ fn sample() -> Document {
     let n = h1.len();
     h1.insert_object(n, InlineObject::BookmarkStart { name: "intro".into() }, &CharProps::default()).unwrap();
     b.push(para_block(h1));
-    let mut p = Paragraph::with_text("Hello WordCraft, ", CharProps::default());
+    let mut p = Paragraph::with_text("Hello Astroword, ", CharProps::default());
     let n = p.len();
     p.insert_text(n, "bold words", &CharProps { bold: Some(true), ..Default::default() }).unwrap();
     let n = p.len();
@@ -304,7 +304,7 @@ fn exports_pages_text_and_structure() {
     let all = squash(&text.concat());
     for w in [
         "Introduction",
-        "Hello WordCraft,",
+        "Hello Astroword,",
         "bold words",
         "website",
         "Details",
@@ -317,7 +317,7 @@ fn exports_pages_text_and_structure() {
     ] {
         assert!(all.contains(w), "{w:?} missing from {all:?}");
     }
-    assert!(squash(&text[0]).contains("Hello WordCraft, bold words and a website back to top"), "{:?}", text[0]);
+    assert!(squash(&text[0]).contains("Hello Astroword, bold words and a website back to top"), "{:?}", text[0]);
 
     let raw = String::from_utf8_lossy(&export(&d, &PdfOptions { compress: false, ..Default::default() }).unwrap()).into_owned();
     assert!(raw.contains("/FontFile2") || raw.contains("/FontFile3"), "embedded fonts");
@@ -3330,7 +3330,7 @@ fn described_shapes_are_figures_with_their_description() {
 #[test]
 fn a_watermark_fills_its_box() {
     // Word stretches the watermark's text over its shape (`fitshape`): one em down the box's
-    // height, the advance across its width, the box centred on the margins. WordCraft made the
+    // height, the advance across its width, the box centred on the margins. Astroword made the
     // text 70 % of the page diagonal, whatever the box.
     let mut d = Document::new();
     d.body = vec![para_block(Paragraph::with_text("Body", CharProps::default()))];

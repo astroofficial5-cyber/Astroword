@@ -1,7 +1,7 @@
-//! WordCraft's MCP server (Model Context Protocol, JSON-RPC 2.0 over stdio).
+//! Astroword's MCP server (Model Context Protocol, JSON-RPC 2.0 over stdio).
 //!
 //! Two backends: [`Headless`] runs an in-process editing session (no window); [`Live`] sends each
-//! tool call to the open WordCraft window while the ArtCraft Launcher's switch lets agents use it
+//! tool call to the open Astroword window while the Astroword Launcher's switch lets agents use it
 //! (through [`backend::Remote`], the app's control channel), so agents can also click, type and
 //! screenshot the real UI, and otherwise to a headless session.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -26,7 +26,7 @@ use wordcraft_engine::Session;
 use wordcraft_engine::file_access::{self, AutomationRoots};
 
 /// Methods that need the desktop app.
-pub const NEEDS_APP: &str = "needs the open WordCraft window: turn on AI agents in ArtCraft Launcher › Settings › AI agents, open WordCraft, and use plain `wordcraft-cli mcp` (without --headless)";
+pub const NEEDS_APP: &str = "needs the open Astroword window: turn on AI agents in Astroword Launcher › Settings › AI agents, open Astroword, and use plain `wordcraft-cli mcp` (without --headless)";
 
 /// An in-process session.
 pub struct Headless {

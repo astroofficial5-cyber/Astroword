@@ -1,9 +1,9 @@
-//! Agents in the open window, as in every Craft app: while the ArtCraft Launcher's switch
-//! (Settings › AI agents › Let AI agents use Craft apps) names WordCraft, the agent link serves the
+//! Agents in the open window, as in every Craft app: while the Astroword Launcher's switch
+//! (Settings › AI agents › Let AI agents use Craft apps) names Astroword, the agent link serves the
 //! control channel on loopback with a token and publishes where in the settings folder, so
 //! `wordcraft-cli mcp` finds the window by itself. Turning the switch off stops it, with no
 //! restart. The link, the switch and the Agents page are the framework's
-//! (`craft::automation::agents`, `craft::automation::ui::agents`); WordCraft supplies the folders
+//! (`craft::automation::agents`, `craft::automation::ui::agents`); Astroword supplies the folders
 //! agent requests are confined to ([`Agents::roots`]) and the settings they come from
 //! ([`crate::prefs::Prefs::integrations`]), which only the person changes, in File › Options ›
 //! Agents.
@@ -26,10 +26,10 @@ use wordcraft_engine::file_access::AutomationRoots;
 
 use crate::{WordApp, i18n};
 
-/// The id the ArtCraft Launcher's app list names WordCraft by (its catalog id).
+/// The id the Astroword Launcher's app list names Astroword by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
-/// WordCraft's name in its default agent folder, `Documents/ArtCraft/Agents/WordCraft`.
-pub const AGENT_APP_NAME: &str = "WordCraft";
+/// Astroword's name in its default agent folder, `Documents/Astroword/Agents/Astroword`.
+pub const AGENT_APP_NAME: &str = "Astroword";
 /// The settings section and Options page the agent settings live in.
 pub const PAGE: &str = "integrations";
 
@@ -95,7 +95,7 @@ impl WordApp {
     }
 
     /// Brings the agent link in line with the launcher's switch and the agent settings: it starts,
-    /// moves or stops its control server, and does nothing while neither changed. WordCraft had no
+    /// moves or stops its control server, and does nothing while neither changed. Astroword had no
     /// consent of its own before the switch, so without the suite's `AI-MCP` flag agents stay out
     /// (only `--control` serves then).
     pub(crate) fn sync_agents(&mut self, ctx: &egui::Context) {

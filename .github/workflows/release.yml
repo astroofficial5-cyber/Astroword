@@ -39,7 +39,7 @@ jobs:
     with:
       dry-run: ${{ github.event_name == 'schedule' }}
       app-name: wordcraft
-      app-title: WordCraft
+      app-title: Astroword
       craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
       web-craft-fonts: true
       version: ${{ inputs.version }}

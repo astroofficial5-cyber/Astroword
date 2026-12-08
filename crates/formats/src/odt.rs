@@ -11,7 +11,7 @@ pub use craft_odf::text::{CryptError, TEMPLATE_MIME, TEXT_MIME, decrypt, encrypt
 /// Text room, points, that header and footer bands leave on a page (as Page Setup's margins must).
 const MIN_TEXT_ROOM: f32 = 36.0;
 
-/// A shared document opened as a WordCraft one, its pages keeping the text room the header and
+/// A shared document opened as a Astroword one, its pages keeping the text room the header and
 /// footer bands leave ([`keep_text_room`]).
 fn from_shared(shared: craft_wordmodel::Document) -> Result<Document, String> {
     let mut doc = wordcraft_docx::from_shared_model(shared).map_err(|e| e.to_string())?;

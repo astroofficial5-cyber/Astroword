@@ -1,6 +1,6 @@
 //! Shared rule 18 (#7124): `wordcraft-cli mcp` refuses to start without both
-//! `--automation-read-root` and `--automation-write-root` unless the ArtCraft Launcher's switch
-//! lets agents into WordCraft's window (which confines them to its agent folder), takes the
+//! `--automation-read-root` and `--automation-write-root` unless the Astroword Launcher's switch
+//! lets agents into Astroword's window (which confines them to its agent folder), takes the
 //! deprecated `--connect` with a note, and with both roots refuses files outside them, through the
 //! real binary. Each run gets its own suite flags, launcher folder and settings folder, so this
 //! machine's own never count.
@@ -127,8 +127,8 @@ fn mcp_connect_is_a_deprecated_alias_of_plain_mcp() {
 }
 
 /// With the suite's AI-MCP flag: while the launcher's switch keeps agents out, `mcp` still needs
-/// both roots and says how to let agents in; once the launcher's list names WordCraft, plain `mcp`
-/// starts without roots and follows the closed-app choice (here: ask to open WordCraft).
+/// both roots and says how to let agents in; once the launcher's list names Astroword, plain `mcp`
+/// starts without roots and follows the closed-app choice (here: ask to open Astroword).
 #[test]
 fn with_the_flag_the_launcher_switch_lets_plain_mcp_start() {
     let folders = Folders::new("switch");
@@ -147,10 +147,10 @@ fn with_the_flag_the_launcher_switch_lets_plain_mcp_start() {
     let off = mcp_with(&[], std::slice::from_ref(&ping), &env);
     let stderr = String::from_utf8_lossy(&off.stderr);
     assert!(!off.status.success() && off.stdout.is_empty(), "started with the switch off: {stderr}");
-    assert!(stderr.contains("ArtCraft Launcher") && stderr.contains("--automation-read-root"), "{stderr}");
+    assert!(stderr.contains("Astroword Launcher") && stderr.contains("--automation-read-root"), "{stderr}");
 
     let cli = s(Path::new(env!("CARGO_BIN_EXE_wordcraft-cli")));
-    let list = json!({"version": 1, "apps": [{"id": "wordcraft", "name": "WordCraft", "command": cli, "args": ["mcp"]}]});
+    let list = json!({"version": 1, "apps": [{"id": "wordcraft", "name": "Astroword", "command": cli, "args": ["mcp"]}]});
     std::fs::write(launcher.join("apps.json"), list.to_string()).unwrap();
     let on = mcp_with(&[], &[ping, tool(2, "list_documents", json!({}))], &env);
     let stderr = String::from_utf8_lossy(&on.stderr);

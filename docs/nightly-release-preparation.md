@@ -33,7 +33,7 @@ availability, not provider, queue, native signing or crypto qualification.
 registry app") is in the pin, and `nightly-apps.json` admits `storytold/wordcraft`. Both callers'
 `uses`, `tooling-revision` and the policy pins move together to the same reviewed revision. The
 signer also requires the policy's `platforms` map to equal the app's admitted targets, so
-WordCraft's `windows-x86_64` and `macos-aarch64` rows need the targets and entrypoints that a
+Astroword's `windows-x86_64` and `macos-aarch64` rows need the targets and entrypoints that a
 craft-common-actions follow-up adds; until it merges, the first signer run stops at admission.
 
 **First runs.** The first runs are manual dispatches in this order: `nightly.yml` on main (only a
@@ -58,7 +58,7 @@ publication.
 
 **Registry admission.** The signer requires the protected policy's `platforms` map to equal the
 run app's admitted targets in craft-common-actions' `nightly-apps.json`, and it refuses rather
-than sign a subset. WordCraft's row admits `linux-x86_64`; the matching `windows-x86_64` and
+than sign a subset. Astroword's row admits `linux-x86_64`; the matching `windows-x86_64` and
 `macos-aarch64` targets and entrypoints are a craft-common-actions follow-up, and the first
 signer run stops at admission until they merge.
 
@@ -103,7 +103,7 @@ those values in the same reviewed change that `nightly-signer` is then advanced 
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `WordCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `Astroword unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level registration on `nightly-signer`, enabled for manual dispatch,
   and only ever fast-forwards to reviewed main commits. It rejects wrong repository/event/actual

@@ -1,16 +1,16 @@
-//! Plain `wordcraft-cli mcp`: each tool call goes to the open WordCraft window while the person
-//! lets agents use it (the ArtCraft Launcher's switch), found through the connection file its
+//! Plain `wordcraft-cli mcp`: each tool call goes to the open Astroword window while the person
+//! lets agents use it (the Astroword Launcher's switch), found through the connection file its
 //! agent link publishes, and otherwise to a session without a window. The file is read again
 //! before every call, so the app may start, quit or move to another port while the MCP client
 //! stays connected, and the client's configuration holds no port and no token.
 //!
 //! While agents may use the app but it is closed, the closed-app choice of File › Options › Agents
-//! (or `--when-closed`) decides: start WordCraft and wait for it, work without a window in the
+//! (or `--when-closed`) decides: start Astroword and wait for it, work without a window in the
 //! agent folders, or answer with an error that asks to open it. A session that went headless stays
 //! headless, so documents don't move under the agent.
 //!
 //! The lookup is the framework's, shared by every Craft app (`craft::automation::agents::Live`);
-//! this module supplies WordCraft's parts: its saved agent settings, its window client
+//! this module supplies Astroword's parts: its saved agent settings, its window client
 //! ([`Remote::window`], with the challenge handshake) and its headless session ([`Headless`],
 //! always confined to folders).
 
@@ -29,10 +29,10 @@ use crate::backend::{Backend, Remote};
 
 pub use craft::automation::agents::WhenAppClosed;
 
-/// The id the ArtCraft Launcher's app list names WordCraft by (its catalog id).
+/// The id the Astroword Launcher's app list names Astroword by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
 /// The app's name in messages and in its default agent folder.
-pub const APP_NAME: &str = "WordCraft";
+pub const APP_NAME: &str = "Astroword";
 /// The desktop app's file name beside the CLI (without `.exe`).
 const APP_EXE: &str = "wordcraft";
 
@@ -56,14 +56,14 @@ pub fn read_agent_settings(dir: &Path) -> AgentSettings {
     SettingsStore::<AgentPrefs>::read(&OpenOptions::new(Location::Dir(dir.to_path_buf()))).0.integrations
 }
 
-/// The suite's `AI-MCP` flag (`ArtCraft/flags.toml` or `CRAFT_FLAGS`): without it the launcher's
+/// The suite's `AI-MCP` flag (`Astroword/flags.toml` or `CRAFT_FLAGS`): without it the launcher's
 /// switch means nothing and `mcp` is headless, as before the switch.
 pub fn mcp_flag() -> bool {
     agents::mcp_flag()
 }
 
 /// Whether the person lets agents use the open window now: the suite's `AI-MCP` flag and the
-/// launcher's switch. WordCraft had no consent of its own before the switch.
+/// launcher's switch. Astroword had no consent of its own before the switch.
 pub fn agents_allowed_now() -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), false)
 }
@@ -85,7 +85,7 @@ pub struct LiveConfig {
     pub launch_timeout: Duration,
     /// Whether the person lets agents use the app now ([`agents_allowed_now`]); tests replace it.
     pub allowed: fn() -> bool,
-    /// The folder agents use when the person chose none: `Documents/ArtCraft/Agents/WordCraft`;
+    /// The folder agents use when the person chose none: `Documents/Astroword/Agents/Astroword`;
     /// tests replace it.
     pub default_folder: Option<PathBuf>,
 }
@@ -132,7 +132,7 @@ fn headless(folders: &HeadlessFolders, author: Option<&str>) -> Result<Arc<Mutex
     let read = folders.read.first().map(PathBuf::as_path);
     let roots = AutomationRoots::new(read, folders.write.as_deref())?.ok_or_else(|| {
         format!(
-            "no folders to work in: give --automation-read-root DIR and --automation-write-root DIR, or turn on AI agents in ArtCraft Launcher › Settings › AI agents to use {APP_NAME}'s agent folder"
+            "no folders to work in: give --automation-read-root DIR and --automation-write-root DIR, or turn on AI agents in Astroword Launcher › Settings › AI agents to use {APP_NAME}'s agent folder"
         )
     })?;
     let mut session = Headless::default().with_automation_roots(Some(roots));
@@ -176,7 +176,7 @@ impl Backend for Live {
             Some(Route::Window(window)) => window.lock().unwrap_or_else(PoisonError::into_inner).describe(),
             Some(Route::Headless(_)) => "headless session (no window)".into(),
             None => {
-                format!("the open {APP_NAME} window while AI agents are on in ArtCraft Launcher › Settings › AI agents, otherwise a headless session")
+                format!("the open {APP_NAME} window while AI agents are on in Astroword Launcher › Settings › AI agents, otherwise a headless session")
             }
         }
     }

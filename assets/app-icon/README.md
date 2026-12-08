@@ -1,4 +1,4 @@
-# WordCraft app icon
+# Astroword app icon
 
 A **page and pen**: a sheet of paper with a folded corner and ruled lines, with a fountain pen
 lying across its lower right, on the app's blue field. It is drawn in the canvas palette the app's

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive the WordCraft Nightly icon set from the committed stable renders.
+"""Derive the Astroword Nightly icon set from the committed stable renders.
 
 The stable artwork is untouched: only the background contribution changes from the app's blue
 to the deeper Nightly background. Every pixel is decomposed in the stable drawing's three-colour

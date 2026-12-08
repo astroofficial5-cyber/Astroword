@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local regression checks for WordCraft's automated and manual nightly workflows and v3 policy."""
+"""Local regression checks for Astroword's automated and manual nightly workflows and v3 policy."""
 import copy
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INSTALLED_POLICY = ROOT / ".github/nightly-signing-policy.json"
 
 APP_NAME = "wordcraft"
-PRODUCER_WORKFLOW_NAME = "WordCraft unsigned nightly"
+PRODUCER_WORKFLOW_NAME = "Astroword unsigned nightly"
 
 
 def assert_nightly_serialization(source):
@@ -130,7 +130,7 @@ def job_conditions(jobs):
 
 
 NIGHTLY_PLATFORMS = ("windows-x86_64", "linux-x86_64", "macos-aarch64")
-# The pinned shared registry enables Windows, Linux and macOS for WordCraft.
+# The pinned shared registry enables Windows, Linux and macOS for Astroword.
 SIGNER_SECRETS = {
     "AZURE_CERT_PROFILE", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ACCOUNT",
     "AZURE_SIGNING_ENDPOINT", "AZURE_TENANT_ID", "LINUX_SIGNING_KEY", "APPLE_CERTIFICATE",

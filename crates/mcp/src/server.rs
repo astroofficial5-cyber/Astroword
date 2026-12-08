@@ -1,5 +1,5 @@
-//! WordCraft's MCP server: the shared `craft_mcp_server` core (JSON-RPC framing, the lifecycle,
-//! `tools/*` and `resources/*`) around WordCraft's own tools, resources and instructions.
+//! Astroword's MCP server: the shared `craft_mcp_server` core (JSON-RPC framing, the lifecycle,
+//! `tools/*` and `resources/*`) around Astroword's own tools, resources and instructions.
 
 #[cfg(test)]
 use std::io::Read;
@@ -14,7 +14,7 @@ use crate::tools::{call_tool, tool_definitions};
 /// The MCP revision we implement.
 pub use craft_mcp_server::PROTOCOL_VERSION;
 
-const INSTRUCTIONS: &str = "WordCraft is a word processor (a Microsoft Word clone). Every action is a command: find ids and \
+const INSTRUCTIONS: &str = "Astroword is a word processor (a Microsoft Word clone). Every action is a command: find ids and \
 parameters with list_commands and run them with execute (or several with batch). Positions are \
 {story:\"body\", path:[block,(row,cell,block)...], off:byteOffset}. Typical flow: new_document → type_text \
 \"Hello\" → execute text.newParagraph → execute para.style {style:\"Heading 1\"} → select_text {text:\"Hello\"} → \
@@ -72,7 +72,7 @@ pub(crate) fn read_bounded_line(reader: &mut impl BufRead, max: usize) -> std::i
     String::from_utf8(buf).map(BoundedLine::Line).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-/// WordCraft's tools, resources and instructions over one backend, for the shared server.
+/// Astroword's tools, resources and instructions over one backend, for the shared server.
 struct WordcraftTools {
     backend: Box<dyn Backend>,
 }
@@ -124,7 +124,7 @@ pub struct Server {
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        let info = Info { name: "wordcraft", title: "WordCraft", version: env!("CARGO_PKG_VERSION"), max_line: MAX_REQUEST_LINE };
+        let info = Info { name: "wordcraft", title: "Astroword", version: env!("CARGO_PKG_VERSION"), max_line: MAX_REQUEST_LINE };
         let options = Options {
             website_url: Some("https://getartcraft.com/apps/wordcraft".into()),
             // Clients read every tool failure from the result, as before the shared core.

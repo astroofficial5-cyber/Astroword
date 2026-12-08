@@ -1,4 +1,4 @@
-name: WordCraft unsigned nightly
+name: Astroword unsigned nightly
 
 # Automated daily unsigned nightly build at 07:00 UTC plus supervised manual runs.
 on:

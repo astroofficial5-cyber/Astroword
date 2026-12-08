@@ -1177,7 +1177,7 @@ def render_docprops(ctx):
             '</cp:coreProperties>')
     app = (XML_DECL + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
            '<Application>gen_stress</Application><DocSecurity>0</DocSecurity>'
-           '<ScaleCrop>false</ScaleCrop><Company>WordCraft</Company>'
+           '<ScaleCrop>false</ScaleCrop><Company>Astroword</Company>'
            '<AppVersion>1.0000</AppVersion></Properties>')
     return core, app
 
