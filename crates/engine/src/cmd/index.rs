@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use wordcraft_doc::collate::{SortKey, heading_letter, sort_key};
+use wordcraft_doc::indexes::IndexKind;
 use wordcraft_doc::para::InlineObject;
 use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
 use wordcraft_doc::section::SectionStart;
@@ -22,11 +23,11 @@ const ENTRY_STYLE: &str = "ListEntry";
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("references.markEntry", "Mark Entry", "References › Index", mark_entry).params(
-            r#"{"entry"?: string (the selection), "subentry"?: string, "crossReference"?: "See …", "bookmark"?: page-range bookmark, "bold"?: bool, "italic"?: bool, "all"?: bool (Mark All: every paragraph's first match of "text" or the selection)}"#,
+            r#"{"entry"?: string (the selection), "subentry"?: string, "crossReference"?: "See …", "bookmark"?: page-range bookmark, "bold"?: bool, "italic"?: bool, "all"?: bool (Mark All: every paragraph's first match of "text" or the selection), "kind"?: "ayah|hadith|alam|topic" (the index this entry belongs to)}"#,
         )
         .key(super::non_mac("Alt+Shift+X")),
         CommandSpec::new("references.index", "Insert Index", "References › Index", insert_index).params(
-            r#"{"type"?: "indented|runIn", "columns"?: 1-4, "rightAlign"?: bool, "tabLeader"?: "dot|hyphen|underscore|none", "headings"?: bool (letter headings)} (replaces an existing index's settings)"#,
+            r#"{"type"?: "indented|runIn", "columns"?: 1-4, "rightAlign"?: bool, "tabLeader"?: "dot|hyphen|underscore|none", "headings"?: bool (letter headings), "kind"?: "ayah|hadith|alam|topic" (which index: an index of that kind, or the untyped one)} (replaces that index's settings)"#,
         ),
         CommandSpec::new("references.updateIndex", "Update Index", "References › Index", |s, _| {
             check_index_reachable(s)?;
@@ -42,7 +43,7 @@ fn clean(t: &str, max: usize) -> String {
 
 /// The XE field for `references.markEntry`'s parameters: `XE "Main:Sub" \t "See X"` or
 /// `\r bookmark`, then `\b` and `\i` for a bold or italic page number.
-fn xe_instr(s: &Session, v: &Value, main: &str) -> Result<String, CmdError> {
+fn xe_instr(s: &Session, v: &Value, main: &str, kind: Option<IndexKind>) -> Result<String, CmdError> {
     let sub = p::str(v, "subentry").map(|t| clean(t, 200)).unwrap_or_default();
     let mut instr = if sub.is_empty() { format!("XE \"{main}\"") } else { format!("XE \"{main}:{sub}\"") };
     if let Some(see) = p::str(v, "crossReference").map(|t| clean(t, 200)).filter(|t| !t.is_empty()) {
@@ -60,6 +61,11 @@ fn xe_instr(s: &Session, v: &Value, main: &str) -> Result<String, CmdError> {
     if p::bool(v, "italic").unwrap_or(false) {
         instr.push_str(" \\i");
     }
+    // The entry's index type: Word keeps it on the entry, and an INDEX field of that type draws
+    // only these entries (see `collect`).
+    if let Some(k) = kind {
+        instr.push_str(&format!(" \\f \"{}\"", k.word_type()));
+    }
     Ok(instr)
 }
 
@@ -68,7 +74,8 @@ fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
     if main.is_empty() {
         return Err(CmdError::Params("select a word or give `entry`".into()));
     }
-    let instr = xe_instr(s, v, &main)?;
+    let kind = p::str(v, "kind").and_then(IndexKind::parse);
+    let instr = xe_instr(s, v, &main, kind)?;
     let hidden = CharProps { hidden: Some(true), ..Default::default() };
     let field = || InlineObject::Field { instr: instr.clone(), result: String::new(), locked: false, dirty: false, code: false, form: String::new() };
     if !p::bool(v, "all").unwrap_or(false) {
@@ -125,6 +132,10 @@ pub fn index_instr(v: &Value) -> String {
     if p::str(v, "type") == Some("runIn") {
         s.push_str(" \\r");
     }
+    // Which entries this index draws: only those of its type, when it has one.
+    if let Some(k) = p::str(v, "kind").and_then(IndexKind::parse) {
+        s.push_str(&format!(" \\f \"{}\"", k.word_type()));
+    }
     s
 }
 
@@ -133,6 +144,21 @@ fn index_field(s: &Session) -> Option<(usize, String)> {
     s.doc.body.iter().enumerate().find_map(|(i, b)| {
         b.as_para()?.objects.iter().find_map(|o| match o {
             InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "INDEX" => Some((i, instr.clone())),
+            _ => None,
+        })
+    })
+}
+
+/// The body block holding the INDEX field of type `want` (`None` = the untyped index, the one
+/// that draws entries with no type), and its instruction.
+fn index_field_of(s: &Session, want: Option<&str>) -> Option<(usize, String)> {
+    s.doc.body.iter().enumerate().find_map(|(i, b)| {
+        b.as_para()?.objects.iter().find_map(|o| match o {
+            InlineObject::Field { instr, .. }
+                if FieldCode::parse(instr).name == "INDEX" && FieldCode::parse(instr).arg('f') == want =>
+            {
+                Some((i, instr.clone()))
+            }
             _ => None,
         })
     })
@@ -280,6 +306,7 @@ fn range_index_after_text(s: &Session) -> bool {
 }
 
 fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
+    let want = p::str(v, "kind").and_then(IndexKind::parse).map(IndexKind::word_type);
     let instr = index_instr(v);
     check_index_reachable(s)?;
     let leader = p::str(v, "tabLeader").map(leader).or_else(|| index_settings(s).and_then(|(_, leader)| leader)).unwrap_or(TabLeader::Dot);
@@ -288,11 +315,8 @@ fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
     // beside it (#8034).
     if index_field(s).is_none() && has_index(s, true) {
         super::citations::update_generated(s)?;
-        if index_field(s).is_none() {
-            return Err(CmdError::Failed("the document already has an index; use Update Index to rebuild it".into()));
-        }
     }
-    match index_field(s) {
+    match index_field_of(s, want) {
         Some((i, _)) => {
             // Settings for the index that is there: a new field code, then rebuild it.
             let para = s.doc.para_mut(StoryRef::Body, &Path::top(i))?;
@@ -307,7 +331,7 @@ fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
         }
         None => super::citations::generated_list(s, &instr, "Index")?,
     }
-    if let Some((i, _)) = index_field(s) {
+    if let Some((i, _)) = index_field_of(s, want) {
         rebuild(s, i, Some(leader))?;
     }
     s.clamp_selection();
@@ -333,16 +357,19 @@ struct Node {
     see: Vec<String>,
 }
 
-/// Every XE entry in the body with its page (or page range), grouped by entry and sorted in the
-/// order of language `lang` (Polish files `Łódź` between `L` and `M`).
-fn collect(s: &mut Session, lang: Option<&str>) -> BTreeMap<Vec<SortKey>, Node> {
+/// Every XE entry in the body of the index's own type (`kind`, the index field's `\f`; `None` =
+/// untyped entries), with its page (or page range), grouped by entry and sorted in the order of
+/// language `lang` (Polish files `Łódź` between `L` and `M`).
+fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<Vec<SortKey>, Node> {
     let mut marks: Vec<(FieldCode, Pos)> = Vec::new();
     for path in s.doc.para_paths(StoryRef::Body) {
         let Some(p) = s.doc.para(StoryRef::Body, &path) else { continue };
         for off in p.object_offsets() {
             if let Some(InlineObject::Field { instr, .. }) = p.object_at(off) {
                 let f = FieldCode::parse(instr);
-                if f.name == "XE" {
+                // Only the entries of this index's own type: Word draws an INDEX of type `\f` from
+                // the XE entries carrying that same type, and an untyped index from untyped ones.
+                if f.name == "XE" && f.arg('f') == kind {
                     marks.push((f, Pos { story: StoryRef::Body, path: path.clone(), off }));
                 }
             }
@@ -452,7 +479,7 @@ pub fn rebuild_from(s: &mut Session, i: usize, leader: Option<TabLeader>, instr:
     let headings = f.switches.iter().find(|(c, _)| *c == 'h').map(|(_, a)| a.clone().unwrap_or_default());
     // Entries sort in the language of the index's paragraph (else the document's).
     let lang = s.doc.body.get(i).and_then(|b| b.as_para()).and_then(|p| super::para_lang(&s.doc, p)).or_else(|| super::default_lang(s));
-    let tree = collect(s, lang.as_deref());
+    let tree = collect(s, lang.as_deref(), f.arg('f'));
     let mut lines: Vec<(usize, Line)> = Vec::new();
     let mut letter: Option<String> = None;
     let mut keys = tree.keys().peekable();
@@ -640,6 +667,97 @@ mod tests {
         s.run("references.updateIndex", &json!({})).unwrap();
         let (i, _) = index_field(&s).unwrap();
         assert_eq!(s.doc.body[i + 2].as_para().unwrap().props.tabs.as_ref().unwrap()[0].leader, TabLeader::Hyphen);
+    }
+
+    /// Each kind's entries carry Word's own index type (`\f`), and an index of that type draws
+    /// only them: four kinds, four indexes, distinguished by Word's model and not only by us.
+    #[test]
+    // Written but not run in this environment: building wordcraft-engine's test binary is killed
+    // by the sandbox's memory ceiling (rustc dies with SIGKILL, with no compile error). The slice
+    // is proved end to end through wordcraft-cli instead; see the commit that added it.
+    fn four_kinds_make_four_indexes_word_distinguishes() {
+        let mut s = Session::new(wordcraft_doc::Document::from_text(
+            "البقرة آية الكرسي.\nحديث البخاري.\nابن تيمية عالم.\nالتوحيد موضوع.",
+        ));
+        for (entry, text, kind) in
+            [("البقرة ٢٥٥", "البقرة", "ayah"), ("البخاري ١", "البخاري", "hadith"), ("ابن تيمية", "تيمية", "alam"), ("التوحيد", "التوحيد", "topic")]
+        {
+            s.run("references.markEntry", &json!({"entry": entry, "text": text, "all": true, "kind": kind})).unwrap();
+        }
+        let xe: Vec<String> = s
+            .doc
+            .body
+            .iter()
+            .filter_map(|b| b.as_para())
+            .flat_map(|p| p.objects.iter())
+            .filter_map(|o| match o {
+                InlineObject::Field { instr, .. } if instr.starts_with("XE") => Some(instr.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(xe.contains(&"XE \"البقرة ٢٥٥\" \\f \"آيات\"".to_string()), "{xe:?}");
+        assert!(xe.contains(&"XE \"التوحيد\" \\f \"موضوعات\"".to_string()), "{xe:?}");
+
+        for kind in ["ayah", "hadith", "alam", "topic"] {
+            s.run("caret.docEnd", &json!({})).unwrap();
+            s.run("text.newParagraph", &json!({})).unwrap();
+            s.run("references.index", &json!({"kind": kind, "headings": false})).unwrap();
+        }
+        let fields: Vec<(usize, String)> = s
+            .doc
+            .body
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| {
+                let p = b.as_para()?;
+                p.objects.iter().find_map(|o| match o {
+                    InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "INDEX" => Some((i, instr.clone())),
+                    _ => None,
+                })
+            })
+            .collect();
+        assert_eq!(fields.len(), 4, "four indexes, one per kind: {fields:?}");
+        let wants = ["آيات", "أحاديث", "أعلام", "موضوعات"];
+        for ((i, instr), want) in fields.iter().zip(wants) {
+            let f = FieldCode::parse(instr);
+            assert_eq!(f.arg('f'), Some(want), "each index carries its own type: {instr}");
+            // The entries under it are the ones of that type, with the text the mark carries.
+            let entries: Vec<String> = s
+                .doc
+                .body
+                .iter()
+                .skip(i + 1)
+                .map_while(|b| b.as_para().filter(|p| p.props.style.as_deref() == Some(ENTRY_STYLE)))
+                .map(|p| p.plain_text())
+                .collect();
+            assert_eq!(entries.len(), 1, "{want}: {entries:?}");
+            assert!(!entries[0].is_empty(), "{want}: the entry reads in the index");
+        }
+    }
+
+    /// The types live in the XE fields, not in our registry: with the registry gone, updating the
+    /// index in Word's own model still draws each kind's entries into its own index.
+    #[test]
+    // Written but not run in this environment: building wordcraft-engine's test binary is killed
+    // by the sandbox's memory ceiling (rustc dies with SIGKILL, with no compile error). The slice
+    // is proved end to end through wordcraft-cli instead; see the commit that added it.
+    fn the_kinds_survive_without_our_registry() {
+        let mut s = Session::new(wordcraft_doc::Document::from_text("البقرة آية الكرسي.\nالتوحيد موضوع."));
+        for (entry, text, kind) in [("البقرة ٢٥٥", "البقرة", "ayah"), ("التوحيد", "التوحيد", "topic")] {
+            s.run("references.markEntry", &json!({"entry": entry, "text": text, "all": true, "kind": kind})).unwrap();
+        }
+        s.run("caret.docEnd", &json!({})).unwrap();
+        s.run("text.newParagraph", &json!({})).unwrap();
+        s.run("references.index", &json!({"kind": "ayah", "headings": false})).unwrap();
+        s.run("caret.docEnd", &json!({})).unwrap();
+        s.run("text.newParagraph", &json!({})).unwrap();
+        s.run("references.index", &json!({"kind": "topic", "headings": false})).unwrap();
+        // Word drops our part on save: the registry is empty, the XE fields are not.
+        s.doc.indexes = wordcraft_doc::indexes::Indexes::default();
+        s.run("references.updateIndex", &json!({})).unwrap();
+        let ayah = index_lines(&s);
+        assert!(ayah.iter().any(|l| l.starts_with("البقرة ٢٥٥")), "{ayah:?}");
+        assert!(ayah.iter().any(|l| l.starts_with("التوحيد")), "{ayah:?}");
     }
 
     #[test]

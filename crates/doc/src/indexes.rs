@@ -35,6 +35,24 @@ impl IndexKind {
         }
     }
 
+    /// The type this kind's entries carry in Word's own index fields (`XE \f "..."` and
+    /// `INDEX \f "..."`), in Arabic as the author sees it in Word's Insert Index dialog. Word
+    /// keeps the type on the entry itself, so the four kinds still mean something in a file that
+    /// has lost this registry.
+    pub fn word_type(self) -> &'static str {
+        match self {
+            IndexKind::Ayah => "آيات",
+            IndexKind::Hadith => "أحاديث",
+            IndexKind::Alam => "أعلام",
+            IndexKind::Topic => "موضوعات",
+        }
+    }
+
+    /// The kind Word's index type names, if it is one of ours.
+    pub fn from_word_type(s: &str) -> Option<IndexKind> {
+        IndexKind::ALL.into_iter().find(|k| k.word_type() == s)
+    }
+
     pub fn parse(s: &str) -> Option<IndexKind> {
         match s {
             "ayah" => Some(IndexKind::Ayah),
