@@ -85,6 +85,7 @@ fn new_ctx<'a>(
         hide_deleted: opts.hides_deleted(StoryRef::Body),
         counters: Counters::default(),
         marks: Default::default(),
+        margin_sigla: crate::notes::margin_sigla(doc, &notes),
         fields: FieldCtx {
             page: 1,
             pages: totals.pages,

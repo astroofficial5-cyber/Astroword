@@ -1051,7 +1051,9 @@ fn margin_notes(ctx: &mut Ctx, pb: &mut PageBuilder, pl: &ParaLayout, (l0, l1): 
         let Some(li) = (l0..l1).find(|&li| pl.lines.get(li).is_some_and(|l| *ci >= l.c0 && *ci < l.c1)) else {
             continue;
         };
-        let mark = ctx.fields.note_mark(*id, ctx.doc.settings.footnote_format);
+        // The strip numbers with its own series, the abjad letters, so a strip entry is never
+        // mistaken for the footnote of the same number below the matn.
+        let Some(mark) = ctx.margin_sigla.get(id).cloned() else { continue };
         match groups.iter_mut().find(|(k, _)| *k == li) {
             Some((_, v)) => v.push(mark),
             None => groups.push((li, vec![mark])),

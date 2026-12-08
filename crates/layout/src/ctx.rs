@@ -32,6 +32,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) numbers: HashMap<u32, Arc<ParaLayout>>,
     /// Marks for the margin apparatus strip, by their text.
     pub(crate) marks: HashMap<String, Arc<ParaLayout>>,
+    /// The abjad siglum of each note the margin strip carries, by note id.
+    pub(crate) margin_sigla: HashMap<u32, String>,
     /// Automatic equation numbers so far.
     pub(crate) eq_count: u32,
     /// Bounds laying out text boxes inside text boxes, for the whole layout.
@@ -651,6 +653,7 @@ mod tests {
             notes_hash: 0,
             numbers: Default::default(),
             marks: Default::default(),
+            margin_sigla: Default::default(),
             eq_count: 0,
             boxes: Default::default(),
             chains: Default::default(),

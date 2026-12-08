@@ -481,6 +481,37 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
 
 /// Footnotes referenced in a paragraph laid out as `pl`: in its text, and inside its text boxes
 /// (on the box's cluster), as (cluster, note id).
+/// The sigla the margin apparatus strip numbers with: one abjad letter per note of the streams
+/// after the first, in document order, so the strip never repeats a number the footnotes below
+/// the matn already use.
+pub(crate) fn margin_sigla(doc: &Document, notes: &HashMap<u32, fields::NoteNum>) -> HashMap<u32, String> {
+    // In the order the notes are referenced: each note's place among the notes of its stream, then
+    // its stream, so two apparatus streams interleave by where they are cited.
+    let mut margin: Vec<(u32, u8, u32)> = notes
+        .iter()
+        .filter(|(id, _)| doc.note_stream_of(**id) != 0)
+        .map(|(id, n)| (n.order, doc.note_stream_of(*id) as u8, *id))
+        .collect();
+    margin.sort_unstable();
+    margin
+        .into_iter()
+        .enumerate()
+        .map(|(i, (_, _, id))| (id, abjad(i as u32 + 1)))
+        .collect()
+}
+
+/// The abjad letters, one per note: أ، ب، ج … and a count once the alphabet runs out.
+fn abjad(n: u32) -> String {
+    const LETTERS: [&str; 28] = [
+        "أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي", "ك", "ل", "م", "ن", "س", "ع", "ف", "ص", "ق", "ر", "ش", "ت", "ث", "خ", "ذ",
+        "ض", "ظ", "غ",
+    ];
+    let i = n.saturating_sub(1) as usize;
+    let letter = LETTERS[i % LETTERS.len()];
+    let cycle = i / LETTERS.len();
+    if cycle == 0 { letter.to_string() } else { format!("{letter}{}", cycle + 1) }
+}
+
 pub(crate) fn para_notes(doc: &Document, p: &Paragraph, pl: &ParaLayout) -> Vec<(usize, u32)> {
     let mut notes = pl.notes.clone();
     if p.objects.iter().any(|o| !o.text_boxes().is_empty()) {
