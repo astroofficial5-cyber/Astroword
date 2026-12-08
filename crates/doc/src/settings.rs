@@ -104,6 +104,10 @@ pub struct Settings {
     pub endnote_format: section::NumFormat,
     /// The document's footnote and endnote placement, start and restart (`w:footnotePr` /
     /// `w:endnotePr` in the settings); sections may override them.
+    /// How the book prints its apparatus: numbered marks in the matn with the notes at the foot
+    /// of the page, or the edition's way, with the takhrij numbers in the outer margin strip.
+    #[serde(skip_serializing_if = "NoteStyle::is_numbered")]
+    pub note_style: NoteStyle,
     #[serde(skip_serializing_if = "section::NoteProps::is_empty")]
     pub footnote_pr: section::NoteProps,
     #[serde(skip_serializing_if = "section::NoteProps::is_empty")]
@@ -227,6 +231,25 @@ pub enum ZoomFit {
     TextWidth,
 }
 
+/// How a book prints its apparatus (`Settings::note_style`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NoteStyle {
+    /// A mark in the matn at each note, and the notes at the foot of the page: the way a modern
+    /// edition prints them.
+    #[default]
+    Numbered,
+    /// The way the Sunnah editions print it: nothing above the line, the takhrij numbers in a
+    /// strip down the outer margin beside the line each one belongs to.
+    Margin,
+}
+
+impl NoteStyle {
+    pub fn is_numbered(&self) -> bool {
+        matches!(self, NoteStyle::Numbered)
+    }
+}
+
 /// Word's compatibility mode for documents that don't state one.
 pub const LEGACY_COMPAT_MODE: u32 = 12;
 
@@ -320,6 +343,7 @@ impl Default for Settings {
             default_tab: 36.0,
             even_odd_headers: false,
             mirror_margins: false,
+            note_style: NoteStyle::Numbered,
             gutter_at_top: false,
             auto_hyphenation: false,
             hyphenation_zone: DEFAULT_HYPHENATION_ZONE,
