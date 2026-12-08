@@ -115,7 +115,7 @@ fn place_page_text_frame(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, blo
     for line in &pl.lines {
         new_notes.extend(notes_on_line(ctx, pb, line, &notes, &new_notes));
     }
-    add_notes(pb, new_notes, &notes, pl.lines.last().map_or(0, |line| line.c1));
+    add_notes(ctx.doc, pb, new_notes, &notes, pl.lines.last().map_or(0, |line| line.c1));
     let height = fr.h.map_or(pl.height, |h| if fr.h_exact { h } else { h.max(pl.height) });
     let float = frame_float(&fr);
     let page = PageFrame { sect: pb.sect, margin_area: None, origin: (0.0, 0.0), number: pb.number, mirror: ctx.mirror };
@@ -751,7 +751,7 @@ impl<'a> Flow<'a> {
     /// Put the lines `l0..fit.l1` on the page, with their notes, objects and line numbers.
     fn emit(&mut self, ctx: &mut Ctx, pb: &mut PageBuilder, rooms: Rooms, (lead, fit, notes): (f32, Fit, &[(usize, u32)])) {
         let (l0, l1, n) = (self.l0, fit.l1, self.n());
-        add_notes(pb, fit.notes, notes, self.pl.lines.get(l1.saturating_sub(1)).map_or(0, |l| l.c1));
+        add_notes(ctx.doc, pb, fit.notes, notes, self.pl.lines.get(l1.saturating_sub(1)).map_or(0, |l| l.c1));
         // Mirror indents: on an even (left-hand) page the inside indent is on the right, so the
         // paragraph's lines (broken for the same width) move over by the indents' difference.
         let x = pb.col_x() + mirror_shift(&self.pl.rp, pb.number, pb.web);
@@ -816,6 +816,7 @@ impl<'a> Flow<'a> {
         let raised = items.len()..items.len() + front.len();
         items.extend(front);
         items.extend(line_numbers(ctx, pb, &self.pl, (l0, l1), y));
+        items.extend(margin_notes(ctx, pb, &self.pl, (l0, l1), y));
         add_items(pb, behind, items, raised);
         if let (Some(f), Some(l)) = (self.pl.lines.get(l0), self.pl.lines.get(l1 - 1)) {
             pb.y = y + (l.top + l.height - f.top);
@@ -1012,8 +1013,13 @@ fn notes_split(pb: &PageBuilder, (new_notes, line_notes): (&[NoteBox], &[NoteBox
 }
 
 /// Keep the notes of the lines that are placed (those referenced before `placed_end`) on the page.
-fn add_notes(pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize, u32)], placed_end: usize) {
+fn add_notes(doc: &Document, pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize, u32)], placed_end: usize) {
     new_notes.retain(|n| notes.iter().any(|(ci, nid)| *nid == n.id && *ci < placed_end));
+    // Margin mode prints the notes of the other streams in the margin strip, not at the foot of
+    // the page: the default stream stays a footnote series, the rest are apparatus.
+    if doc.settings.note_style == wordcraft_doc::NoteStyle::Margin {
+        new_notes.retain(|n| doc.note_stream_of(n.id) == 0);
+    }
     let before = pb.notes_h();
     for n in new_notes {
         pb.push_note(n);
@@ -1025,6 +1031,61 @@ fn add_notes(pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize,
         // Relative, so a bottom moved down for notes continuing on the next page stays put.
         pb.bottom -= pb.notes_h() - before;
     }
+}
+
+/// The margin apparatus strip: in margin mode the notes of the streams after the first are not
+/// printed at the foot of the page but as bare marks down the outer margin, each group beside the
+/// line its note is referenced from. Nothing marks the line itself in this mode, so the strip is
+/// what ties a note to its place in the matn, the way the Sunnah editions print their takhrij.
+fn margin_notes(ctx: &mut Ctx, pb: &mut PageBuilder, pl: &ParaLayout, (l0, l1): (usize, usize), y: f32) -> Vec<Placed> {
+    let mut items = Vec::new();
+    if ctx.doc.settings.note_style != wordcraft_doc::NoteStyle::Margin || pb.web {
+        return items;
+    }
+    let Some(first) = pl.lines.get(l0) else { return items };
+    let mut groups: Vec<(usize, Vec<String>)> = Vec::new();
+    for (ci, id) in &pl.notes {
+        if ctx.doc.note_stream_of(*id) == 0 {
+            continue;
+        }
+        let Some(li) = (l0..l1).find(|&li| pl.lines.get(li).is_some_and(|l| *ci >= l.c0 && *ci < l.c1)) else {
+            continue;
+        };
+        let mark = ctx.fields.note_mark(*id, ctx.doc.settings.footnote_format);
+        match groups.iter_mut().find(|(k, _)| *k == li) {
+            Some((_, v)) => v.push(mark),
+            None => groups.push((li, vec![mark])),
+        }
+    }
+    if groups.is_empty() {
+        return items;
+    }
+    let (body_left, body_right) = (pb.col_x(), pb.col_x() + pb.col_w());
+    // The outer margin: the left one on an odd page of a right-to-left book, the right one on an
+    // even page, and the other way round in a left-to-right book. Unmirrored margins put the
+    // strip away from the binding, on the left of a right-to-left page.
+    let left = if ctx.doc.settings.mirror_margins {
+        if pb.sect.rtl { pb.number % 2 == 1 } else { pb.number % 2 == 0 }
+    } else {
+        pb.sect.rtl
+    };
+    for (li, marks) in groups {
+        let Some(line) = pl.lines.get(li) else { continue };
+        let m = ctx.mark_para(&marks.join("، "));
+        let w = m.lines.first().and_then(|l| l.xs.last().copied()).unwrap_or(20.0);
+        let ly = y + (line.top - first.top) + (line.baseline - line.top) - m.lines.first().map(|l| l.baseline).unwrap_or(10.0);
+        items.push(Placed::Lines {
+            story: DECOR_STORY,
+            path: Path(vec![]),
+            para: m,
+            l0: 0,
+            l1: 1,
+            x: if left { body_left - w - 8.0 } else { body_right + 8.0 },
+            y: ly,
+            turn: TextDirection::Horizontal,
+        });
+    }
+    items
 }
 
 /// Line numbers for lines `l0..l1` of `pl` laid out from `y`, left of the column they are in:

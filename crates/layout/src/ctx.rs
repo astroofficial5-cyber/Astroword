@@ -30,6 +30,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) fields: FieldCtx,
     pub(crate) notes_hash: u64,
     pub(crate) numbers: HashMap<u32, Arc<ParaLayout>>,
+    /// Marks for the margin apparatus strip, by their text.
+    pub(crate) marks: HashMap<String, Arc<ParaLayout>>,
     /// Automatic equation numbers so far.
     pub(crate) eq_count: u32,
     /// Bounds laying out text boxes inside text boxes, for the whole layout.
@@ -271,6 +273,40 @@ impl Ctx<'_> {
         };
         let pl = Arc::new(para::layout_para(&p, &env));
         self.numbers.insert(n, pl.clone());
+        pl
+    }
+
+    /// A short mark laid out for the margin apparatus strip (cached by its text).
+    pub(crate) fn mark_para(&mut self, text: &str) -> Arc<ParaLayout> {
+        if let Some(p) = self.marks.get(text) {
+            return p.clone();
+        }
+        let mut p = Paragraph::with_text(text, CharProps::default());
+        p.props.space_after = Some(0.0);
+        p.props.space_before = Some(0.0);
+        let env = para::ParaEnv {
+            doc: self.doc,
+            width: 200.0,
+            label: None,
+            fields: &self.fields,
+            show_hidden: false,
+            field_codes: false,
+            hide_deleted: Default::default(),
+            table: None,
+            proofing: None,
+            typing_word: None,
+            numeral: self.opts.numeral,
+            exclusions: &[],
+            space_before: 0.0,
+            eq_number: 0,
+            read_line_spacing: None,
+            grid: para::Grid::default(),
+            fit_objects: false,
+            fitted: &[],
+            joined: false,
+        };
+        let pl = Arc::new(para::layout_para(&p, &env));
+        self.marks.insert(text.to_string(), pl.clone());
         pl
     }
 
@@ -614,6 +650,7 @@ mod tests {
             fields: FieldCtx::default(),
             notes_hash: 0,
             numbers: Default::default(),
+            marks: Default::default(),
             eq_count: 0,
             boxes: Default::default(),
             chains: Default::default(),

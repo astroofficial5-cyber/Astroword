@@ -481,6 +481,13 @@ impl<'a> Shaped<'a> {
     /// A footnote or endnote reference: its mark, raised.
     fn note_ref(&mut self, cx: &Cx, (kind, id, custom): (NoteKind, u32, &str), slot: Slot, rc: &Arc<ResolvedChar>) {
         let doc = cx.env.doc;
+        // Margin mode prints the apparatus of the streams after the first in the margin and marks
+        // nothing above the line: the note still knows the cluster it stands at, so the strip can
+        // find its line, but no mark is shaped into the matn.
+        if doc.settings.note_style == wordcraft_doc::NoteStyle::Margin && doc.note_stream_of(id) != 0 {
+            self.notes.push((self.b.clusters.len().saturating_sub(1), id));
+            return;
+        }
         let num = if custom.is_empty() {
             let fmt = match kind {
                 NoteKind::Footnote => doc.settings.footnote_format,

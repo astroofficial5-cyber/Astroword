@@ -16,6 +16,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("layout.margins", "Margins", "Layout › Page Setup", margins).params(
             r#"{"preset"?: "normal|narrow|moderate|wide|mirrored|office2003", "top"?: pt, "bottom"?: pt, "left"?: pt, "right"?: pt, "gutter"?: pt, "mirror"?: bool}"#,
         ),
+        CommandSpec::new("layout.noteStyle", "Note Style", "Layout › Page Setup", note_style).params(
+            r#"{"value": "numbered|margin"} (numbered: a mark in the matn and the notes at the foot of the page; margin: no marks above the line, the notes of the streams after the first down the outer margin, as the Sunnah editions print their takhrij)"#,
+        ),
         CommandSpec::new("layout.orientation", "Orientation", "Layout › Page Setup", |s, v| {
             let land = match p::str(v, "value") {
                 Some("landscape") => true,
@@ -562,8 +565,18 @@ fn border_sides_mut(b: &mut Borders) -> impl Iterator<Item = &mut Border> {
     [&mut b.top, &mut b.left, &mut b.bottom, &mut b.right, &mut b.between, &mut b.inside_v].into_iter().flatten()
 }
 
-fn margins(s: &mut Session, v: &Value) -> CmdResult {
-    let preset = p::str(v, "preset");
+/// How the book prints its apparatus (Layout › Page Setup › Note Style).
+fn note_style(s: &mut Session, v: &Value) -> CmdResult {
+    let style = match p::str(v, "value") {
+        Some("numbered") | None => wordcraft_doc::NoteStyle::Numbered,
+        Some("margin") => wordcraft_doc::NoteStyle::Margin,
+        Some(other) => return Err(CmdError::Params(format!("`value` must be numbered or margin, not `{other}`"))),
+    };
+    s.doc.settings.note_style = style;
+    sel_result(s)
+}
+
+fn margins(s: &mut Session, v: &Value) -> CmdResult {    let preset = p::str(v, "preset");
     if s.sel.focus.story != wordcraft_doc::StoryRef::Body {
         let _ = s.layout();
     }
