@@ -31,8 +31,25 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("references.updateIndex", "Update Index", "References › Index", |s, _| {
             check_index_reachable(s)?;
-            super::citations::update_generated(s)?;
-            sel_result(s)
+            // Every generated list, until their page numbers stop moving (see `settle`).
+            let mut last = entry_texts(s);
+            let mut passes = 0;
+            for pass in 1..=INDEX_PASS_CAP {
+                super::citations::update_generated(s)?;
+                s.drop_layout();
+                passes = pass;
+                let now = entry_texts(s);
+                if now == last {
+                    break;
+                }
+                last = now;
+            }
+            let mut out = sel_result(s)?;
+            if let Value::Object(m) = &mut out {
+                m.insert("indexPasses".into(), json!(passes));
+                m.insert("settled".into(), json!(passes < INDEX_PASS_CAP));
+            }
+            Ok(out)
         }),
     ]
 }
@@ -331,11 +348,14 @@ fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
         }
         None => super::citations::generated_list(s, &instr, "Index")?,
     }
-    if let Some((i, _)) = index_field_of(s, want) {
-        rebuild(s, i, Some(leader))?;
-    }
+    let passes = settle(s, want, Some(leader))?;
     s.clamp_selection();
-    sel_result(s)
+    let mut out = sel_result(s)?;
+    if let Value::Object(m) = &mut out {
+        m.insert("indexPasses".into(), json!(passes));
+        m.insert("settled".into(), json!(passes < INDEX_PASS_CAP));
+    }
+    Ok(out)
 }
 
 /// One page reference of an entry.
@@ -440,6 +460,37 @@ fn refs(line: &mut Line, node: &Node, sep: &str) {
     }
 }
 
+/// Every generated entry line in the document, in order: what a pass wrote, to compare passes.
+fn entry_texts(s: &Session) -> Vec<String> {
+    s.doc.body.iter().filter_map(|b| b.as_para()).filter(|p| super::citations::is_list_entry(p)).map(|p| p.plain_text()).collect()
+}
+
+/// The index's own length moves the text after it, so the page numbers of one pass can be wrong by
+/// the index's length (measured: forty entries at the front of an eleven-page document reported 1
+/// for text that sat on page 4). Passes here: rebuild the entries from the layout as it stands,
+/// which includes the entries the last pass wrote, then lay the whole document out again and
+/// rebuild; stop when the entries stop changing. Three passes settle a fresh index (empty, then
+/// with its entries, then confirming); the cap is five, and a document that has not settled by
+/// then says so in the command's result instead of shipping numbers that are quietly wrong.
+fn settle(s: &mut Session, want: Option<&str>, leader: Option<TabLeader>) -> Result<usize, CmdError> {
+    let mut last = entry_texts(s);
+    for pass in 1..=INDEX_PASS_CAP {
+        let Some((i, _)) = index_field_of(s, want) else { return Ok(pass - 1) };
+        rebuild(s, i, leader)?;
+        // A fresh layout of the whole document, index included, with nothing carried over.
+        s.drop_layout();
+        let now = entry_texts(s);
+        if now == last {
+            return Ok(pass);
+        }
+        last = now;
+    }
+    Ok(INDEX_PASS_CAP)
+}
+
+/// How many passes `settle` may take before it stops and reports that the index did not settle.
+const INDEX_PASS_CAP: usize = 5;
+
 /// Rebuild the index whose field is in body block `i`: entries sorted and grouped, indented or
 /// run-in (`\r`), letter headings (`\h`), the page separator (`\e`, a tab right-aligns the page
 /// numbers with `leader` or the leader the entries had), and `\c` columns as a continuous
@@ -462,6 +513,12 @@ pub fn rebuild_from(s: &mut Session, i: usize, leader: Option<TabLeader>, instr:
     let f = FieldCode::parse(&instr);
     // Old entries go; keep their leader and the section their columns had.
     let leader = leader.or_else(|| inline_entry_leader(s, i)).unwrap_or(TabLeader::Dot);
+    // The page numbers are read from the layout as it stands, this index's own entries included:
+    // that is what makes a second pass converge (see `settle`). Reading them after the old entries
+    // went would measure a document whose index is empty, and every pass would write the same
+    // numbers again.
+    let lang = s.doc.body.get(i).and_then(|b| b.as_para()).and_then(|p| super::para_lang(&s.doc, p)).or_else(|| super::default_lang(s));
+    let tree = collect(s, lang.as_deref(), f.arg('f'));
     let old_len = s.doc.body.len();
     let mut old_sect = None;
     while let Some(p) = s.doc.body.get(i + 1).and_then(|b| b.as_para()).filter(|p| super::citations::is_list_entry(p)) {
@@ -477,9 +534,6 @@ pub fn rebuild_from(s: &mut Session, i: usize, leader: Option<TabLeader>, instr:
     let sep = f.arg('e').map(str::to_string).unwrap_or_else(|| ", ".into());
     let run_in = f.has('r');
     let headings = f.switches.iter().find(|(c, _)| *c == 'h').map(|(_, a)| a.clone().unwrap_or_default());
-    // Entries sort in the language of the index's paragraph (else the document's).
-    let lang = s.doc.body.get(i).and_then(|b| b.as_para()).and_then(|p| super::para_lang(&s.doc, p)).or_else(|| super::default_lang(s));
-    let tree = collect(s, lang.as_deref(), f.arg('f'));
     let mut lines: Vec<(usize, Line)> = Vec::new();
     let mut letter: Option<String> = None;
     let mut keys = tree.keys().peekable();

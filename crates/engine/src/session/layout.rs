@@ -13,6 +13,13 @@ impl Session {
         self.layout_with(typing)
     }
 
+    /// Forget the cached layouts, so the next [`layout`](Self::layout) lays the whole document out
+    /// again. Index passes need it: they must read page numbers from a document that includes what
+    /// the last pass wrote, not from a layout cached before it.
+    pub(crate) fn drop_layout(&mut self) {
+        self.layout.iter_mut().for_each(|slot| *slot = None);
+    }
+
     /// Most recently computed layout for the current document revision, if any.
     pub(crate) fn cached_layout(&self) -> Option<&DocLayout> {
         self.layout.iter().flatten().find(|e| e.0.0 == self.rev).map(|e| &*e.5)
