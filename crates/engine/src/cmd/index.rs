@@ -9,7 +9,7 @@ use wordcraft_doc::indexes::IndexKind;
 use wordcraft_doc::para::InlineObject;
 use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
 use wordcraft_doc::section::SectionStart;
-use wordcraft_doc::{Block, Paragraph, Path, Pos, StoryRef};
+use wordcraft_doc::{Block, Paragraph, PartKind, Path, Pos, StoryRef};
 use wordcraft_layout::para::ClKind;
 use wordcraft_layout::{DocLayout, Placed, ViewMode};
 
@@ -109,8 +109,17 @@ fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
         return Err(CmdError::Params("nothing to look for".into()));
     }
     let mut marked = 0u32;
-    for path in s.doc.para_paths(StoryRef::Body) {
-        let Some(para) = s.doc.para(StoryRef::Body, &path) else { continue };
+    let mut stories = vec![StoryRef::Body];
+    stories.extend(
+        s.doc
+            .parts
+            .iter()
+            .filter(|(_, part)| matches!(part.kind, wordcraft_doc::PartKind::Footnote | wordcraft_doc::PartKind::Endnote))
+            .map(|(id, _)| StoryRef::Part(*id)),
+    );
+    for story in stories {
+    for path in s.doc.para_paths(story) {
+        let Some(para) = s.doc.para(story, &path) else { continue };
         if para.props.style.as_deref().is_some_and(|st| st == ENTRY_STYLE || st.starts_with("TOC")) {
             continue;
         }
@@ -125,8 +134,9 @@ fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
         let Some(end) = para.text.match_indices(&text).map(|(a, m)| (a, a + m.len())).find(|(a, b)| whole(*a, *b)).map(|(_, b)| b) else {
             continue;
         };
-        s.doc.insert_object(&Pos { story: StoryRef::Body, path, off: end }, field(), &hidden)?;
+        s.doc.insert_object(&Pos { story, path, off: end }, field(), &hidden)?;
         marked += 1;
+    }
     }
     s.clamp_selection();
     Ok(json!({"entry": main, "marked": marked}))
@@ -418,18 +428,31 @@ fn numeric_key(s: &str) -> String {
 
 fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<Vec<SortKey>, Node> {
     let mut marks: Vec<(FieldCode, Pos)> = Vec::new();
-    for path in s.doc.para_paths(StoryRef::Body) {
-        let Some(p) = s.doc.para(StoryRef::Body, &path) else { continue };
+    // The note stories as well as the body: names and hadith numbers are marked where the author
+    // writes them, and in a tahqiq that is as often in the commentary and the takhrij as in the
+    // text. A mark in a note takes the page the note sits on.
+    let mut stories = vec![StoryRef::Body];
+    stories.extend(
+        s.doc
+            .parts
+            .iter()
+            .filter(|(_, part)| matches!(part.kind, wordcraft_doc::PartKind::Footnote | wordcraft_doc::PartKind::Endnote))
+            .map(|(id, _)| StoryRef::Part(*id)),
+    );
+    for story in stories {
+    for path in s.doc.para_paths(story) {
+        let Some(p) = s.doc.para(story, &path) else { continue };
         for off in p.object_offsets() {
             if let Some(InlineObject::Field { instr, .. }) = p.object_at(off) {
                 let f = FieldCode::parse(instr);
                 // Only the entries of this index's own type: Word draws an INDEX of type `\f` from
                 // the XE entries carrying that same type, and an untyped index from untyped ones.
                 if f.name == "XE" && f.arg('f') == kind {
-                    marks.push((f, Pos { story: StoryRef::Body, path: path.clone(), off }));
+                    marks.push((f, Pos { story, path: path.clone(), off }));
                 }
             }
         }
+    }
     }
     let formats = page_formats(s);
     let l = s.layout();
