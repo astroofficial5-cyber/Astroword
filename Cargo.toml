@@ -22,6 +22,7 @@ repository = "https://github.com/storytold/wordcraft"
 [workspace.dependencies]
 # internal
 wordcraft-geom = { path = "crates/geom" }
+wordcraft-quran = { path = "crates/quran" }
 wordcraft-doc = { path = "crates/doc" }
 wordcraft-fonts = { path = "crates/fonts" }
 wordcraft-layout = { path = "crates/layout" }

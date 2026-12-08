@@ -146,6 +146,7 @@ Home|Editor|Editor|review.editor
 Insert|Pages|Cover Page|insert.coverPage
 Insert|Pages|Blank Page|insert.blankPage
 Insert|Pages|Page Break|insert.pageBreak
+Insert|Quran|Insert Verse|insert.quranVerse
 Insert|Tables|Insert Table|insert.table
 Insert|Tables|Draw Table|table.draw
 Insert|Tables|Convert Text to Table|table.fromText
