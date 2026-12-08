@@ -481,11 +481,22 @@ impl<'a> Shaped<'a> {
     /// A footnote or endnote reference: its mark, raised.
     fn note_ref(&mut self, cx: &Cx, (kind, id, custom): (NoteKind, u32, &str), slot: Slot, rc: &Arc<ResolvedChar>) {
         let doc = cx.env.doc;
-        // Margin mode prints the apparatus of the streams after the first in the margin and marks
-        // nothing above the line: the note still knows the cluster it stands at, so the strip can
-        // find its line, but no mark is shaped into the matn.
+        // Margin mode prints the apparatus of the streams after the first in the margin, so nothing
+        // marks the line itself: the note still knows the cluster it stands at, so the strip can
+        // find its line. The note's own label keeps its siglum, or the letter in the margin would
+        // point at a note that does not say which letter it is.
         if doc.settings.note_style == wordcraft_doc::NoteStyle::Margin && doc.note_stream_of(id) != 0 {
-            self.notes.push((self.b.clusters.len().saturating_sub(1), id));
+            // The note's own label is the first thing its paragraph draws; a reference in the
+            // matn comes after the words that cite it.
+            let label = self.b.clusters.is_empty() && slot.start == 0;
+            if label {
+                if let Some(sig) = cx.env.fields.siglum(id) {
+                    let mut sup = (**rc).clone();
+                    self.b.shape_atomic(sig, slot.start, slot.end, &Arc::new(sup));
+                }
+            } else {
+                self.notes.push((self.b.clusters.len().saturating_sub(1), id));
+            }
             return;
         }
         let num = if custom.is_empty() {

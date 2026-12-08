@@ -18,6 +18,8 @@ pub struct FieldCtx {
     pub section: u32,
     /// Note part id → its number.
     pub notes: Arc<HashMap<u32, NoteNum>>,
+    /// The abjad siglum each note the margin strip carries is printed with, by note id.
+    pub sigla: Arc<HashMap<u32, String>>,
     /// Document title / author for TITLE / AUTHOR fields.
     pub title: Arc<str>,
     pub author: Arc<str>,
@@ -63,6 +65,11 @@ pub struct NoteNum {
 }
 
 impl FieldCtx {
+    /// The siglum the margin strip gives a note, when the book prints its apparatus there.
+    pub fn siglum(&self, id: u32) -> Option<&str> {
+        self.sigla.get(&id).map(String::as_str)
+    }
+
     /// The mark of note `id` (its number in its format); `fmt` for a note not counted.
     pub fn note_mark(&self, id: u32, fmt: NumFormat) -> String {
         match self.notes.get(&id) {

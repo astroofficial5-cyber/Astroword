@@ -1013,13 +1013,8 @@ fn notes_split(pb: &PageBuilder, (new_notes, line_notes): (&[NoteBox], &[NoteBox
 }
 
 /// Keep the notes of the lines that are placed (those referenced before `placed_end`) on the page.
-fn add_notes(doc: &Document, pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize, u32)], placed_end: usize) {
+fn add_notes(_doc: &Document, pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize, u32)], placed_end: usize) {
     new_notes.retain(|n| notes.iter().any(|(ci, nid)| *nid == n.id && *ci < placed_end));
-    // Margin mode prints the notes of the other streams in the margin strip, not at the foot of
-    // the page: the default stream stays a footnote series, the rest are apparatus.
-    if doc.settings.note_style == wordcraft_doc::NoteStyle::Margin {
-        new_notes.retain(|n| doc.note_stream_of(n.id) == 0);
-    }
     let before = pb.notes_h();
     for n in new_notes {
         pb.push_note(n);
@@ -1053,7 +1048,7 @@ fn margin_notes(ctx: &mut Ctx, pb: &mut PageBuilder, pl: &ParaLayout, (l0, l1): 
         };
         // The strip numbers with its own series, the abjad letters, so a strip entry is never
         // mistaken for the footnote of the same number below the matn.
-        let Some(mark) = ctx.margin_sigla.get(id).cloned() else { continue };
+        let Some(mark) = ctx.fields.siglum(*id).map(str::to_string) else { continue };
         match groups.iter_mut().find(|(k, _)| *k == li) {
             Some((_, v)) => v.push(mark),
             None => groups.push((li, vec![mark])),

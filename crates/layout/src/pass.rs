@@ -72,6 +72,7 @@ fn new_ctx<'a>(
     (note_pages, marks, totals): (&HashMap<u32, usize>, Option<&Arc<BookmarkPages>>, &Totals),
 ) -> Ctx<'a> {
     let notes = note_info(doc, opts.hides_deleted(StoryRef::Body), note_pages);
+    let sigla = crate::notes::margin_sigla(doc, &notes);
     let notes_hash = hash_of(&{
         let mut v: Vec<_> = notes.iter().map(|(a, b)| (*a, b.n, b.fmt)).collect();
         v.sort_by_key(|(a, ..)| *a);
@@ -85,13 +86,13 @@ fn new_ctx<'a>(
         hide_deleted: opts.hides_deleted(StoryRef::Body),
         counters: Counters::default(),
         marks: Default::default(),
-        margin_sigla: crate::notes::margin_sigla(doc, &notes),
         fields: FieldCtx {
             page: 1,
             pages: totals.pages,
             section_pages: totals.section(0),
             section: 1,
             notes: Arc::new(notes),
+            sigla: Arc::new(sigla),
             title: doc.core.title.as_str().into(),
             author: doc.core.creator.as_str().into(),
             filename: opts.filename.clone().unwrap_or_else(|| "".into()),
