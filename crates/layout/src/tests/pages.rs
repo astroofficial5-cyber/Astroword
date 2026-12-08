@@ -1247,3 +1247,63 @@ fn a_page_keeps_a_multiple_spaced_picture_line_while_the_picture_fits() {
     let too_tall = make(room + 0.5);
     assert_eq!(too_tall.pages.len(), 2, "a picture reaching past the margin moves on ({room})");
 }
+
+/// Two note streams on one page: each counts its own notes from 1, and each opens its own block
+/// with its own separator. Measured from the laid-out page.
+#[test]
+fn two_note_streams_on_one_page_each_number_and_rule_their_own() {
+    crate::test_fonts();
+    let mut d = Document::from_text("Body one.\nBody two.\nBody three.\nBody four.");
+    let mut ids = Vec::new();
+    for i in 0..4u32 {
+        let stream = u8::from(i >= 2);
+        let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text(&format!("note {i}"), Default::default()))]);
+        if stream != 0
+            && let Some(p) = d.parts.get_mut(&id)
+        {
+            p.stream = stream;
+        }
+        ids.push(id);
+    }
+    d.note_streams.insert(1, wordcraft_doc::NoteStream { name: "takhrij".into(), order: 1, ..Default::default() });
+    for (i, id) in ids.iter().enumerate() {
+        d.insert_object(&Pos::body(i, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id: *id, custom: String::new() }, &Default::default())
+            .unwrap();
+    }
+    // Each stream counts on its own.
+    let nums = crate::notes::note_numbers(&d, HideDeleted::default());
+    assert_eq!(nums.get(&ids[0]), Some(&1));
+    assert_eq!(nums.get(&ids[1]), Some(&2));
+    assert_eq!(nums.get(&ids[2]), Some(&1), "the second stream starts its own count at 1");
+    assert_eq!(nums.get(&ids[3]), Some(&2));
+
+    let l = lay(&d);
+    let page = &l.pages[0];
+    let rules: Vec<(f32, f32)> = page
+        .items
+        .iter()
+        .filter_map(|it| match it {
+            Placed::Rule { x0, x1, y0, .. } => Some((*y0, x1 - x0)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(rules.len(), 2, "one rule per stream block: {rules:?}");
+    assert!(rules[0].0 < rules[1].0, "stream 0's block sits above stream 1's: {rules:?}");
+    let note_y = |id: u32| {
+        page.items
+            .iter()
+            .filter_map(|it| match it {
+                Placed::Lines { story: StoryRef::Part(s), y, .. } if *s == id => Some(*y),
+                _ => None,
+            })
+            .reduce(|x: f32, y: f32| if x <= y { x } else { y })
+    };
+    let (r0, r1) = (rules[0].0, rules[1].0);
+    let (a, b, c, e) = (note_y(ids[0]).unwrap(), note_y(ids[1]).unwrap(), note_y(ids[2]).unwrap(), note_y(ids[3]).unwrap());
+    assert!(a > r0 && a < r1, "stream 0's first note is under its own rule: {a} not in {r0}..{r1}");
+    assert!(b < r1, "stream 0's second note stays in its block: {b} vs {r1}");
+    assert!(c > r1, "stream 1's first note is under its own rule: {c} vs {r1}");
+    assert!(e > c, "stream 1's notes keep their order: {c} then {e}");
+    println!("rules (y, length pt): {rules:?}");
+    println!("note tops: stream0 {a}, {b}; stream1 {c}, {e}");
+}

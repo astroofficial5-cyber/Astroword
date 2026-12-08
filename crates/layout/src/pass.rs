@@ -8,7 +8,7 @@ use super::flow::{OutlinePass, place_outline_para, place_para};
 use super::headers::{
     HfLinks, bookmark_names, bookmark_pages, headers_footers, headers_footers_refer_to_pages, marks_key, mirror_even_pages, section_side,
 };
-use super::notes::{MAX_NOTE_PAGES, NoteSeps, note_info, place_endnotes};
+use super::notes::{MAX_NOTE_PAGES, NoteSeps, note_info, place_endnotes, stream_areas};
 use super::page::{PageBuilder, body_top_for, foot_top_for, item_bottom};
 use super::placed::Placed;
 use super::table_flow::place_table;
@@ -223,6 +223,7 @@ fn new_page_builder<'p>(
         block_marks: Vec::new(),
         page_valign: wordcraft_doc::section::PageVAlign::Top,
         seps: NoteSeps::default(),
+        streams: std::collections::BTreeMap::new(),
         para_end: None,
         behind: Vec::new(),
         front: Vec::new(),
@@ -317,6 +318,9 @@ fn begin_section_state<'p>(
     pb.sect_beneath = doc.note_options(sect, false).pos == wordcraft_doc::section::NotePos::BeneathText;
     if !web && !doc.footnote_separators.is_empty() {
         pb.seps = NoteSeps::new(ctx, &doc.footnote_separators, sect.text_width());
+    }
+    if !web && !doc.note_streams.is_empty() {
+        pb.streams = stream_areas(ctx, doc, sect.text_width());
     }
     ctx.fields.section = u32::try_from(si).unwrap_or(u32::MAX).saturating_add(1);
     ctx.fields.section_pages = totals.section(si);

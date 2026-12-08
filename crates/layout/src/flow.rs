@@ -610,7 +610,11 @@ impl<'a> Flow<'a> {
             if over && fit.l1 == l0 && !self.fresh(pb) && !split && !self.stays_at_bottom(pb, l) {
                 break;
             }
-            fit.notes.extend(line_notes);
+            for n in line_notes {
+                let r = pb.rank(n.stream);
+                let at = fit.notes.iter().rposition(|m| pb.rank(m.stream) <= r).map_or(0, |i| i + 1);
+                fit.notes.insert(at, n);
+            }
             fit.l1 += 1;
             if self.ends_page(pb, l, &mut fit) || split {
                 break;
@@ -964,7 +968,8 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
         {
             let blocks = part.blocks.clone();
             let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(*id), &blocks, pb.sect.text_width(), 0, None));
-            out.push(NoteBox { id: *id, items, h, cont: false });
+            let stream = ctx.doc.note_stream_of(*id);
+            out.push(NoteBox { id: *id, stream, items, h, cont: false });
         }
     }
     out
@@ -974,8 +979,10 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
 /// and those of this line (`line_notes`) at its foot.
 fn notes_limit(pb: &PageBuilder, new_notes: &[NoteBox], line_notes: &[NoteBox]) -> f32 {
     let height = |notes: &[NoteBox]| notes.iter().map(|n| n.h).sum::<f32>();
-    let extra = height(line_notes) + if pb.notes.is_empty() && new_notes.is_empty() && !line_notes.is_empty() { pb.seps.sep_h(false) } else { 0.0 };
-    pb.bottom - height(new_notes) - if pb.notes.is_empty() && !new_notes.is_empty() { pb.seps.sep_h(false) } else { 0.0 } - extra
+    // A block that opens here brings its own stream's separator (stream 0's for an ordinary note).
+    let sep = |notes: &[NoteBox]| notes.first().map_or(0.0, |n| pb.seps_for(n.stream).sep_h(false));
+    let extra = height(line_notes) + if pb.notes.is_empty() && new_notes.is_empty() { sep(line_notes) } else { 0.0 };
+    pb.bottom - height(new_notes) - if pb.notes.is_empty() && !new_notes.is_empty() { sep(new_notes) } else { 0.0 } - extra
 }
 
 /// How much of the line has to fit. Multiple spacing above single puts its extra leading below
@@ -1008,7 +1015,9 @@ fn notes_split(pb: &PageBuilder, (new_notes, line_notes): (&[NoteBox], &[NoteBox
 fn add_notes(pb: &mut PageBuilder, mut new_notes: Vec<NoteBox>, notes: &[(usize, u32)], placed_end: usize) {
     new_notes.retain(|n| notes.iter().any(|(ci, nid)| *nid == n.id && *ci < placed_end));
     let before = pb.notes_h();
-    pb.notes.extend(new_notes);
+    for n in new_notes {
+        pb.push_note(n);
+    }
     if pb.balance.is_some() {
         // Balanced columns end where the balance puts them unless the notes reach higher.
         pb.cap_columns();

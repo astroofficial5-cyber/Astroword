@@ -15,12 +15,26 @@ use super::{
 pub(crate) fn note_info(doc: &Document, hide_deleted: HideDeleted, pages: &HashMap<u32, usize>) -> HashMap<u32, fields::NoteNum> {
     use wordcraft_doc::section::NoteRestart;
     let sections = doc.sections();
-    let opts: Vec<[wordcraft_doc::section::NoteOptions; 2]> =
-        sections.iter().map(|(_, s)| [doc.note_options(s, false), doc.note_options(s, true)]).collect();
+    // Numbering slots: 0 = the ordinary footnotes (stream 0), 1 = endnotes, 1 + n = stream n.
+    // Each slot counts on its own, so a stream's notes never take numbers from another's.
+    let streams_max = doc.note_streams.keys().next_back().copied().map_or(0usize, usize::from);
+    let slots = 2 + streams_max;
+    let opts: Vec<Vec<wordcraft_doc::section::NoteOptions>> = sections
+        .iter()
+        .map(|(_, s)| {
+            let mut v = Vec::with_capacity(slots);
+            v.push(doc.note_options(s, false));
+            v.push(doc.note_options(s, true));
+            for n in 1..=streams_max {
+                v.push(doc.stream_options(s, u8::try_from(n).unwrap_or(u8::MAX)));
+            }
+            v
+        })
+        .collect();
     let mut m = HashMap::new();
-    // Per kind (footnotes, endnotes): the last number, and the section and page of the last note.
-    let mut last: [Option<(u32, usize, Option<usize>)>; 2] = [None, None];
-    let mut order = [0u32; 2];
+    // Per slot: the last number, and the section and page of the last note.
+    let mut last: Vec<Option<(u32, usize, Option<usize>)>> = vec![None; slots];
+    let mut order: Vec<u32> = vec![0; slots];
     let mut si = 0usize;
     // Reading order, text boxes included where they are. A hidden reference mark still takes
     // its number, as in Word; a deleted one (or one in a deleted or hidden text box) does not,
@@ -39,9 +53,12 @@ pub(crate) fn note_info(doc: &Document, hide_deleted: HideDeleted, pages: &HashM
             while sections.get(si).is_some_and(|(end, _)| block > *end) && si + 1 < sections.len() {
                 si += 1;
             }
-            let ki = usize::from(*kind == wordcraft_doc::para::NoteKind::Endnote);
+            let endnote = *kind == wordcraft_doc::para::NoteKind::Endnote;
+            let stream = if endnote { 0 } else { doc.note_stream_of(*id) };
+            let ki = if endnote { 1 } else if stream == 0 { 0 } else { 1 + usize::from(stream) };
             let Some(o) = opts.get(si).and_then(|o| o.get(ki)) else { return true };
-            let page = if ki == 0 { pages.get(id).copied() } else { None };
+            // Every footnote is numbered per page, whatever its stream; endnotes never are.
+            let page = if endnote { None } else { pages.get(id).copied() };
             let Some(slot) = last.get_mut(ki) else { return true };
             let n = match *slot {
                 None => o.num_start,
@@ -127,6 +144,44 @@ impl NoteSeps {
     }
 }
 
+/// One extra footnote stream on a page: the separators its block opens with and where the block
+/// sits among the page's note blocks.
+#[derive(Clone, Default)]
+pub(crate) struct StreamArea {
+    pub(crate) seps: NoteSeps,
+    /// (the stream's document order, its id): its place on the page, top to bottom.
+    pub(crate) rank: (i32, u8),
+}
+
+/// The separators a stream's block opens with: its own, or stream 0's when it has none of its own
+/// or the stream is stream 0.
+pub(crate) fn stream_seps<'s>(seps: &'s NoteSeps, streams: &'s std::collections::BTreeMap<u8, StreamArea>, stream: u8) -> &'s NoteSeps {
+    if stream == 0 { seps } else { streams.get(&stream).map_or(seps, |a| &a.seps) }
+}
+
+/// Where a stream's block sits on the page.
+pub(crate) fn stream_rank(streams: &std::collections::BTreeMap<u8, StreamArea>, stream: u8) -> (i32, u8) {
+    if stream == 0 { (0, 0) } else { streams.get(&stream).map_or((0, 0), |a| a.rank) }
+}
+
+/// Every extra stream's area, laid out for `width`: its own separators, or stream 0's when it
+/// defines none (the inherited default is deliberate: a stream that never says otherwise looks
+/// like the ordinary footnotes).
+pub(crate) fn stream_areas(ctx: &mut Ctx, doc: &Document, width: f32) -> std::collections::BTreeMap<u8, StreamArea> {
+    let defs: Vec<(u8, wordcraft_doc::NoteStream)> = doc.note_streams.iter().map(|(k, v)| (*k, v.clone())).collect();
+    let base = doc.footnote_separators.clone();
+    let mut map = std::collections::BTreeMap::new();
+    for (id, def) in defs {
+        if id == 0 {
+            continue;
+        }
+        let own = if def.separators.is_empty() { &base } else { &def.separators };
+        let seps = NoteSeps::new(ctx, own, width);
+        map.insert(id, StreamArea { seps, rank: (def.order, id) });
+    }
+    map
+}
+
 /// A note separator or continuation notice story (`blocks`) laid out `width` wide.
 fn sep_box(ctx: &mut Ctx, blocks: &Blocks, width: f32) -> SepBox {
     let bl = layout_box(ctx, BoxInput::other(DECOR_STORY, blocks, width, 0, None));
@@ -167,6 +222,8 @@ pub(crate) const MAX_NOTE_PAGES: usize = 10_000;
 #[derive(Clone)]
 pub(crate) struct NoteBox {
     pub(crate) id: u32,
+    /// The note stream it belongs to (see `wordcraft_doc::NoteStream`); 0 = ordinary footnotes.
+    pub(crate) stream: u8,
     pub(crate) items: Vec<Placed>,
     pub(crate) h: f32,
     /// The rest of a note that didn't fit on an earlier page (drawn below the continuation
@@ -317,7 +374,10 @@ impl NoteBox {
             }
         }
         let rest = (self.h - start).max(0.0);
-        (NoteBox { id: self.id, items: head, h: cut, cont: self.cont }, NoteBox { id: self.id, items: tail, h: rest, cont: true })
+        (
+            NoteBox { id: self.id, stream: self.stream, items: head, h: cut, cont: self.cont },
+            NoteBox { id: self.id, stream: self.stream, items: tail, h: rest, cont: true },
+        )
     }
 }
 
@@ -358,7 +418,7 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
         // A note longer than the room left continues at a line break in the next column or on
         // a new page (Word). Each page takes at least a line, so this ends; the page cap is a
         // backstop (the rest then runs off the last page).
-        let mut note = NoteBox { id, items, h, cont: false };
+        let mut note = NoteBox { id, stream: 0, items, h, cont: false };
         loop {
             let room = pb.bottom - pb.y;
             let cut = if note.h <= room + 0.01 || added >= MAX_NOTE_PAGES {
@@ -438,7 +498,8 @@ pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed])
         let Some(part) = ctx.doc.parts.get(&id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote) else { continue };
         let blocks = part.blocks.clone();
         let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(id), &blocks, pb.sect.text_width(), 0, None));
-        pb.notes.push(NoteBox { id, items, h, cont: false });
+        let stream = ctx.doc.note_stream_of(id);
+        pb.push_note(NoteBox { id, stream, items, h, cont: false });
     }
     pb.bottom -= pb.notes_h() - before;
 }

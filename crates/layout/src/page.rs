@@ -1,7 +1,7 @@
 use super::boxes::{BoxInput, Joint, box_rules, layout_box};
 use super::ctx::{Ctx, with_pin};
 use super::floats::{EarlyFloats, WrapArea};
-use super::notes::{NOTE_SEP, NOTE_SEP_W, NoteBox, NoteSeps, v_span};
+use super::notes::{NOTE_SEP, NOTE_SEP_W, NoteBox, NoteSeps, StreamArea, stream_rank, stream_seps, v_span};
 use super::placed::Placed;
 use super::{Block, Border, FloatAlign, Page, ParaLayout, Rect, SectionProps, StoryRef};
 
@@ -60,6 +60,9 @@ pub(crate) struct PageBuilder<'a> {
     pub(crate) page_valign: wordcraft_doc::section::PageVAlign,
     /// The document's own footnote separators, laid out for the section's text width.
     pub(crate) seps: NoteSeps,
+    /// Each extra footnote stream's own separators and its place among the streams' blocks on a
+    /// page. Empty for a document with only ordinary footnotes.
+    pub(crate) streams: std::collections::BTreeMap<u8, StreamArea>,
     /// Where the last paragraph's lines ended: page count, column and y.
     pub(crate) para_end: Option<(usize, usize, f32)>,
     /// Per page: how many items were inserted at the front of its list (behind the text), so a
@@ -137,12 +140,32 @@ impl PageBuilder<'_> {
     pub(crate) fn notes_h(&self) -> f32 {
         self.stack_h(&self.notes)
     }
-    /// The height of a page's note area holding `notes`, with its separator.
+    /// The height of a page's note area holding `notes`, with one separator per run of notes of
+    /// the same stream (a stream's block opens with its own separator).
     fn stack_h(&self, notes: &[NoteBox]) -> f32 {
-        match notes.first() {
-            None => 0.0,
-            Some(first) => self.seps.sep_h(first.cont) + notes.iter().map(|n| n.h).sum::<f32>(),
+        let (mut h, mut open) = (0.0f32, None);
+        for n in notes {
+            if open != Some(n.stream) {
+                h += self.seps_for(n.stream).sep_h(n.cont);
+                open = Some(n.stream);
+            }
+            h += n.h;
         }
+        h
+    }
+    /// The separators a stream's block opens with.
+    pub(crate) fn seps_for(&self, stream: u8) -> &NoteSeps {
+        stream_seps(&self.seps, &self.streams, stream)
+    }
+    /// Where a stream's block sits among the page's blocks: its document order, then its id.
+    pub(crate) fn rank(&self, stream: u8) -> (i32, u8) {
+        stream_rank(&self.streams, stream)
+    }
+    /// Queue a note after the notes of its own stream and of the streams ranked above it.
+    pub(crate) fn push_note(&mut self, n: NoteBox) {
+        let r = self.rank(n.stream);
+        let at = self.notes.iter().rposition(|m| self.rank(m.stream) <= r).map_or(0, |i| i + 1);
+        self.notes.insert(at, n);
     }
     /// The lowest bottom of the body text and tables on the current page.
     pub(crate) fn body_floor(&self) -> f32 {
@@ -173,18 +196,29 @@ impl PageBuilder<'_> {
             (true, false) => self.orig_bottom - total,
         };
         let notes = std::mem::take(&mut self.notes);
-        // A page that starts with a continued note gets the continuation separator.
-        let cont = notes.first().is_some_and(|n| n.cont);
-        let mut y = top + self.seps.sep_h(cont);
+        let mut y = top;
+        // The stream whose block is open at `y`; each change of stream opens a new block with its
+        // own separator.
+        let mut open: Option<u8> = None;
+        // The separators to draw: (stream, continued, y of the separator).
+        let mut rules: Vec<(u8, bool, f32)> = Vec::new();
         let mut placed = Vec::new();
-        // Where the continuation notice goes, below a note that continues on the next page.
-        let mut notice_y = None;
+        // Where a continuation notice goes, below a note that continues on the next page.
+        let mut notice: Option<(u8, f32)> = None;
         // The bottom of what is placed (with the notice).
         let mut end = y;
         let mut rest = notes.into_iter();
         while let Some(n) = rest.next() {
-            let room = self.orig_bottom - y;
+            let (stream, cont) = (n.stream, n.cont);
+            let opens = open != Some(stream);
+            let sep = if opens { self.seps_for(stream).sep_h(cont) } else { 0.0 };
+            let room = self.orig_bottom - (y + sep);
             if fits || n.h <= room + 0.01 {
+                if opens {
+                    rules.push((stream, cont, y));
+                    y += sep;
+                    open = Some(stream);
+                }
                 let ny = y;
                 y += n.h;
                 end = y;
@@ -197,14 +231,20 @@ impl PageBuilder<'_> {
             let first = placed.is_empty();
             // Widow/orphan control in the note keeps two of a paragraph's lines on either side;
             // the page's first note gives that up before it gives up the page's room.
-            let room = room - self.seps.notice_h();
+            let room = room - self.seps_for(stream).notice_h();
             let fit = |cuts: Vec<f32>| cuts.into_iter().rev().find(|&c| c <= room + 0.01);
             let cut = fit(n.kept_cuts()).or_else(|| if first { fit(n.cuts()).or(n.cuts().first().copied()) } else { None });
+            // The separator is only drawn when something of this stream goes under it.
+            if opens && (cut.is_some() || first) {
+                rules.push((stream, cont, y));
+                y += sep;
+                open = Some(stream);
+            }
             match cut {
                 Some(c) => {
                     let (head, tail) = n.split(c);
-                    notice_y = Some(y + head.h);
-                    end = y + head.h + self.seps.notice_h();
+                    notice = Some((stream, y + head.h));
+                    end = y + head.h + self.seps_for(stream).notice_h();
                     placed.push((head, y));
                     self.carry.push(tail);
                 }
@@ -221,22 +261,27 @@ impl PageBuilder<'_> {
         // going above the separator (Word for Mac 16.114.4), unless they go beneath the text.
         if !fits && !self.beneath {
             let shift = (self.orig_bottom - end).max(0.0);
-            top += shift;
-            notice_y = notice_y.map(|ny| ny + shift);
+            notice = notice.map(|(st, ny)| (st, ny + shift));
             for (_, ny) in &mut placed {
                 *ny += shift;
             }
+            for (_, _, ry) in &mut rules {
+                *ry += shift;
+            }
         }
         if let Some(pg) = self.pages.last_mut() {
-            match if cont { &self.seps.cont } else { &self.seps.sep } {
-                Some((items, _)) => pg.items.extend(items.iter().cloned().map(|mut it| {
-                    it.translate(x, top);
-                    it
-                })),
-                None => {
-                    let len = if cont { self.sect.text_width() } else { NOTE_SEP_W };
-                    let sy = top + NOTE_SEP / 2.0;
-                    pg.items.push(Placed::Rule { x0: x, y0: sy, x1: x + len, y1: sy, border: Border::single(0.5) });
+            for (stream, cont, ry) in rules {
+                let s = stream_seps(&self.seps, &self.streams, stream);
+                match if cont { &s.cont } else { &s.sep } {
+                    Some((items, _)) => pg.items.extend(items.iter().cloned().map(|mut it| {
+                        it.translate(x, ry);
+                        it
+                    })),
+                    None => {
+                        let len = if cont { self.sect.text_width() } else { NOTE_SEP_W };
+                        let sy = ry + NOTE_SEP / 2.0;
+                        pg.items.push(Placed::Rule { x0: x, y0: sy, x1: x + len, y1: sy, border: Border::single(0.5) });
+                    }
                 }
             }
             for (n, ny) in placed {
@@ -245,7 +290,9 @@ impl PageBuilder<'_> {
                     pg.items.push(it);
                 }
             }
-            if let (Some(ny), Some((items, _))) = (notice_y, &self.seps.notice) {
+            if let Some((stream, ny)) = notice
+                && let Some((items, _)) = &stream_seps(&self.seps, &self.streams, stream).notice
+            {
                 pg.items.extend(items.iter().cloned().map(|mut it| {
                     it.translate(x, ny);
                     it
@@ -409,6 +456,9 @@ impl PageBuilder<'_> {
         // (`cap_columns` below keeps the columns above them.)
         if !self.carry.is_empty() && !self.web {
             self.notes = std::mem::take(&mut self.carry);
+            // Carried notes keep their own stream's order, so a stream's tail stays first in its
+            // own block on the new page.
+            self.notes.sort_by_key(|n| stream_rank(&self.streams, n.stream));
         }
         self.max_y = self.top;
         self.content_bottom = self.top;
