@@ -1,7 +1,7 @@
 use super::block::{Block, Blocks, BoxBudget};
 use super::compare::{para_block, same_blocks, same_bytes, same_glossary, same_parts};
 use super::error::{DocError, Result};
-use super::parts::{MAX_LINKED_BOXES, NoteSeparators, Part, PartKind, PermRange, TextBody, free_id};
+use super::parts::{MAX_LINKED_BOXES, NoteSeparators, Part, PartKind, PermRange, StreamId, TextBody, free_id};
 use super::position::{Path, Pos, StoryRef};
 use super::settings::{CoreProps, CustomProp, Settings};
 use super::text_walk::{TextMode, notes_and_boxes, story_word_count_of, text_of, walk};
@@ -79,6 +79,7 @@ impl Document {
             kept: Default::default(),
             missing_pictures: Default::default(),
             fit_state: None,
+            note_streams: std::collections::BTreeMap::new(),
             indexes: crate::indexes::Indexes::default(),
         }
     }
@@ -159,6 +160,7 @@ impl Document {
             kept: _,
             missing_pictures: _,
             fit_state: _,
+            note_streams: _,
             indexes: _,
         } = self;
         let Document {
@@ -182,6 +184,7 @@ impl Document {
             kept: _,
             missing_pictures: _,
             fit_state: _,
+            note_streams: _,
             indexes: _,
         } = other;
         same_blocks(body, other_body)
@@ -450,7 +453,7 @@ impl Document {
     pub fn try_add_part(&mut self, kind: PartKind, blocks: Blocks) -> Result<u32> {
         let id = free_id(self.parts.keys().next_back().copied(), self.parts.keys().copied(), 1)
             .ok_or_else(|| DocError::Invalid("no free part id".into()))?;
-        let mut part = Part { kind, blocks, body: TextBody::default() };
+        let mut part = Part { kind, blocks, body: TextBody::default(), stream: 0 };
         if part.blocks.is_empty() {
             part.blocks.push(para_block(Paragraph::new()));
         }
@@ -950,5 +953,29 @@ impl Document {
             }
         }
         out
+    }
+}
+
+impl Document {
+    /// The stream a note part belongs to. A part that names a stream the document does not define
+    /// counts as stream 0, so layout can never see an undefined stream (an out-of-range numbering
+    /// slot and an unnumbered note).
+    pub fn note_stream_of(&self, id: u32) -> StreamId {
+        let stream = self.parts.get(&id).map_or(0, |p| p.stream);
+        if stream == 0 || self.note_streams.contains_key(&stream) { stream } else { 0 }
+    }
+
+    /// The note options a stream numbers with in `sect`. Stream 0 and endnotes are untouched; a
+    /// stream takes its numbering from its document-level definition, falling back to the section's
+    /// own values for anything the definition leaves unset.
+    pub fn stream_options(&self, sect: &SectionProps, stream: StreamId) -> section::NoteOptions {
+        let base = self.note_options(sect, false);
+        let Some(def) = self.note_streams.get(&stream).filter(|_| stream != 0) else { return base };
+        section::NoteOptions {
+            pos: base.pos,
+            num_fmt: def.props.num_fmt.unwrap_or(base.num_fmt),
+            num_start: def.props.num_start.unwrap_or(1).clamp(1, section::MAX_NOTE_START),
+            num_restart: def.props.num_restart.unwrap_or_default(),
+        }
     }
 }

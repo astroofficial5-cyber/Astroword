@@ -89,7 +89,7 @@ pub use compare::para_block;
 use document::MediaIndex;
 pub use error::{DocError, Result};
 pub use missing::{MAX_MISSING_PICTURES, MissingPicture, MissingPictureReason, MissingPictures, picture_hash};
-pub use parts::{MAX_LINKED_BOXES, MAX_TEXT_BOX_INSET, NoteSeparators, Part, PartKind, PermRange, TEXT_BOX_INSET, TextBody, free_id};
+pub use parts::{MAX_LINKED_BOXES, MAX_TEXT_BOX_INSET, NoteSeparators, NoteStream, Part, PartKind, PermRange, StreamId, TEXT_BOX_INSET, TextBody, free_id};
 pub use position::{Path, Pos, StoryRef};
 pub use settings::{
     COMPAT_MODE_CURRENT, CoreProps, CustomProp, DEFAULT_GRID, DEFAULT_HYPHENATION_ZONE, LEGACY_COMPAT_MODE, OdfLayout, PagePicture, Settings, Source,
@@ -150,6 +150,11 @@ pub struct Document {
     /// Cumulative fit-to-page typography reduction state; internal tracking outside user-visible custom properties.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fit_state: Option<shrink::FitState>,
+    /// Extra footnote streams (streams 1 and up). Stream 0 has no entry here: it is
+    /// [`Document::footnote_separators`] and the section's note properties, unchanged. Empty for
+    /// every document that has only ordinary footnotes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub note_streams: BTreeMap<StreamId, NoteStream>,
     /// The document's index registry: entries for the ayat, ahadith, a'lam and topics indexes,
     /// each with a stable anchor into the body. See [`indexes`].
     #[serde(default)]

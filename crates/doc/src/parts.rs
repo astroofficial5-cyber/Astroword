@@ -35,6 +35,36 @@ pub enum PartKind {
     TextBox,
 }
 
+/// Which stream of footnotes a note belongs to. Stream 0 is the ordinary footnotes, the ones
+/// every document has; streams 1 and up are extra apparatus layers (sharh, takhrij, copy variants)
+/// that get their own numbering and their own separator. See [`NoteStream`].
+pub type StreamId = u8;
+
+fn is_zero(s: &StreamId) -> bool {
+    *s == 0
+}
+
+/// One extra footnote stream: what it is called, where its block sits on the page, how it numbers,
+/// and what separates it from the text above.
+///
+/// The notes themselves stay ordinary footnotes (`PartKind::Footnote`) and are told apart only by
+/// the stream on their [`Part`], so a reader that knows nothing about streams sees plain footnotes.
+/// Stream 0 has no `NoteStream`: it is `Document::footnote_separators` and the section's own note
+/// properties, exactly as before.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct NoteStream {
+    /// The name shown for the layer, e.g. "تخريج الحديث".
+    pub name: String,
+    /// Place among the streams' blocks on a page, top to bottom. Stream 0 ranks 0.
+    pub order: i32,
+    /// Numbering: `num_fmt`, `num_start`, `num_restart`. `pos` is ignored (a stream is always a
+    /// page-foot layer).
+    pub props: crate::section::NoteProps,
+    /// This stream's own separators. Empty = use stream 0's.
+    pub separators: NoteSeparators,
+}
+
 /// A document's own separators and continuation notice for its footnotes or its endnotes
 /// (ECMA-376 §17.11: the `w:footnote`/`w:endnote` entries of type `separator`,
 /// `continuationSeparator` and `continuationNotice`). `None` = the default: a short line above
@@ -66,6 +96,10 @@ pub struct Part {
     /// A text box's text direction, alignment and link (unused by other parts).
     #[serde(default, skip_serializing_if = "TextBody::is_default")]
     pub body: TextBody,
+    /// A footnote's note stream ([`NoteStream`]); 0 is the ordinary footnotes. Unused by other
+    /// kinds of part.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub stream: StreamId,
 }
 
 /// How a text box shows its text (Shape Format › Text): which way it runs, where it sits between

@@ -83,9 +83,9 @@ pub(crate) fn same_parts(a: &BTreeMap<u32, Part>, b: &BTreeMap<u32, Part>) -> bo
 /// The same part: the same kind, text body and blocks. Every field is listed, so a new one
 /// does not build until someone decides whether a change to it counts.
 fn same_part(a: &Part, b: &Part) -> bool {
-    let Part { kind, blocks, body } = a;
-    let Part { kind: other_kind, blocks: other_blocks, body: other_body } = b;
-    kind == other_kind && body == other_body && same_blocks(blocks, other_blocks)
+    let Part { kind, blocks, body, stream } = a;
+    let Part { kind: other_kind, blocks: other_blocks, body: other_body, stream: other_stream } = b;
+    kind == other_kind && stream == other_stream && body == other_body && same_blocks(blocks, other_blocks)
 }
 
 /// The same bytes: the same content. The bytes are compared by address first — a changed
