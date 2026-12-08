@@ -287,6 +287,7 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
     // part does not define (Word dropped it) is rebuilt with default numbering, so its notes keep
     // their layer instead of falling into stream 0; a note whose style Word changed or removed is
     // an ordinary footnote again, and its text is never lost.
+    let sheet = &document.styles;
     for part in document.parts.values_mut() {
         if part.kind != wordcraft_doc::PartKind::Footnote {
             continue;
@@ -294,7 +295,12 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
         let Some(style) = part.blocks.first().and_then(|b| b.as_para()).and_then(|p| p.props.style.as_deref()) else { continue };
         let Some(k) = crate::streams::stream_of_style(style) else { continue };
         part.stream = k;
-        note_streams.entry(k).or_insert_with(|| wordcraft_doc::NoteStream { name: format!("layer {k}"), order: i32::from(k), ..Default::default() });
+        // The style's own name is the layer's name, so a stream the private part does not define
+        // keeps its name too, as long as the style survived (Word keeps styles it can see).
+        note_streams.entry(k).or_insert_with(|| {
+            let name = sheet.styles.iter().find(|s| s.id == style).map(|s| s.name.clone()).unwrap_or_else(|| format!("layer {k}"));
+            wordcraft_doc::NoteStream { name, order: i32::from(k), ..Default::default() }
+        });
     }
     document.note_streams = note_streams;
     Ok(document)
@@ -508,6 +514,31 @@ pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmod
     document.passthrough = source.passthrough.clone();
     document.glossary = source.glossary.iter().map(glossary_value_to_shared).collect::<Result<_, _>>()?;
     document.missing_pictures = missing_pictures_to_shared(&source.missing_pictures)?;
+
+    // Each stream's notes get a real style, so the reference in the note is never dangling: based
+    // on Word's footnote text style, in the document's own direction, and named for the layer so a
+    // typographer can restyle it in Word's gallery.
+    if !source.note_streams.is_empty() {
+        let mut sheet = (*document.styles).clone();
+        for (k, stream) in &source.note_streams {
+            let id = crate::streams::style_id(*k);
+            if sheet.styles.iter().any(|s| s.id == id) {
+                continue;
+            }
+            let mut para = craft_wordmodel::props::ParaProps::default();
+            para.bidi = Some(source.last_section.rtl);
+            sheet.styles.push(craft_wordmodel::Style {
+                id,
+                name: if stream.name.is_empty() { format!("Astroword note {k}") } else { stream.name.clone() },
+                kind: craft_wordmodel::StyleKind::Paragraph,
+                based_on: Some("FootnoteText".into()),
+                quick: true,
+                para,
+                ..Default::default()
+            });
+        }
+        document.styles = Arc::new(sheet);
+    }
 
     // A note's stream rides on the style of its first paragraph: Word has no per-note attribute we
     // could use, but it keeps a paragraph style id and shows the layer's name in its gallery.
@@ -739,7 +770,7 @@ mod note_stream_ladder_tests {
         no_part.passthrough.remove(crate::streams::PART);
         let rebuilt = from_shared_model(no_part).expect("from shared");
         assert_eq!(rebuilt.note_stream_of(id), 1, "part stripped: the style still names the layer");
-        assert_eq!(rebuilt.note_streams.get(&1).map(|s| s.name.as_str()), Some("layer 1"), "part stripped: the name is gone, the layer is not");
+        assert_eq!(rebuilt.note_streams.get(&1).map(|s| s.name.as_str()), Some("تخريج الحديث"), "part stripped: the layer and its name come back from the style");
         assert_eq!(rebuilt.parts.get(&id).map(|p| p.blocks.len()), Some(1), "part stripped: the text is intact");
 
         // The style stripped, the private part kept: the note falls into stream 0, its text intact.

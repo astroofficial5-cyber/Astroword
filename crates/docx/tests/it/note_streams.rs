@@ -51,6 +51,7 @@ fn a_stream_keeps_its_layer_through_a_round_trip() {
     use wordcraft_doc::para::NoteKind;
     use wordcraft_doc::{InlineObject, NoteStream, PartKind, Pos};
     let mut doc = wordcraft_doc::Document::from_text("Alpha");
+    doc.last_section.rtl = true;
     let id = doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
     if let Some(part) = doc.parts.get_mut(&id) {
         part.stream = 1;
@@ -64,4 +65,11 @@ fn a_stream_keeps_its_layer_through_a_round_trip() {
     assert_eq!(back.note_stream_of(id), 1, "the note is still in stream 1");
     assert_eq!(back.note_streams.get(&1).map(|s| s.name.as_str()), Some("تخريج الحديث"), "the definition came back with it");
     assert_eq!(back.parts.get(&id).map(|p| p.blocks.len()), Some(1), "and its text");
+
+    // The style the note names is defined in the document, not left dangling, and it carries the
+    // layer's name and the document's own direction.
+    let style = back.styles.styles.iter().find(|s| s.id == "AstrowordNote1").expect("the layer's style is defined");
+    assert_eq!(style.based_on.as_deref(), Some("FootnoteText"), "based on Word's footnote text style");
+    assert_eq!(style.name, "تخريج الحديث", "named for the layer, as it shows in Word's gallery");
+    assert_eq!(style.para.bidi, Some(true), "and it carries the document's right-to-left direction");
 }
