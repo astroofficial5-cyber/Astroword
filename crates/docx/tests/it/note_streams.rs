@@ -43,3 +43,25 @@ fn an_undefined_stream_is_normalized_to_zero() {
     doc.parts.insert(id, wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Footnote, blocks: vec![], body: Default::default(), stream: 3 });
     assert_eq!(doc.note_stream_of(id), 0);
 }
+
+/// A note in stream 1 keeps its layer through a real DOCX write and read: the style on its first
+/// paragraph names the layer, and the definitions come back from our private part.
+#[test]
+fn a_stream_keeps_its_layer_through_a_round_trip() {
+    use wordcraft_doc::para::NoteKind;
+    use wordcraft_doc::{InlineObject, NoteStream, PartKind, Pos};
+    let mut doc = wordcraft_doc::Document::from_text("Alpha");
+    let id = doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
+    if let Some(part) = doc.parts.get_mut(&id) {
+        part.stream = 1;
+    }
+    doc.note_streams.insert(1, NoteStream { name: "تخريج الحديث".into(), order: 1, ..Default::default() });
+    doc.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
+        .expect("insert the reference");
+
+    let bytes = wordcraft_docx::write(&doc).expect("write");
+    let back = wordcraft_docx::read(&bytes).expect("read");
+    assert_eq!(back.note_stream_of(id), 1, "the note is still in stream 1");
+    assert_eq!(back.note_streams.get(&1).map(|s| s.name.as_str()), Some("تخريج الحديث"), "the definition came back with it");
+    assert_eq!(back.parts.get(&id).map(|p| p.blocks.len()), Some(1), "and its text");
+}

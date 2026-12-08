@@ -226,6 +226,18 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
         source.passthrough.remove(&key);
     }
 
+    // The note stream definitions ride in our own part; the style on a note's first paragraph is
+    // what survives when Word drops it.
+    let mut note_streams = std::collections::BTreeMap::new();
+    let streams_key = source.passthrough.keys().find(|k| k.eq_ignore_ascii_case(crate::streams::PART)).cloned();
+    if let Some(key) = streams_key
+        && let Some(xml_bytes) = source.passthrough.get(&key)
+        && let Some(defs) = crate::streams::read_from_bytes(xml_bytes)
+    {
+        note_streams = defs;
+        source.passthrough.remove(&key);
+    }
+
     let craft_wordmodel::Document {
         body,
         last_section,
@@ -271,6 +283,20 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
     document.missing_pictures = missing_pictures_from_shared(missing_pictures)?;
     document.fit_state = fit_state;
     document.indexes = indexes;
+    // Each footnote's stream comes from the style of its first paragraph. A stream the private
+    // part does not define (Word dropped it) is rebuilt with default numbering, so its notes keep
+    // their layer instead of falling into stream 0; a note whose style Word changed or removed is
+    // an ordinary footnote again, and its text is never lost.
+    for part in document.parts.values_mut() {
+        if part.kind != wordcraft_doc::PartKind::Footnote {
+            continue;
+        }
+        let Some(style) = part.blocks.first().and_then(|b| b.as_para()).and_then(|p| p.props.style.as_deref()) else { continue };
+        let Some(k) = crate::streams::stream_of_style(style) else { continue };
+        part.stream = k;
+        note_streams.entry(k).or_insert_with(|| wordcraft_doc::NoteStream { name: format!("layer {k}"), order: i32::from(k), ..Default::default() });
+    }
+    document.note_streams = note_streams;
     Ok(document)
 }
 
@@ -483,6 +509,24 @@ pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmod
     document.glossary = source.glossary.iter().map(glossary_value_to_shared).collect::<Result<_, _>>()?;
     document.missing_pictures = missing_pictures_to_shared(&source.missing_pictures)?;
 
+    // A note's stream rides on the style of its first paragraph: Word has no per-note attribute we
+    // could use, but it keeps a paragraph style id and shows the layer's name in its gallery.
+    for (&id, part) in &source.parts {
+        let k = source.note_stream_of(id);
+        if k == 0 || part.kind != wordcraft_doc::PartKind::Footnote {
+            continue;
+        }
+        let Some(shared) = document.parts.get_mut(&id) else { continue };
+        let Some(first) = shared.blocks.first_mut() else { continue };
+        if let craft_wordmodel::Block::Para(p) = std::sync::Arc::make_mut(first) {
+            p.props.style = Some(crate::streams::style_id(k));
+        }
+    }
+    if !source.note_streams.is_empty() {
+        let xml = crate::streams::write(&source.note_streams)?;
+        add_custom_part(&mut document, crate::streams::PART, xml);
+    }
+
     // Handle fit_state preservation through custom XML passthrough
     if let Some(fit) = &source.fit_state {
         let xml = crate::fit::write(fit)?;
@@ -658,5 +702,55 @@ mod tests {
         assert_eq!(back.body.len(), 2);
         assert_eq!(back.body[0].as_para().map(|p| p.text.as_str()), Some(long_text.as_str()));
         assert!(Arc::ptr_eq(back.media.get("image1.png").expect("media"), &image));
+    }
+}
+
+#[cfg(test)]
+mod note_stream_ladder_tests {
+    use super::*;
+    use wordcraft_doc::para::NoteKind;
+    use wordcraft_doc::{InlineObject, NoteStream, PartKind, Pos};
+
+    fn layered_document() -> (wordcraft_doc::Document, u32) {
+        let mut doc = wordcraft_doc::Document::from_text("Alpha");
+        let id = doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
+        if let Some(part) = doc.parts.get_mut(&id) {
+            part.stream = 1;
+        }
+        doc.note_streams.insert(1, NoteStream { name: "تخريج الحديث".into(), order: 1, ..Default::default() });
+        doc.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
+            .expect("insert the reference");
+        (doc, id)
+    }
+
+    /// The degradation ladder, measured on the shared model Word would hand back: what survives
+    /// when the private part is gone, when the style is gone, and the two together.
+    #[test]
+    fn note_streams_degrade_in_a_measured_order() {
+        let (doc, id) = layered_document();
+
+        // Both present: full fidelity.
+        let full = from_shared_model(to_shared_model(&doc).expect("to shared")).expect("from shared");
+        assert_eq!(full.note_stream_of(id), 1, "style and part: still stream 1");
+        assert_eq!(full.note_streams.get(&1).map(|s| s.name.as_str()), Some("تخريج الحديث"), "style and part: the name survives");
+
+        // The private part stripped, the style kept: membership survives, the definition is rebuilt.
+        let mut no_part = to_shared_model(&doc).expect("to shared");
+        no_part.passthrough.remove(crate::streams::PART);
+        let rebuilt = from_shared_model(no_part).expect("from shared");
+        assert_eq!(rebuilt.note_stream_of(id), 1, "part stripped: the style still names the layer");
+        assert_eq!(rebuilt.note_streams.get(&1).map(|s| s.name.as_str()), Some("layer 1"), "part stripped: the name is gone, the layer is not");
+        assert_eq!(rebuilt.parts.get(&id).map(|p| p.blocks.len()), Some(1), "part stripped: the text is intact");
+
+        // The style stripped, the private part kept: the note falls into stream 0, its text intact.
+        let mut no_style = to_shared_model(&doc).expect("to shared");
+        if let Some(block) = no_style.parts.get_mut(&id).and_then(|p| p.blocks.first_mut())
+            && let craft_wordmodel::Block::Para(p) = std::sync::Arc::make_mut(block)
+        {
+            p.props.style = None;
+        }
+        let lost = from_shared_model(no_style).expect("from shared");
+        assert_eq!(lost.note_stream_of(id), 0, "style stripped: an ordinary footnote again");
+        assert_eq!(lost.parts.get(&id).map(|p| p.blocks.len()), Some(1), "style stripped: the text is intact");
     }
 }

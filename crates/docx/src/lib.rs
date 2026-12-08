@@ -10,6 +10,7 @@ pub const APP_NAME: &str = "Astroword";
 
 mod fit;
 mod indexes;
+mod streams;
 mod model_bridge;
 
 pub use craft_docx::{
