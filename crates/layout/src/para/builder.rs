@@ -721,6 +721,34 @@ impl<'a> Builder<'a> {
     }
 
     /// One cluster for a whole object with its display text (fields, note references).
+    /// Shaped text that may wrap. Words are shaped as they read, and the space that ends each one
+    /// is a place a line may break, so a note printed in the matn follows its sentence and runs on
+    /// to the next line only when it does not fit.
+    pub(super) fn shape_flowing(&mut self, text: &str, start: usize, end: usize, rc: &Arc<ResolvedChar>) {
+        let around = self.levels.get(start).is_some_and(|l| l % 2 == 1);
+        let rtl = text.chars().find_map(strong_rtl).unwrap_or(around);
+        // The breaker places an RTL line's clusters from the right, so the words go in as they read.
+        let _ = rtl;
+        let words: Vec<&str> = text.split(' ').filter(|w| !w.is_empty()).collect();
+        let n = words.len();
+        for (i, w) in words.into_iter().enumerate() {
+            let piece = if i + 1 < n { format!("{w} ") } else { w.to_string() };
+            // Each piece keeps a position of its own: one the paragraph's own text does not use, so
+            // the breaks it carries are not mistaken for a joined cluster's.
+            let at = start.saturating_add(i);
+            let b = self.clusters.len();
+            self.shape_atomic(&piece, at, at.saturating_add(1), rc);
+            if i + 1 < n {
+                if let Some(c) = self.clusters.get_mut(b) {
+                    c.break_after = true;
+                }
+            }
+        }
+        if let Some(last) = self.clusters.last_mut() {
+            last.end = end;
+        }
+    }
+
     pub(super) fn shape_atomic(&mut self, text: &str, start: usize, end: usize, rc: &Arc<ResolvedChar>) {
         // Right-to-left text in the result reads like ordinary text (UAX #9, #1670): the result is
         // an isolate whose direction is its first strong letter's (else the text's around the
