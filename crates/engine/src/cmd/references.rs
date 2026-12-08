@@ -61,6 +61,9 @@ pub fn specs() -> Vec<CommandSpec> {
             // macOS takes ⌘⌥D to show and hide the Dock; Word for Mac uses ⌘⌥E.
             .key(super::mac_or("Mod+Alt+E", "Mod+Alt+D"))
             .params(r#"{"text"?: string, "mark"?: string (a custom mark instead of the number)}"#),
+        CommandSpec::new("references.noteStream", "Note Stream", "References › Footnotes", notes::note_stream).params(
+            r#"{"stream": 0-255, "id"?: note part id, "name"?: string, "order"?: n} (put the note at the caret, or the note `id`, in a footnote stream: its own numbering, its own separator, its own block on the page)"#,
+        ),
         CommandSpec::new("references.convertNotes", "Convert Notes", "References › Footnotes", |s, v| {
             let (foot, end) = match p::req_str(v, "to")? {
                 "endnote" | "endnotes" => (true, false),

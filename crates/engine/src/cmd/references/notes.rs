@@ -28,6 +28,36 @@ pub(super) fn note(s: &mut Session, v: &Value, kind: NoteKind) -> CmdResult {
     Ok(json!({"id": id}))
 }
 
+/// `references.noteStream`: put a note in a footnote stream (a layer of apparatus), defining the
+/// stream the first time it is used. Stream 0 is the ordinary footnotes.
+pub(in crate::cmd) fn note_stream(s: &mut Session, v: &Value) -> CmdResult {
+    let num = |k: &str| v.get(k).and_then(Value::as_u64);
+    let stream = num("stream").and_then(|n| u8::try_from(n).ok()).ok_or_else(|| CmdError::Params("give `stream` (0 = the ordinary footnotes)".into()))?;
+    let id = match num("id") {
+        Some(id) => u32::try_from(id).map_err(|_| CmdError::Params("`id` is out of range".into()))?,
+        None => match s.sel.focus.story {
+            StoryRef::Part(id) => id,
+            _ => return Err(CmdError::Params("put the caret in the note, or give `id`".into())),
+        },
+    };
+    if !s.doc.parts.get(&id).is_some_and(|p| p.kind == PartKind::Footnote) {
+        return Err(CmdError::Params(format!("{id} is not a footnote")));
+    }
+    if stream > 0 {
+        let name = p::str(v, "name").unwrap_or("").to_string();
+        let order = v.get("order").and_then(Value::as_i64).and_then(|n| i32::try_from(n).ok()).unwrap_or(i32::from(stream));
+        let def = s.doc.note_streams.entry(stream).or_default();
+        if !name.is_empty() {
+            def.name = name;
+        }
+        def.order = order;
+    }
+    if let Some(part) = s.doc.parts.get_mut(&id) {
+        part.stream = stream;
+    }
+    Ok(json!({"id": id, "stream": stream}))
+}
+
 /// `references.noteOptions`: footnote or endnote placement, number format, start and restart,
 /// for the whole document (each section then follows it) or the selection's sections.
 pub(in crate::cmd) fn note_options(s: &mut Session, v: &Value) -> CmdResult {
