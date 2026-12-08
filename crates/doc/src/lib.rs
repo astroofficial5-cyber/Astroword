@@ -28,6 +28,7 @@ pub mod fill;
 pub mod freeform;
 pub mod graphic;
 pub mod ime_text;
+pub mod indexes;
 pub mod kept;
 pub mod legacy_form;
 pub mod line_dash;
@@ -149,6 +150,10 @@ pub struct Document {
     /// Cumulative fit-to-page typography reduction state; internal tracking outside user-visible custom properties.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fit_state: Option<shrink::FitState>,
+    /// The document's index registry: entries for the ayat, ahadith, a'lam and topics indexes,
+    /// each with a stable anchor into the body. See [`indexes`].
+    #[serde(default)]
+    pub indexes: indexes::Indexes,
 }
 
 #[cfg(test)]

@@ -37,3 +37,18 @@ were not compiled are listed in the commit message.
 Upstream licence and attribution notices are unchanged: see `LICENSE`,
 `ATTRIBUTION.md` and the per-directory notices. Nothing in this file removes or
 replaces them.
+
+## Index registry (automatic indexes, step 1)
+
+- New crate module `wordcraft_doc::indexes` (no new dependencies): `Indexes` holds every index
+  entry of the document, each with a stable id, a kind (ayah, hadith, alam, topic), the text to
+  list, and an anchor (a bookmark name, or a block path plus character offset before the bookmark
+  exists).
+- The registry is saved in a private custom XML part, `customxml/astrowordindexes.xml`, declared in
+  the package manifest and as a custom XML root, following the existing fit-budget part
+  (`crates/docx/src/fit.rs`). It survives our own save and reopen.
+- Word has no equivalent store for a four-kind index, so **a Word save can drop the part**: the
+  entry marks in the text are what Word keeps, and the registry is rebuilt from them. Stated here
+  rather than discovered later.
+- Verified by unit tests only so far (registry logic, ids never reused, DOCX write/read round trip,
+  no part when empty, foreign part ignored). No layout or UI work yet.

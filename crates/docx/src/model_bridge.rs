@@ -215,6 +215,17 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
         source.passthrough.remove(&key);
     }
 
+    // The index registry is our own custom XML part too; Word has no equivalent store for it.
+    let mut indexes = wordcraft_doc::indexes::Indexes::default();
+    let index_key = source.passthrough.keys().find(|k| k.eq_ignore_ascii_case(crate::indexes::PART)).cloned();
+    if let Some(key) = index_key
+        && let Some(xml_bytes) = source.passthrough.get(&key)
+        && let Some(registry) = crate::indexes::read_from_bytes(xml_bytes)
+    {
+        indexes = registry;
+        source.passthrough.remove(&key);
+    }
+
     let craft_wordmodel::Document {
         body,
         last_section,
@@ -259,6 +270,7 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
     document.glossary = glossary.into_iter().map(|g| glossary_value_from_shared(g, &mut graphics)).collect::<Result<_, _>>()?;
     document.missing_pictures = missing_pictures_from_shared(missing_pictures)?;
     document.fit_state = fit_state;
+    document.indexes = indexes;
     Ok(document)
 }
 
@@ -413,6 +425,41 @@ fn missing_pictures_to_shared(source: &wordcraft_doc::MissingPictures) -> Result
     Ok(target)
 }
 
+/// Register `part` as a custom XML store: its bytes in `passthrough`, plus the manifest and root
+/// entries that make the package declare it. Word keeps custom XML stores as ordinary parts, and
+/// ours are namespaced so they can never be mistaken for a user's data.
+fn add_custom_part(document: &mut craft_wordmodel::Document, part: &str, xml: Vec<u8>) {
+    document.passthrough.insert(part.into(), Arc::new(xml));
+    const CUSTOM_XML_ROOTS: &str = "wordcraft:customXml.roots";
+    const EMBEDDED_PARTS: &str = "wordcraft:embedded.parts";
+
+    let manifest_entry = format!("P\t{part}\tapplication/xml\n");
+    let manifest = match document.passthrough.get_mut(EMBEDDED_PARTS) {
+        Some(existing) => {
+            let mut text = String::from_utf8_lossy(existing).to_string();
+            if !text.contains(part) {
+                text.push_str(&manifest_entry);
+            }
+            Arc::new(text.into_bytes())
+        }
+        None => Arc::new(manifest_entry.into_bytes()),
+    };
+    document.passthrough.insert(EMBEDDED_PARTS.into(), manifest);
+
+    let root_entry = format!("D\thttp://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml\t{part}\n");
+    let roots = match document.passthrough.get_mut(CUSTOM_XML_ROOTS) {
+        Some(existing) => {
+            let mut text = String::from_utf8_lossy(existing).to_string();
+            if !text.contains(part) {
+                text.push_str(&root_entry);
+            }
+            Arc::new(text.into_bytes())
+        }
+        None => Arc::new(root_entry.into_bytes()),
+    };
+    document.passthrough.insert(CUSTOM_XML_ROOTS.into(), roots);
+}
+
 /// Converts a Astroword document to the shared model for serialization.
 pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmodel::Document, DocxError> {
     let mut document = craft_wordmodel::Document::new();
@@ -437,35 +484,12 @@ pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmod
     // Handle fit_state preservation through custom XML passthrough
     if let Some(fit) = &source.fit_state {
         let xml = crate::fit::write(fit)?;
-        document.passthrough.insert(crate::fit::PART.into(), Arc::new(xml));
-        const CUSTOM_XML_ROOTS: &str = "wordcraft:customXml.roots";
-        const EMBEDDED_PARTS: &str = "wordcraft:embedded.parts";
-
-        let manifest_entry = format!("P\t{}\tapplication/xml\n", crate::fit::PART);
-        let manifest = match document.passthrough.get_mut(EMBEDDED_PARTS) {
-            Some(existing) => {
-                let mut text = String::from_utf8_lossy(existing).to_string();
-                if !text.contains(crate::fit::PART) {
-                    text.push_str(&manifest_entry);
-                }
-                Arc::new(text.into_bytes())
-            }
-            None => Arc::new(manifest_entry.into_bytes()),
-        };
-        document.passthrough.insert(EMBEDDED_PARTS.into(), manifest);
-
-        let root_entry = format!("D\thttp://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml\t{}\n", crate::fit::PART);
-        let roots = match document.passthrough.get_mut(CUSTOM_XML_ROOTS) {
-            Some(existing) => {
-                let mut text = String::from_utf8_lossy(existing).to_string();
-                if !text.contains(crate::fit::PART) {
-                    text.push_str(&root_entry);
-                }
-                Arc::new(text.into_bytes())
-            }
-            None => Arc::new(root_entry.into_bytes()),
-        };
-        document.passthrough.insert(CUSTOM_XML_ROOTS.into(), roots);
+        add_custom_part(&mut document, crate::fit::PART, xml);
+    }
+    // The index registry rides the same way: a part of our own, outside docProps/custom.xml.
+    if !source.indexes.is_empty() {
+        let xml = crate::indexes::write(&source.indexes)?;
+        add_custom_part(&mut document, crate::indexes::PART, xml);
     }
 
     Ok(document)

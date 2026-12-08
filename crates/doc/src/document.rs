@@ -79,6 +79,7 @@ impl Document {
             kept: Default::default(),
             missing_pictures: Default::default(),
             fit_state: None,
+            indexes: crate::indexes::Indexes::default(),
         }
     }
 
@@ -158,6 +159,7 @@ impl Document {
             kept: _,
             missing_pictures: _,
             fit_state: _,
+            indexes: _,
         } = self;
         let Document {
             body: other_body,
@@ -180,6 +182,7 @@ impl Document {
             kept: _,
             missing_pictures: _,
             fit_state: _,
+            indexes: _,
         } = other;
         same_blocks(body, other_body)
             && same_parts(parts, other_parts)
