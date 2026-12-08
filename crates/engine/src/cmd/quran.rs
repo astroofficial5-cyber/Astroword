@@ -8,7 +8,7 @@ use wordcraft_doc::para::InlineObject;
 use wordcraft_doc::props::CharProps;
 
 use super::sel_result;
-use crate::{CmdError, CmdResult, CommandSpec, Session, p};
+use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 
 /// The font an inserted verse is set in: the repository's Amiri faces (`assets/fonts`).
 pub const FONT: &str = "Amiri";
@@ -55,6 +55,15 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
                 c.font_cs = Some(FONT.to_string());
             })
             .map_err(|e| CmdError::Params(e.to_string()))?;
+    }
+    // The verse is set justified like the body of the book. A critical edition justifies its matn,
+    // and the commentary around an inserted verse is justified already, so a verse that came in
+    // ragged would stand out on the page. Every paragraph the verse occupies takes it: a sura's
+    // basmala head is its own paragraph above the verse.
+    if before.story == after.story {
+        s.sel = Selection { anchor: before.clone(), focus: after.clone() };
+        s.run("para.align", &json!({"value": "justify"}))?;
+        s.sel = Selection::caret(after.clone());
     }
     // The ayat index: one entry per verse inserted. The basmala above it is not a verse, so it
     // adds none; al-Fatiha 1 is a verse, so it adds its own.
