@@ -184,6 +184,11 @@ impl PageBuilder<'_> {
         if self.notes.is_empty() {
             return;
         }
+        if std::env::var_os("ASTROWORLD_DEBUG_NOTES").is_some() {
+            let queued: Vec<(u32, u8)> = self.notes.iter().map(|n| (n.id, n.stream)).collect();
+            let ranks: Vec<(i32, u8)> = self.notes.iter().map(|n| self.rank(n.stream)).collect();
+            eprintln!("flush_notes: {} stream areas, rtl {}, queued {queued:?}, ranks {ranks:?}", self.streams.len(), self.sect.rtl);
+        }
         let total = self.notes_h();
         let x = self.sect.margin_left + self.sect.gutter;
         // The note area starts below the text (a page of continued notes alone: at its top).
@@ -280,11 +285,22 @@ impl PageBuilder<'_> {
                     None => {
                         let len = if cont { self.sect.text_width() } else { NOTE_SEP_W };
                         let sy = ry + NOTE_SEP / 2.0;
-                        pg.items.push(Placed::Rule { x0: x, y0: sy, x1: x + len, y1: sy, border: Border::single(0.5) });
+                        // The default line starts at the text block's leading edge and runs inward:
+                        // on a right-to-left page that is its right edge, not its left one.
+                        let (x0, x1) = if self.sect.rtl {
+                            let right = x + self.sect.text_width();
+                            (right - len, right)
+                        } else {
+                            (x, x + len)
+                        };
+                        pg.items.push(Placed::Rule { x0, y0: sy, x1, y1: sy, border: Border::single(0.5) });
                     }
                 }
             }
             for (n, ny) in placed {
+                if std::env::var_os("ASTROWORLD_DEBUG_NOTES").is_some() {
+                    eprintln!("placed note {} stream {} at y {ny:.2}", n.id, n.stream);
+                }
                 for mut it in n.items {
                     it.translate(x, ny);
                     pg.items.push(it);

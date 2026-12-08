@@ -1307,3 +1307,78 @@ fn two_note_streams_on_one_page_each_number_and_rule_their_own() {
     println!("rules (y, length pt): {rules:?}");
     println!("note tops: stream0 {a}, {b}; stream1 {c}, {e}");
 }
+
+/// The same page when the notes arrive out of stream order: stream 0's block still comes first,
+/// because the page orders blocks by the stream's place, not by the order notes were queued.
+#[test]
+fn note_blocks_keep_their_stream_order_when_notes_arrive_reversed() {
+    crate::test_fonts();
+    let mut d = Document::from_text("Body one.\nBody two.\nBody three.\nBody four.");
+    let mut ids = Vec::new();
+    for i in 0..4u32 {
+        // The first two references belong to stream 1, the last two to stream 0.
+        let stream = u8::from(i < 2);
+        let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text(&format!("note {i}"), Default::default()))]);
+        if stream != 0
+            && let Some(p) = d.parts.get_mut(&id)
+        {
+            p.stream = stream;
+        }
+        ids.push(id);
+    }
+    d.note_streams.insert(1, wordcraft_doc::NoteStream { name: "takhrij".into(), order: 1, ..Default::default() });
+    for (i, id) in ids.iter().enumerate() {
+        d.insert_object(&Pos::body(i, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id: *id, custom: String::new() }, &Default::default())
+            .unwrap();
+    }
+    let l = lay(&d);
+    let page = &l.pages[0];
+    let rules: Vec<f32> = page
+        .items
+        .iter()
+        .filter_map(|it| match it {
+            Placed::Rule { y0, .. } => Some(*y0),
+            _ => None,
+        })
+        .collect();
+    println!("reversed-arrival rules: {rules:?}");
+    assert_eq!(rules.len(), 2, "{rules:?}");
+    assert!(rules[0] < rules[1]);
+    let note_y = |id: u32| {
+        page.items
+            .iter()
+            .filter_map(|it| match it {
+                Placed::Lines { story: StoryRef::Part(s), y, .. } if *s == id => Some(*y),
+                _ => None,
+            })
+            .reduce(|x: f32, y: f32| if x <= y { x } else { y })
+    };
+    let (a, b) = (note_y(ids[2]).unwrap(), note_y(ids[0]).unwrap());
+    println!("reversed-arrival note tops: stream0 {} stream1 {}", a, b);
+    assert!(a < b, "stream 0's block comes first even though its notes were queued last: {a} vs {b}");
+
+    // The default separator rule starts at the text block's leading edge. That is its left edge on
+    // an LTR page and its right edge on an RTL one, and it runs the same 144 pt inward either way.
+    let rule_span = |l: &DocLayout| -> (f32, f32, f32, f32) {
+        let page = &l.pages[0];
+        let (x0, x1) = page
+            .items
+            .iter()
+            .find_map(|it| match it {
+                Placed::Rule { x0, x1, .. } => Some((*x0, *x1)),
+                _ => None,
+            })
+            .expect("a separator rule");
+        (x0, x1, page.body.x, page.body.w)
+    };
+    let (lx0, lx1, bx, bw) = rule_span(&l);
+    assert!((lx1 - lx0 - 144.0).abs() < 0.01, "LTR rule length {} vs 144", lx1 - lx0);
+    assert!((lx0 - bx).abs() < 0.01, "LTR rule starts at the text block's left edge: {lx0} vs {bx}");
+    let mut rtl_doc = d.clone();
+    rtl_doc.last_section.rtl = true;
+    let rl = lay(&rtl_doc);
+    let (rx0, rx1, rbx, rbw) = rule_span(&rl);
+    println!("rule x: ltr [{lx0}, {lx1}] rtl [{rx0}, {rx1}] block {rbx} w {rbw}");
+    assert!((rx1 - rx0 - 144.0).abs() < 0.01, "RTL rule length {} vs 144", rx1 - rx0);
+    assert!((rx1 - (rbx + rbw)).abs() < 0.01, "RTL rule ends at the text block's right edge: {rx1} vs {}", rbx + rbw);
+}
