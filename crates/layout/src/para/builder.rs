@@ -137,6 +137,8 @@ impl<'a> Builder<'a> {
         let show = |c: char| sym.map_or(c, |m| m.show(c));
         let mut seg_start = 0;
         let mut cur: Option<SegKey> = None;
+        // The character just before this one was an end-of-ayah mark (U+06DD).
+        let mut after_ayah = false;
         let mut segs = Vec::new();
         // The character the marks after it belong to: where it starts, and as drawn.
         let mut base: Option<(usize, char)> = None;
@@ -215,8 +217,26 @@ impl<'a> Builder<'a> {
                 Some(k) if mark => k.small,
                 _ => rc.small_caps && !rc.caps && (c.is_lowercase() || c == ' ' || c == '\u{3000}'),
             };
+            let ayah_mark = c == '\u{6dd}';
+            let ayah_digit = after_ayah && is_numeral_digit(c);
+            after_ayah = ayah_mark;
             let key = SegKey { face, small, complex, rtl };
+            // The end-of-ayah mark opens a segment of its own, so the digits it encloses are
+            // shaped with it: the shaper attaches them to the mark, and a segment that began
+            // at the digit would have no mark to attach them to.
+            if ayah_mark {
+                if let Some(previous) = cur.filter(|_| i > seg_start) {
+                    segs.push((seg_start, i, previous));
+                    seg_start = i;
+                }
+                cur = Some(key);
+                continue;
+            }
             match cur {
+                // The digit an end-of-ayah mark encloses stays in the mark's segment even when its
+                // own key differs (the mark is a format character, so it is not complex script),
+                // because the two only shape together in one call.
+                Some(_) if ayah_digit => {}
                 Some(previous) if previous.same(&key) => {}
                 Some(previous) => {
                     segs.push((seg_start, i, previous));
@@ -557,7 +577,15 @@ impl<'a> Builder<'a> {
             };
             let from = usize::from(rc.kerned());
             let to = if ligatures.is_some() { all.len() } else { 1 };
-            let features: &[wordcraft_fonts::Feature] = all.get(from..to).unwrap_or_default();
+            // Amiri places the digits inside the end-of-ayah mark through the kern feature, so a
+            // run shaped with kerning off (a document that sets no `w:kern`) loses the attachment
+            // and the number lands outside the rosette. Shape that one pair with kerning on.
+            let ayah_kern = [wordcraft_fonts::feature_value(b"kern", 1)];
+            let ayah_pair = !rc.kerned() && {
+                let mut cs = sub.chars();
+                matches!((cs.next(), cs.next()), (Some('\u{6dd}'), Some(d)) if is_numeral_digit(d))
+            };
+            let features: &[wordcraft_fonts::Feature] = if ayah_pair { &ayah_kern } else { all.get(from..to).unwrap_or_default() };
             // Letters join across a change of font or direction inside the run too.
             let around = ShapeContext {
                 before: if a == 0 { around.before } else { text.get(..a).unwrap_or("") },
