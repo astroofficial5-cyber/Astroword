@@ -21,7 +21,14 @@ pub(super) fn note(s: &mut Session, v: &Value, kind: NoteKind) -> CmdResult {
     let len = para.len();
     para.insert_text(len, &format!(" {text}"), &CharProps::default())?;
     s.doc.set_story(StoryRef::Part(id), vec![para_block(para)])?;
+    let dbg = std::env::var_os("ASTROWORLD_DEBUG_NOTES").is_some();
+    if dbg {
+        eprintln!("NOTE caret before: {:?}", s.sel.focus);
+    }
     let at = delete_selection(s)?;
+    if dbg {
+        eprintln!("NOTE at: {at:?}");
+    }
     s.doc.insert_object(&at, InlineObject::NoteRef { kind, id, custom }, &CharProps { style: Some(refstyle.into()), ..Default::default() })?;
     // Like Word, the caret moves into the new note.
     s.sel = Selection::caret(s.doc.end_of(StoryRef::Part(id)));

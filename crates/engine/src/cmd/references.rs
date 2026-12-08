@@ -77,14 +77,51 @@ pub fn specs() -> Vec<CommandSpec> {
         .params(r#"{"to": "endnote" (footnotes become endnotes) | "footnote" (endnotes become footnotes) | "swap"}"#),
         CommandSpec::new("references.nextFootnote", "Next Footnote", "References › Footnotes", |s, _| {
             let caret = s.sel.focus.clone();
+            let dbg = std::env::var_os("ASTROWORLD_DEBUG_NOTES").is_some();
+            if dbg {
+                eprintln!("NEXT caret in: {caret:?}");
+            }
+            // From inside a note, this comes back out to that note's own reference, just past it.
+            // The note command leaves the caret in the note, as Word does, so the position it left
+            // cannot be compared with a reference position in the body: without this, a sequence
+            // that inserts a note and carries on writing measures from the wrong place, and every
+            // reference ends up piled at the end of the paragraph.
+            if let StoryRef::Part(id) = caret.story {
+                let mut back = None;
+                for path in s.doc.para_paths(StoryRef::Body) {
+                    if let Some(p) = s.doc.para(StoryRef::Body, &path) {
+                        for off in p.object_offsets() {
+                            if matches!(p.object_at(off), Some(InlineObject::NoteRef { id: rid, .. }) if *rid == id) {
+                                // Past the reference, not one byte past it: the object's own
+                                // placeholder is a multi-byte character, and a caret inside it
+                                // is clamped back to the object's start, which put the text
+                                // before the reference and every later note at the paragraph end.
+                                back = Some(Pos { story: StoryRef::Body, path: path.clone(), off: off + wordcraft_doc::para::OBJ.len_utf8() });
+                            }
+                        }
+                    }
+                    if back.is_some() {
+                        break;
+                    }
+                }
+                if let Some(pos) = back {
+                    if dbg {
+                        eprintln!("NEXT back to: {pos:?}");
+                    }
+                    s.sel = Selection::caret(pos);
+                    if dbg {
+                        eprintln!("NEXT set: {:?}", s.sel);
+                    }
+                    return sel_result(s);
+                }
+            }
             let refs = note_refs(s, Some(NoteKind::Footnote));
             if let Some(p) = refs.iter().find(|p| **p > caret).or(refs.first()) {
                 s.sel = Selection::caret(p.clone());
             }
             sel_result(s)
         })
-        .key(super::non_mac("Alt+Shift+> / Alt+Shift+."))
-        .pure(),
+        .key(super::non_mac("Alt+Shift+> / Alt+Shift+.")),
         CommandSpec::new("references.notes", "Show Notes", "References › Footnotes", |s, _| {
             let mut out = Vec::new();
             for (id, part) in &s.doc.parts {

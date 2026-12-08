@@ -386,6 +386,9 @@ pub fn type_text_with_lang(s: &mut Session, text: &str, language: Option<&str>) 
 /// right-to-left direction when its first strong letter is RTL, and returns whether content or state
 /// changed.
 fn insert_text(s: &mut Session, text: &str, enter: bool, language: Option<&str>) -> Result<InsertEffect, CmdError> {
+    if std::env::var_os("ASTROWORLD_DEBUG_NOTES").is_some() {
+        eprintln!("INSERT caret in: {:?} text {:?}", s.sel, text.chars().take(12).collect::<String>());
+    }
     // Formatting Backspace carried over is for typing at the place it was deleted (#6518).
     if enter {
         s.drop_stale_carried();
