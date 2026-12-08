@@ -489,6 +489,14 @@ impl<'a> Shaped<'a> {
             // The note's own label is the first thing its paragraph draws; a reference in the
             // matn comes after the words that cite it.
             let label = self.b.clusters.is_empty() && slot.start == 0;
+            if doc.note_streams.get(&doc.note_stream_of(id)).is_some_and(|st| st.inline) {
+                // The layer is printed where it is cited, in brackets, and takes no place in the
+                // strip and no block at the foot of the page.
+                if let Some(text) = note_text(doc, id) {
+                    self.b.shape_atomic(&format!(" [{text}]"), slot.start, slot.end, rc);
+                }
+                return;
+            }
             if label {
                 if let Some(sig) = cx.env.fields.siglum(id) {
                     let mut sup = (**rc).clone();
@@ -998,4 +1006,23 @@ mod padding_tests {
         assert_eq!(rp.visual_indents(), (right + 10.0, left + 3.0));
         assert_eq!((rp.space_before, rp.space_after), (ltr.space_before, ltr.space_after));
     }
+}
+
+
+/// The plain text of a note, for printing its layer inline in the matn.
+fn note_text(doc: &wordcraft_doc::Document, id: u32) -> Option<String> {
+    let part = doc.parts.get(&id)?;
+    let mut out = String::new();
+    for b in &part.blocks {
+        if let crate::Block::Para(p) = &**b {
+            let t = p.text.trim();
+            if !t.is_empty() {
+                if !out.is_empty() {
+                    out.push(' ');
+                }
+                out.push_str(t);
+            }
+        }
+    }
+    (!out.is_empty()).then_some(out)
 }

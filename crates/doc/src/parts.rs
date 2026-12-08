@@ -58,6 +58,9 @@ pub struct NoteStream {
     pub name: String,
     /// Place among the streams' blocks on a page, top to bottom. Stream 0 ranks 0.
     pub order: i32,
+    /// Print this layer's notes inline in the matn, in brackets, instead of a block at the foot of
+    /// the page: the way the Sunnah editions print their variant readings. Margin mode only.
+    pub inline: bool,
     /// Numbering: `num_fmt`, `num_start`, `num_restart`. `pos` is ignored (a stream is always a
     /// page-foot layer).
     pub props: crate::section::NoteProps,

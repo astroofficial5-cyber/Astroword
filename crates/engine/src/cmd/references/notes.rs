@@ -58,6 +58,9 @@ pub(in crate::cmd) fn note_stream(s: &mut Session, v: &Value) -> CmdResult {
             def.name = name;
         }
         def.order = order;
+        if let Some(inline) = p::bool(v, "inline") {
+            def.inline = inline;
+        }
     }
     if let Some(part) = s.doc.parts.get_mut(&id) {
         part.stream = stream;
