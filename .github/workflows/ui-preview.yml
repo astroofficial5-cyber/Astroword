@@ -114,10 +114,16 @@ jobs:
               ("07-tab-design", "engine.execute", {"command": "ui.tab", "params": {"tab": "Design"}}),
               ("08-typed-arabic", "engine.execute", {"command": "text.insert",
                   "params": {"text": "بسم الله الرحمن الرحيم. قال المصنف رحمه الله: التوحيد إفراد الله بالعبادة."}}),
-              ("09-page-setup-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "pageSetup"}}),
-              ("10-dialog-closed", "engine.execute", {"command": "ui.dialog.cancel", "params": {}}),
-              ("11-footnote", "engine.execute", {"command": "references.footnote", "params": {}}),
-              ("12-tab-references-again", "engine.execute", {"command": "ui.tab", "params": {"tab": "References"}}),
+              ("09-notes-dialog-english", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
+              ("10-verse-dialog-english", "engine.execute", {"command": "ui.dialog", "params": {"name": "insertVerse"}}),
+              ("11-dialogs-closed", "engine.execute", {"command": "ui.dialog.cancel", "params": {}}),
+              ("12-switch-to-arabic", "engine.execute", {"command": "ui.language", "params": {"value": "ar"}}),
+              ("13-tab-references-arabic", "engine.execute", {"command": "ui.tab", "params": {"tab": "References"}}),
+              ("14-notes-dialog-arabic", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
+              ("15-verse-dialog-arabic", "engine.execute", {"command": "ui.dialog", "params": {"name": "insertVerse"}}),
+              ("16-tab-insert-arabic", "engine.execute", {"command": "ui.tab", "params": {"tab": "Insert"}}),
+              ("17-back-to-english", "engine.execute", {"command": "ui.language", "params": {"value": "en"}}),
+              ("18-footnote", "engine.execute", {"command": "references.footnote", "params": {}}),
           ]
           for name, method, params in steps:
               if method is None:

@@ -71,6 +71,7 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         "dateTime" | "columns" | "symbol" | "specialCharacters" | "field" | "insertSmartArt" | "changeChartType" | "insertChart" | "chartData"
         | "dropCap" => dialogs_insert::open(app, name, params, parent),
         "pageSetup" => page_setup::open(app, name, params, parent),
+        "insertVerse" => dialogs_quran::open(app, name, params, parent),
         "link" => link::open(app, name, params, parent),
         "bookmark" | "icons" => bookmarks::open(app, name, params, parent),
         "pasteSpecial" => paste_special::open(app, name, params, parent),
@@ -111,6 +112,7 @@ pub mod dialogs_insert;
 pub mod dialogs_layout;
 pub mod dialogs_lists;
 pub mod dialogs_notes;
+mod dialogs_quran;
 pub mod dialogs_para;
 pub mod dialogs_refs;
 pub mod dialogs_review;

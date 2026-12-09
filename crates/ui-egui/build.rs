@@ -81,6 +81,9 @@ fn craft_i18n() -> (String, Vec<std::path::PathBuf>) {
             Vec::new()
         }
     };
+    // This repository's own lines (`locales/<code>/astroword.tsv`) come first in each locale's app
+    // catalog, so a row here wins over craft-i18n's file: a catalog keeps the first row of a key.
+    let entries = with_own_catalog(entries);
     let mut o = String::from("/// (locale, shared catalog, Astroword's catalog), one entry per locale; `\"\"` for a missing file.\n");
     o.push_str("pub static CRAFT_I18N: &craft::i18n::Embedded = &[\n");
     let mut catalogs = Vec::new();
@@ -97,6 +100,35 @@ fn craft_i18n() -> (String, Vec<std::path::PathBuf>) {
 
 /// A locale's code, its `common.tsv` if any, and its app catalog.
 type Locale = (String, Option<std::path::PathBuf>, std::path::PathBuf);
+
+/// This repository's own catalog lines, merged in front of craft-i18n's app catalog for every locale
+/// that has them. The merged file is written under `OUT_DIR` because `include_str!` needs a path and
+/// craft-i18n's checkout is not ours to edit. A locale with no file of its own is left as it was.
+fn with_own_catalog(entries: Vec<Locale>) -> Vec<Locale> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
+    let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is set for a build script"));
+    let mut out = Vec::with_capacity(entries.len());
+    for (code, shared, app) in entries {
+        let own = root.join("locales").join(&code).join("astroword.tsv");
+        if !own.is_file() {
+            out.push((code, shared, app));
+            continue;
+        }
+        println!("cargo::rerun-if-changed={}", own.display());
+        let merged = std::fs::read_to_string(&own).and_then(|ours| std::fs::read_to_string(&app).map(|theirs| format!("{ours}\n{theirs}")));
+        match merged.and_then(|text| {
+            let path = out_dir.join(format!("astroword-{code}.tsv"));
+            std::fs::write(&path, text).map(|()| path)
+        }) {
+            Ok(path) => out.push((code, shared, path)),
+            Err(e) => {
+                println!("cargo::warning=locales/{code}/astroword.tsv: {e}; the locale keeps craft-i18n's catalog alone");
+                out.push((code, shared, app));
+            }
+        }
+    }
+    out
+}
 
 /// Every locale under `dir` with this app's catalog, by code: (code, its `common.tsv` if any, its
 /// app catalog). An error when `dir` isn't a craft-i18n `locales/` directory.

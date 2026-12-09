@@ -1,0 +1,22 @@
+# العربية (ar) interface catalog for the strings this fork adds.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+# Same format as craft-i18n's catalogs; craft-i18n's own wordcraft.tsv carries every other string.
+# These rows are merged in front of craft-i18n's file at build time (crates/ui-egui/build.rs), so a
+# row here wins over the same English text there.
+	Notes	الحواشي
+	Order	الترتيب
+	Layers of apparatus	طبقات التحقيق
+	Layer name	اسم الطبقة
+	Layer heading	عنوان الطبقة
+	In brackets in the text	بين قوسين في المتن
+	Add a layer	إضافة طبقة
+	Numbers at the foot of the page	أرقام أسفل الصفحة
+	A strip down the outer margin	شريط في الهامش الخارجي
+	Quranic text	النص القرآني
+	Verse	آية
+	Insert Verse	إدراج آية
+	Sura	السورة
+	Ayah	رقم الآية
+	Reference	المرجع
+	Reference (for example 2:255)	المرجع (مثل 2:255)
+	No verse with that number	لا توجد آية بهذا الرقم

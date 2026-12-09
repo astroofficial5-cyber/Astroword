@@ -1,0 +1,21 @@
+# English (en) catalog for the strings this fork adds.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+# The English source text is the key, so these rows translate to themselves; the file records which
+# strings this fork introduced, and Arabic (or any other language) adds its own file beside it.
+	Notes	Notes
+	Order	Order
+	Layers of apparatus	Layers of apparatus
+	Layer name	Layer name
+	Layer heading	Layer heading
+	In brackets in the text	In brackets in the text
+	Add a layer	Add a layer
+	Numbers at the foot of the page	Numbers at the foot of the page
+	A strip down the outer margin	A strip down the outer margin
+	Quranic text	Quranic text
+	Verse	Verse
+	Insert Verse	Insert Verse
+	Sura	Sura
+	Ayah	Ayah
+	Reference	Reference
+	Reference (for example 2:255)	Reference (for example 2:255)
+	No verse with that number	No verse with that number

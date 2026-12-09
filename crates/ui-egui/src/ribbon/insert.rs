@@ -274,6 +274,14 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
+    row.group(RibbonGroup::new("Quranic text", crate::tl!("Quranic text"), crate::icons::spec("symbol")), |ui| {
+        Button::command(CommandRef::with_params("ui.dialog", json!({"name": "insertVerse"})))
+            .label(crate::tl!("Verse"))
+            .icon(crate::icons::spec("symbol"))
+            .tooltip(crate::tl!("Insert Verse"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
+    });
     row.group(RibbonGroup::new("Symbols", crate::tl!("Symbols"), crate::icons::spec("symbol")), |ui| {
         crate::equation_tab::insert_button(ui, app);
         menu_button(
