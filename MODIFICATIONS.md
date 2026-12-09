@@ -65,3 +65,16 @@ Nothing in this file removes or replaces them.
 - Each inserted verse adds one entry to the document's ayat index; the unnumbered basmala adds
   none, because it is not a verse.
 - `docProps/app.xml` now names Astroword rather than upstream's name.
+
+## Dependencies stored in the tree (vendor/)
+
+- Every dependency, including the pinned Git ones (craft-libs, egui, harfbuzz, winit, vectorcraft,
+  craft-ai-integrations, winprint.rs), is copied into `vendor/`, and `.cargo/config.toml` replaces
+  crates.io and each Git source with that directory, so a build reads nothing from the network.
+- To update a dependency: change the version or revision in `Cargo.toml`, run `cargo update`, then
+  `cargo vendor vendor > /tmp/vendor-config.toml` again and paste its output into
+  `.cargo/config.toml`. Upstream changes reach this fork only through that step, by hand.
+- One vendored crate is patched by hand: `vendor/harfbuzz-subset-sys` compiled `../../src` of the
+  HarfBuzz repository, which `cargo vendor` does not copy. That `src/` is now in
+  `vendor/harfbuzz-subset-sys/hb-src/` and `build.rs` points to it. Redo this after every
+  `cargo vendor` run.
