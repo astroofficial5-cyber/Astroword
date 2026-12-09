@@ -65,6 +65,10 @@ impl eframe::App for App {
                 if ui.button(format!("نوع الحواشي: {}", if self.note_style == "numbered" { "أرقام" } else { "شريط الهامش" })).clicked() {
                     self.note_style = if self.note_style == "numbered" { "margin" } else { "numbered" };
                 }
+                ui.separator();
+                // What the buffer actually holds, so typing can be checked and not assumed.
+                let head: String = self.text.chars().take(10).map(|c| format!("{:04X} ", c as u32)).collect();
+                ui.label(egui::RichText::new(head).monospace().size(11.0));
             });
         });
         egui::CentralPanel::default().show(ui, |ui| {

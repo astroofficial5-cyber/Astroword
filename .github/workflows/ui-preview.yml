@@ -134,18 +134,22 @@ jobs:
               ("26-outcome-type-matn", "engine.execute", {"command": "text.insert",
                   "params": {"text": "\u0642\u0627\u0644 \u0627\u0644\u0645\u0635\u0646\u0641 \u0631\u062d\u0645\u0647 \u0627\u0644\u0644\u0647: \u0627\u0644\u062a\u0648\u062d\u064a\u062f \u0625\u0641\u0631\u0627\u062f \u0627\u0644\u0644\u0647 \u0628\u0627\u0644\u0639\u0628\u0627\u062f\u0629."}}),
               ("27-outcome-footnote", "engine.execute", {"command": "references.footnote", "params": {}}),
+              ("27b-outcome-render-footnote", "ui.render", {"path": "/tmp/page-after-footnote.png", "page": 1, "scale": 2}),
               ("28-outcome-notes-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
               ("28b-outcome-dialog-fields", "ui.inspect", {}),
-              ("29-outcome-add-layer", "ui.clickText", {"text": "Add a layer"}),
+              ("29-outcome-find-add-layer", "ui.find", {"name": "Add a layer"}),
+              ("29a-outcome-set-layer", "method:ui.dialog.set", {"dialog": "top", "fields": [{"field": "streams", "value": [{"stream": 1, "name": "\u062a\u062e\u0631\u064a\u062c \u0627\u0644\u062d\u062f\u064a\u062b", "order": 1, "heading": true, "inline": false}]}]}),
               ("29b-outcome-dialog-fields-after-add", "ui.inspect", {}),
               ("30-outcome-style-margin", "method:ui.dialog.set", {"dialog": "top", "field": "style", "value": "margin"}),
               ("31-outcome-apply", "method:ui.dialog.confirm", {"dialog": "top"}),
+              ("31b-outcome-render-margin", "ui.render", {"path": "/tmp/page-after-margin.png", "page": 1, "scale": 2}),
               ("32-outcome-after-apply", "ui.inspect", {}),
               ("34-outcome-document-after-margin", None, None),
               ("35-outcome-inspect-margin", "document.inspect", {}),
               ("36-outcome-verse-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "insertVerse"}}),
               ("36b-outcome-verse-fields", "ui.inspect", {}),
               ("37-outcome-insert-verse", "method:ui.dialog.confirm", {"dialog": "top"}),
+              ("37b-outcome-render-verse", "ui.render", {"path": "/tmp/page-after-verse.png", "page": 1, "scale": 2}),
               ("38-outcome-page-after-verse", None, None),
               ("39-outcome-inspect-verse", "document.inspect", {}),
           ]
@@ -197,6 +201,9 @@ jobs:
             ${{ runner.temp }}/ui-shots
             /tmp/ui-steps.json
             /tmp/ui-outcome.json
+            /tmp/page-after-footnote.png
+            /tmp/page-after-margin.png
+            /tmp/page-after-verse.png
             /tmp/app.log
           if-no-files-found: warn
           retention-days: 7
