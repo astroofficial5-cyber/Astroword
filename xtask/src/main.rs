@@ -258,8 +258,7 @@ fn workspace_packages() -> Result<Vec<String>, String> {
     }
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     let packages = v.get("packages").and_then(serde_json::Value::as_array).ok_or("cargo metadata: no packages")?;
-    let names: Vec<String> =
-        packages.iter().filter_map(|p| p.get("name").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
+    let names: Vec<String> = packages.iter().filter_map(|p| p.get("name").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
     if names.is_empty() {
         return Err("cargo metadata: no packages".into());
     }
