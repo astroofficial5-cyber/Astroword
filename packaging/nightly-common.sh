@@ -42,7 +42,9 @@ nightly_compile_gui() {
   nightly_refuse_signing_env
   (cd "$ROOT" && WORDCRAFT_BUILD_CHANNEL=nightly-v1 WORDCRAFT_VERSION="$VERSION" \
     cargo build --release --locked -p wordcraft --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/wordcraft"
+  # The package is `wordcraft`; the program it builds is `astroword` (apps/wordcraft/Cargo.toml's
+  # [[bin]]). Packaging reads the build output, so it follows the program name.
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/astroword"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
   [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$WORDCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
