@@ -56,6 +56,11 @@ jobs:
       - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
         with:
           toolchain: stable
+      - name: Layout tests, the mirrored-margin one included
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: cargo test -p wordcraft-layout --lib -- mirrored inside outside
       - name: Build the app
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
