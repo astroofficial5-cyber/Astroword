@@ -13,12 +13,12 @@
   ],
   "payloads": [
     "wordcraft-cli.exe",
-    "wordcraft.exe"
+    "astroword.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\wordcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\astroword.exe",
       "",
       "[#WordcraftExe]"
     ],
@@ -48,13 +48,13 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe",
+      "Software\\Classes\\Applications\\astroword.exe",
       "FriendlyAppName",
       "Astroword"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\astroword.exe\\shell\\open\\command",
       "",
       "\"[#WordcraftExe]\" \"%1\""
     ],
@@ -72,7 +72,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".docx",
       ""
     ],
@@ -96,7 +96,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".docm",
       ""
     ],
@@ -120,7 +120,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".dotx",
       ""
     ],
@@ -144,7 +144,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".dotm",
       ""
     ],
@@ -168,7 +168,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".doc",
       ""
     ],
@@ -192,7 +192,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".dot",
       ""
     ],
@@ -216,7 +216,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".rtf",
       ""
     ],
@@ -240,7 +240,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".odt",
       ""
     ],
@@ -264,7 +264,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".md",
       ""
     ],
@@ -282,7 +282,7 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\astroword.exe\\SupportedTypes",
       ".txt",
       ""
     ]

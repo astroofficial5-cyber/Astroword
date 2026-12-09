@@ -70,3 +70,70 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+      - name: Smoke test the packaged app
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $out = Join-Path $env:RUNNER_TEMP 'smoke'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $zip = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'nightly-dist') -Filter *.zip -ErrorAction SilentlyContinue | Select-Object -First 1
+          $report = [ordered]@{
+            runner_session   = (Get-Process -Id $PID).SessionId
+            user_interactive = [Environment]::UserInteractive
+            zip              = if ($zip) { $zip.Name } else { $null }
+          }
+          if (-not $zip) {
+            $report.error = 'no packaged zip to unpack'
+            $report | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'smoke.json')
+            exit 0
+          }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $out -Force
+          $exe = Get-ChildItem $out -Recurse -Filter astroword.exe | Select-Object -First 1
+          if (-not $exe) {
+            $report.error = 'the zip has no astroword.exe'
+            $report | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'smoke.json')
+            exit 0
+          }
+          $report.exe = $exe.FullName
+          $p = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru `
+                 -RedirectStandardOutput (Join-Path $out 'stdout.txt') -RedirectStandardError (Join-Path $out 'stderr.txt')
+          Start-Sleep -Seconds 25
+          $alive = -not $p.HasExited
+          $report.alive_after_25s = $alive
+          if ($alive) {
+            $p.Refresh()
+            $report.main_window_title  = $p.MainWindowTitle
+            $report.main_window_handle = $p.MainWindowHandle
+            $report.working_set_mb     = [math]::Round($p.WorkingSet64 / 1MB, 1)
+          } else {
+            $report.exit_code = $p.ExitCode
+          }
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName System.Drawing
+            $area = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+            $png = Join-Path $out 'screen.png'
+            $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+            $report.screen = [ordered]@{ width = $area.Width; height = $area.Height; bytes = (Get-Item $png).Length }
+          } catch {
+            $report.screen_error = $_.Exception.Message
+          }
+          $logs = Join-Path $env:APPDATA 'wordcraft\logs'
+          if (Test-Path $logs) { Copy-Item (Join-Path $logs '*') $out -ErrorAction SilentlyContinue }
+          if ($alive) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          $report | ConvertTo-Json -Depth 4 | Tee-Object -FilePath (Join-Path $out 'smoke.json')
+          exit 0
+
+      - name: Keep the smoke test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-smoke
+          path: ${{ runner.temp }}/smoke
+          if-no-files-found: warn
+          retention-days: 7
