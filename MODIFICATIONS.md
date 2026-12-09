@@ -72,12 +72,14 @@ Nothing in this file removes or replaces them.
   craft-ai-integrations, winprint.rs), is copied into `vendor/`, and `.cargo/config.toml` replaces
   crates.io and each Git source with that directory, so a build reads nothing from the network.
 - To update a dependency: change the version or revision in `Cargo.toml`, run `cargo update`, then
-  `cargo vendor vendor > /tmp/vendor-config.toml` again and paste its output into
+  `cargo vendor --versioned-dirs vendor > /tmp/vendor-config.toml` again and paste its output into
   `.cargo/config.toml`. Upstream changes reach this fork only through that step, by hand.
-- One vendored crate is patched by hand: `vendor/harfbuzz-subset-sys` compiled `../../src` of the
-  HarfBuzz repository, which `cargo vendor` does not copy. That `src/` is now in
-  `vendor/harfbuzz-subset-sys/hb-src/` and `build.rs` points to it. Redo this after every
-  `cargo vendor` run.
-- The vendored crate `xml` lives in `vendor/xml-1.4.0/`, not `vendor/xml/`: the `zbus-lockstep` macro
-  looks for D-Bus XML in `../xml` first, and a directory of that name inside `vendor/` made the Linux
-  build of `atspi-common` fail ("File has no extension"). Keep that name after every `cargo vendor` run.
+- Always vendor with `--versioned-dirs`, so every crate lives in `vendor/<name>-<version>/`. Without
+  it, `cargo vendor` puts the crate `xml` in `vendor/xml/`. The `zbus-lockstep` macro looks for
+  D-Bus XML in `../xml` before the `xml/` folder of the crate it expands in, so it reads that
+  directory instead and the Linux build of `atspi-common` fails ("File has no extension"). With
+  versioned names no directory called `xml` or `XML` can exist in `vendor/`. A plain `cargo vendor`
+  run brings the failure back.
+- One vendored crate is patched by hand: `vendor/harfbuzz-subset-sys-0.1.0+harfbuzz-15.0.0` compiled
+  `../../src` of the HarfBuzz repository, which `cargo vendor` does not copy. That `src/` is now in
+  its `hb-src/` folder, and `build.rs` points to it. Redo this after every `cargo vendor` run.
