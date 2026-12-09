@@ -55,6 +55,7 @@ jobs:
           CRAFT_FONTS_REQUIRED: "1"
         run: cargo build --release --locked -p wordcraft
       - name: Run the commands that needed input
+        timeout-minutes: 40
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"

@@ -4,18 +4,20 @@ import json, os, socket, subprocess, sys, time, pathlib
 
 shots = pathlib.Path(sys.argv[1]); out = pathlib.Path("/tmp/sweep2"); out.mkdir(exist_ok=True)
 port = int(os.environ["CONTROL_PORT"]); token = os.environ["CONTROL_TOKEN"]
-s = socket.create_connection(("127.0.0.1", port), timeout=60); f = s.makefile("rwb")
+s = socket.create_connection(("127.0.0.1", port), timeout=45); f = s.makefile("rwb")
 rid = [0]
 def raw(method, params):
     rid[0] += 1
     f.write((json.dumps({"id": rid[0], "method": method, "params": params}) + "\n").encode()); f.flush()
     return json.loads(f.readline().decode())
 raw("auth", {"token": token})
-def ex(cmd, params=None): return raw("engine.execute", {"command": cmd, "params": params or {}})
+def ex(cmd, params=None):
+    print("  >", cmd, flush=True)
+    return raw("engine.execute", {"command": cmd, "params": params or {}})
 def shot(name):
     time.sleep(0.8)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-video_size", "1600x1000",
-                    "-i", ":99", "-frames:v", "1", str(shots / f"{name}.png")], check=False)
+                    "-i", ":99", "-frames:v", "1", str(shots / f"{name}.png")], check=False, timeout=20)
 
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=200x120",
                 "-frames:v", "1", "/tmp/test.png"], check=False)
@@ -141,6 +143,8 @@ for n, cid in enumerate(order):
         rec.update(ok=False, error=f"control channel failed: {exc}")
         rows.append(rec); print("channel died at", cid); break
     rows.append(rec)
+    print(n, cid, rec.get("ok"), (rec.get("error") or "")[:80], flush=True)
+    (out / "sweep2.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False))
     if not rec["window_alive"]:
         print("window stopped after", cid)
         break
