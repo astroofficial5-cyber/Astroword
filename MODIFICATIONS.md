@@ -74,3 +74,7 @@ Nothing in this file removes or replaces them.
 - To update a dependency: change the version or revision in `Cargo.toml`, run `cargo update`, then
   `cargo vendor vendor > /tmp/vendor-config.toml` again and paste its output into
   `.cargo/config.toml`. Upstream changes reach this fork only through that step, by hand.
+- One vendored crate is patched by hand: `vendor/harfbuzz-subset-sys` compiled `../../src` of the
+  HarfBuzz repository, which `cargo vendor` does not copy. That `src/` is now in
+  `vendor/harfbuzz-subset-sys/hb-src/` and `build.rs` points to it. Redo this after every
+  `cargo vendor` run.

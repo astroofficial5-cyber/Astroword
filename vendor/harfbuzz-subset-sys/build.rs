@@ -13,7 +13,7 @@ fn main() {
         .flag_if_supported("-fno-rtti")
         .flag_if_supported("-fno-threadsafe-statics")
         .flag_if_supported("-fvisibility-inlines-hidden")
-        .file("../../src/harfbuzz-subset.cc");
+        .file("hb-src/harfbuzz-subset.cc");
     if std::env::var("CARGO_CFG_TARGET_FAMILY").is_ok_and(|f| f.split(',').any(|f| f == "unix")) {
         // pthread mutexes rather than std::mutex, as meson configures it.
         build.define("HAVE_PTHREAD", "1");
@@ -24,6 +24,6 @@ fn main() {
         build.flag("/bigobj");
     }
     build.compile("harfbuzz-subset");
-    println!("cargo:rerun-if-changed=../../src");
+    println!("cargo:rerun-if-changed=hb-src");
     println!("cargo:rerun-if-changed=build.rs");
 }
