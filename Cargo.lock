@@ -308,6 +308,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "astroword-min"
+version = "0.20.1"
+dependencies = [
+ "eframe",
+ "egui",
+]
+
+[[package]]
 name = "async-broadcast"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2913,6 +2921,7 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "egui_glow",
+ "glow",
  "glutin",
  "glutin-winit",
  "image",
