@@ -248,6 +248,38 @@ fn cmd_doctest() -> Result<(), String> {
     run(c, "cargo test --workspace --doc")
 }
 
+/// The workspace's packages, as `cargo metadata` lists them.
+fn workspace_packages() -> Result<Vec<String>, String> {
+    let mut c = cargo();
+    c.args(["metadata", "--no-deps", "--format-version", "1"]);
+    let out = c.output().map_err(|e| format!("cargo metadata: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("cargo metadata: {}", String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
+    let packages = v.get("packages").and_then(serde_json::Value::as_array).ok_or("cargo metadata: no packages")?;
+    let names: Vec<String> =
+        packages.iter().filter_map(|p| p.get("name").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
+    if names.is_empty() {
+        return Err("cargo metadata: no packages".into());
+    }
+    Ok(names)
+}
+
+/// Clippy, one package at a time. `--workspace` resolves every package's features together, and
+/// that unification builds a dependency two ways at once (the app's window backend reaching one
+/// crate as a binary and another as a library), which fails the gate with E0050 on code that is
+/// fine. Each package on its own keeps its own feature set, so the lint says what it means.
+fn cmd_clippy() -> Result<(), String> {
+    let packages = workspace_packages()?;
+    for (i, pkg) in packages.iter().enumerate() {
+        let mut c = cargo();
+        c.args(["clippy", "-p", pkg, "--all-targets", "--", "-D", "warnings"]);
+        run(c, &format!("cargo clippy -p {pkg} --all-targets -- -D warnings  ({}/{})", i + 1, packages.len()))?;
+    }
+    Ok(())
+}
+
 fn cmd_ci() -> Result<(), String> {
     type Step = (&'static str, Box<dyn Fn() -> Result<(), String>>);
     let steps: Vec<Step> = vec![
@@ -259,14 +291,7 @@ fn cmd_ci() -> Result<(), String> {
                 run(c, "cargo fmt --all -- --check")
             }),
         ),
-        (
-            "clippy",
-            Box::new(|| {
-                let mut c = cargo();
-                c.args(["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]);
-                run(c, "cargo clippy --workspace --all-targets -- -D warnings")
-            }),
-        ),
+        ("clippy", Box::new(cmd_clippy)),
         ("test", Box::new(cmd_test)),
         ("i18n-report", Box::new(cmd_i18n_report)),
         ("language", Box::new(cmd_language)),
