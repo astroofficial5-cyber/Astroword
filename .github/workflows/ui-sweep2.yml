@@ -5,6 +5,10 @@ name: UI sweep 2 (Linux, with inputs)
 
 on:
   workflow_dispatch:
+    inputs:
+      from:
+        description: "Index of the first command to run"
+        default: "0"
 
 permissions:
   contents: read
@@ -55,13 +59,14 @@ jobs:
           CRAFT_FONTS_REQUIRED: "1"
         run: cargo build --release --locked -p wordcraft
       - name: Run the commands that needed input
-        timeout-minutes: 40
+        timeout-minutes: 60
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
           XDG_CONFIG_HOME: /tmp/cfg
           SHOTS: ${{ runner.temp }}/ui-shots2
+          SWEEP2_FROM: ${{ inputs.from }}
         run: |
           set -uo pipefail
           mkdir -p "$SHOTS" /tmp/cfg /tmp/sweep2

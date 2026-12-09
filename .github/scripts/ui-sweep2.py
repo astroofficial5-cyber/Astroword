@@ -126,7 +126,9 @@ PLAN = {
 }
 rows = []
 order = sorted(PLAN, key=lambda k: k.startswith("file."))
-for n, cid in enumerate(order):
+order = order[int(os.environ.get("SWEEP2_FROM", "0")):]
+FROM = int(os.environ.get("SWEEP2_FROM", "0"))
+for n, cid in enumerate(order, start=FROM):
     setup, params = PLAN[cid]
     rec = {"id": cid, "params": params, "setup": []}
     try:
@@ -144,9 +146,9 @@ for n, cid in enumerate(order):
         rows.append(rec); print("channel died at", cid); break
     rows.append(rec)
     print(n, cid, rec.get("ok"), (rec.get("error") or "")[:80], flush=True)
-    (out / "sweep2.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False))
+    (out / "sweep2-from-%d.json" % int(os.environ.get("SWEEP2_FROM", "0"))).write_text(json.dumps(rows, indent=2, ensure_ascii=False))
     if not rec["window_alive"]:
         print("window stopped after", cid)
         break
-(out / "sweep2.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False))
+(out / "sweep2-from-%d.json" % int(os.environ.get("SWEEP2_FROM", "0"))).write_text(json.dumps(rows, indent=2, ensure_ascii=False))
 print("rows", len(rows), "ok", sum(1 for r in rows if r.get("ok")))
