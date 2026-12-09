@@ -9,8 +9,9 @@ permissions:
   contents: read
 
 concurrency:
+  # Never cancel: a preview is a 40-minute build and cancelling it throws the run away.
   group: ui-preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   preview:
