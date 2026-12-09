@@ -28,7 +28,12 @@ fn convert_confirms_the_write_on_stdout() {
     let d = dir("convert");
     let (input, out) = (d.join("in.txt"), d.join("out.docx"));
     std::fs::write(&input, "Hello").unwrap();
-    let run = Command::new(env!("CARGO_BIN_EXE_wordcraft-cli")).arg("convert").arg(&input).arg(&out).output().unwrap();
+    let run = Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"))
+        .arg("convert")
+        .arg(&input)
+        .arg(&out)
+        .output()
+        .unwrap();
     assert_wrote_on_stdout(&run, &out);
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -37,7 +42,7 @@ fn convert_confirms_the_write_on_stdout() {
 fn run_confirms_each_save_on_stdout() {
     let d = dir("run");
     let out = d.join("out.docx");
-    let run = Command::new(env!("CARGO_BIN_EXE_wordcraft-cli"))
+    let run = Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"))
         .args(["run", "--template", "blank", "--cmd", r#"text.insert={"text":"x"}"#, "--save"])
         .arg(&out)
         .output()
@@ -60,7 +65,12 @@ fn run_keeps_saving_after_stdout_closes() {
     .unwrap();
     let (reader, writer) = std::io::pipe().unwrap();
     drop(reader);
-    let run = Command::new(env!("CARGO_BIN_EXE_wordcraft-cli")).args(["run", "--script"]).arg(&job).stdout(writer).output().unwrap();
+    let run = Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"))
+        .args(["run", "--script"])
+        .arg(&job)
+        .stdout(writer)
+        .output()
+        .unwrap();
     let stderr = String::from_utf8_lossy(&run.stderr);
     assert!(run.status.success(), "status {:?}, stderr: {stderr}", run.status);
     for out in ["first.docx", "second.png"] {

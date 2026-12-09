@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 fn cli(args: &[OsString]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_wordcraft-cli")).args(args).output().unwrap()
+    Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test")).args(args).output().unwrap()
 }
 
 /// A temp folder holding `caf\xe9.txt`, whose text is "Bonjour".

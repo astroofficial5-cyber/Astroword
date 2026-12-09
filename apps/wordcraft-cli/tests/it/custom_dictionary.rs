@@ -31,7 +31,7 @@ fn custom_dictionary_saves_home_relative_paths_and_can_clear_the_override() {
     }
     let (preferred, fallback) = if cfg!(windows) { (&profile, &home) } else { (&home, &profile) };
     let options = |home: Option<&Path>, profile: Option<&Path>, paths: &[&str]| {
-        let mut cli = Command::new(env!("CARGO_BIN_EXE_wordcraft-cli"));
+        let mut cli = Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"));
         cli.env_remove("HOME").env_remove("USERPROFILE");
         if let Some(home) = home {
             cli.env("HOME", home);

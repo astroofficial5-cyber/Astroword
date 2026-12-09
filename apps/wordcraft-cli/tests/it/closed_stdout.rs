@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 
 fn cli() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_wordcraft-cli"))
+    Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"))
 }
 
 #[test]
@@ -96,7 +96,13 @@ fn validate_stdout_write_error_is_io_status() {
     for json in [false, true] {
         // Ignore SIGXFSZ so the write returns an error rather than terminating the CLI.
         let mut command = Command::new("/bin/sh");
-        command.args(["-c", "trap '' XFSZ; ulimit -f 0 || exit 99; exec \"$@\"", "sh", env!("CARGO_BIN_EXE_wordcraft-cli"), "validate"]);
+        command.args([
+            "-c",
+            "trap '' XFSZ; ulimit -f 0 || exit 99; exec \"$@\"",
+            "sh",
+            &std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"),
+            "validate",
+        ]);
         command.arg(&fixture).stdout(std::fs::File::create(&stdout).unwrap());
         if json {
             command.arg("--json");

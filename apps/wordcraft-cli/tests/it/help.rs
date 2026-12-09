@@ -7,7 +7,7 @@ const SUBCOMMANDS: [&str; 10] = ["convert", "info", "text", "inspect", "render",
 
 fn cli(args: &[&str]) -> Output {
     // `output()` gives the child no stdin, so `mcp` can't wait for a client.
-    Command::new(env!("CARGO_BIN_EXE_wordcraft-cli")).args(args).output().unwrap()
+    Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test")).args(args).output().unwrap()
 }
 
 fn assert_prints_usage(args: &[&str]) {

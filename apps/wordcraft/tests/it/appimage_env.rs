@@ -32,7 +32,7 @@ impl Drop for Tmp {
 /// Runs the real app with `args`, as an AppImage app with `appimage` mounted at `appdir` would
 /// start it, and waits up to 30 s for it to exit (with no display it can't open a window).
 fn app(args: &[OsString], appimage: &Path, appdir: &Path) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_wordcraft"))
+    let mut child = Command::new(std::env::var("CARGO_BIN_EXE_wordcraft").expect("CARGO_BIN_EXE_wordcraft is set by cargo test"))
         .args(args)
         .env("APPIMAGE", appimage)
         .env("APPDIR", appdir)
@@ -89,7 +89,7 @@ fn starting_over_keeps_the_arguments() {
 /// Its own image's variables stay, or the self-update couldn't find the file to replace.
 #[test]
 fn its_own_images_variables_stay() {
-    let exe = Path::new(env!("CARGO_BIN_EXE_wordcraft")).canonicalize().unwrap();
+    let exe = Path::new(&std::env::var("CARGO_BIN_EXE_wordcraft").expect("CARGO_BIN_EXE_wordcraft is set by cargo test")).canonicalize().unwrap();
     let mount = exe.parent().unwrap();
     let out = app(&["--version".into()], &mount.join("Astroword.AppImage"), mount);
     let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
