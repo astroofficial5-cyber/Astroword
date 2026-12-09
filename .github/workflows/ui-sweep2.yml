@@ -56,6 +56,13 @@ jobs:
       - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
         with:
           toolchain: stable
+      - name: The notes' and the verse's tests
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: |
+          cargo test -p wordcraft-layout --lib -- a_note_follows_its_own_language
+          cargo test -p wordcraft-engine --lib -- a_verse_takes_the_body_size
       - name: Build the app
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
@@ -80,7 +87,7 @@ jobs:
             >/tmp/app.log 2>&1 &
           APP=$!
           sleep 12
-          python3 .github/scripts/ui-sweep2.py "$SHOTS"
+          python3 .github/scripts/verse-notes.py "$SHOTS"
           kill "$APP" 2>/dev/null || true
           tail -20 /tmp/app.log || true
       - name: Keep the sweep results
@@ -90,6 +97,6 @@ jobs:
           name: ui-sweep2
           path: |
             /tmp/sweep2
-            ${{ runner.temp }}/ui-shots
+            /tmp/vn
           if-no-files-found: warn
           retention-days: 14

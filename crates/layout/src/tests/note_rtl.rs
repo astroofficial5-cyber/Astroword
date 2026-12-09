@@ -33,3 +33,27 @@ fn a_footnote_keeps_the_body_on_the_page() {
         assert!(counts[0] > 0, "the first page has no body lines (rtl {rtl}), pages: {counts:?}");
     }
 }
+
+/// The note's language decides, not the book's: an English takhrij note in a right-to-left Arabic
+/// book stays left to right, an Arabic note turns with the book, and a note with no letter at all
+/// (only a number, or nothing yet) follows the book.
+#[test]
+fn a_note_follows_its_own_language_in_a_right_to_left_book() {
+    let bidi_of = |blocks: &Blocks| -> Vec<Option<bool>> {
+        blocks
+            .iter()
+            .map(|b| match &**b {
+                Block::Para(p) => p.props.bidi,
+                _ => None,
+            })
+            .collect()
+    };
+    let blocks: Blocks = vec![
+        para_block(Paragraph::with_text("1 A hadith report, in English.", Default::default())),
+        para_block(Paragraph::with_text("٢ تخريج الحديث بالعربية", Default::default())),
+        para_block(Paragraph::with_text("٣", Default::default())),
+    ];
+    assert_eq!(bidi_of(&crate::notes::note_blocks(&blocks, true)), vec![Some(false), Some(true), Some(true)]);
+    // A left-to-right section leaves every note as it is.
+    assert_eq!(bidi_of(&crate::notes::note_blocks(&blocks, false)), vec![None, None, None]);
+}

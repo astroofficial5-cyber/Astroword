@@ -17,6 +17,12 @@ use crate::NumeralMode;
 use crate::fields::{FIELD_SHADING, FieldCtx, field_code_text, field_text_on, reference_link};
 
 mod bidi;
+
+/// The direction of the first strong letter in `text` (UAX #9 P2): `Some(true)` right to left,
+/// `Some(false)` left to right, `None` when the text has no strong letter to say it.
+pub(crate) fn first_strong_rtl(text: &str) -> Option<bool> {
+    text.chars().find_map(bidi::strong_rtl)
+}
 mod builder;
 mod chars;
 mod grid;

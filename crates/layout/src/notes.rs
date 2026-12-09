@@ -253,10 +253,13 @@ pub(crate) struct NoteBox {
     pub(crate) cont: bool,
 }
 
-/// A note's own paragraphs follow the section's direction. The note styles (`FootnoteText`,
-/// `EndnoteText`) carry no bidi flag of their own, so without this a note in a right-to-left
-/// section would lay out left to right: its number at the left of the line and its text running
-/// the wrong way. A paragraph that sets its own direction keeps it.
+/// A note's own paragraphs take their direction from the note itself. The note styles
+/// (`FootnoteText`, `EndnoteText`) carry no bidi flag of their own, so without this a note in a
+/// right-to-left section would lay out left to right: its number at the left of the line and its
+/// text running the wrong way. The section is not the whole answer, though: an English takhrij note
+/// in an Arabic book reads left to right, so the paragraph's first strong letter decides, and only a
+/// note with no letter at all (empty, or a number on its own) follows the section. A paragraph that
+/// sets its own direction keeps it.
 pub(crate) fn note_blocks(blocks: &Blocks, rtl: bool) -> Blocks {
     if !rtl {
         return blocks.clone();
@@ -266,7 +269,7 @@ pub(crate) fn note_blocks(blocks: &Blocks, rtl: bool) -> Blocks {
         .map(|b| match &**b {
             Block::Para(p) if p.props.bidi.is_none() => {
                 let mut p = p.clone();
-                p.props.bidi = Some(true);
+                p.props.bidi = Some(crate::para::first_strong_rtl(&p.plain_text()).unwrap_or(true));
                 std::sync::Arc::new(Block::Para(p))
             }
             _ => std::sync::Arc::clone(b),

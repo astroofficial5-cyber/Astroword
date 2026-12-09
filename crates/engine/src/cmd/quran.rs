@@ -19,6 +19,12 @@ pub fn specs() -> Vec<CommandSpec> {
     )]
 }
 
+/// The size the document's body text is set in: its default character properties, which the
+/// stylesheet carries (11 pt when it names none).
+fn body_size(doc: &wordcraft_doc::Document) -> f32 {
+    doc.styles.default_chr.size.unwrap_or(wordcraft_doc::props::DEFAULT_FONT_SIZE)
+}
+
 fn verse(s: &mut Session, v: &Value) -> CmdResult {
     let num = |k: &str| -> Option<u16> { v.get(k).and_then(Value::as_u64).and_then(|n| u16::try_from(n).ok()) };
     let (sura, ayah) = match p::str(v, "ref") {
@@ -45,12 +51,20 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
     s.run("text.insert", &json!({"text": text, "raw": true, "paragraphs": true}))?;
     let after = s.sel.focus.clone();
     // The whole verse, text and citation, is one run in the verse font: the characters just
-    // typed, not the word around them.
+    // typed, not the word around them. It is the book's body text, so it takes the body's size
+    // rather than the size of whatever paragraph it landed in (a verse inserted at the end of a
+    // heading came out at the heading's size), and it is its own script: a verse quoted inside an
+    // English paragraph is one right-to-left run, so its citation's brackets and number sit where
+    // an Arabic reader expects them.
     if before.story == after.story {
+        let body = body_size(&s.doc);
         s.doc
             .format_range(&before, &after, &|c| {
                 c.font = Some(FONT.to_string());
                 c.font_cs = Some(FONT.to_string());
+                c.size = Some(body);
+                c.size_cs = Some(body);
+                c.rtl = Some(true);
             })
             .map_err(|e| CmdError::Params(e.to_string()))?;
     }
@@ -76,4 +90,33 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
         s.doc.insert_object(&after, field, &CharProps { hidden: Some(true), ..Default::default() }).map_err(|e| CmdError::Params(e.to_string()))?;
     }
     sel_result(s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wordcraft_doc::Document;
+    use wordcraft_doc::props::ParaProps;
+
+    /// A verse is the book's body text: it takes the body's size, not the size of the paragraph it
+    /// landed in (a verse typed at the end of a heading kept the heading's size), and it is its own
+    /// right-to-left run, so its citation reads in the right order inside a left-to-right paragraph.
+    #[test]
+    fn a_verse_takes_the_body_size_and_its_own_direction() {
+        let mut s = Session::new(Document::from_text("A heading about the verse"));
+        let at = wordcraft_doc::Pos::body(0, 0);
+        s.doc.format_paragraphs(&at, &at, &|p: &mut ParaProps| p.style = Some("Heading 1".into())).unwrap();
+        s.run("caret.docEnd", &json!({})).unwrap();
+        s.run("insert.quranVerse", &json!({"ref": "2:255"})).unwrap();
+        let path = s.doc.para_paths(StoryRef::Body).first().cloned().expect("the paragraph the verse went into");
+        let p = s.doc.para(StoryRef::Body, &path).expect("that paragraph");
+        let text = p.plain_text();
+        let at = text.find("البقرة").expect("the citation names the sura");
+        let props = p.props_at(at);
+        let body = body_size(&s.doc);
+        assert_eq!(props.size, Some(body), "the verse is the body's size, not the heading's: {props:?}");
+        assert_eq!(props.size_cs, Some(body), "its complex-script size too: {props:?}");
+        assert_eq!(props.rtl, Some(true), "the verse is a right-to-left run of its own: {props:?}");
+        assert_eq!(props.font.as_deref(), Some(FONT), "and it is set in Amiri: {props:?}");
+    }
 }
