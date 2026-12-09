@@ -295,6 +295,32 @@ fn index_and_mark_entry_dialogs_write_switches() {
     assert_eq!(IndexForm::read(&mut a), f, "the dialog shows the index's settings");
 }
 
+/// A critical edition prints four indexes. Both dialogs carry the Index list, and the type they
+/// pick is the one Word stores on the field itself (`XE \f "أحاديث"`, `INDEX \f "آيات"`), which is
+/// also what the dialog reads back when it reopens.
+#[test]
+fn index_dialogs_choose_the_index_type() {
+    let mut a = app("الإخلاص أصل الدين.\nMore text.");
+    a.run("select.text", json!({"text": "الإخلاص"})).unwrap();
+    assert_eq!(a.run("references.markEntry", json!({})).unwrap(), json!({"pending": "markEntry"}));
+    let mut m = form::<MarkForm>(&a);
+    assert_eq!(m.category, "", "a fresh mark goes in the untyped index");
+    m.category = "hadith".into();
+    a.run("references.markEntry", m.params(false)).unwrap();
+    assert!(instrs(&a).contains(&"XE \"الإخلاص\" \\f \"أحاديث\"".to_string()), "{:?}", instrs(&a));
+    a.run("caret.docEnd", json!({})).unwrap();
+    assert_eq!(a.run("references.index", json!({})).unwrap(), json!({"pending": "index"}));
+    let mut f = form::<IndexForm>(&a);
+    assert_eq!(f.category, "", "no index in the document yet: the untyped one");
+    f.category = "ayah".into();
+    a.run("references.index", f.params()).unwrap();
+    assert!(instrs(&a).iter().any(|i| i == "INDEX \\f \"آيات\""), "{:?}", instrs(&a));
+    assert_eq!(IndexForm::read(&mut a).category, "ayah", "the dialog shows which index it is");
+    assert_eq!(IndexForm::read(&mut a).params().get("kind"), Some(&json!("ayah")));
+    let untyped = IndexForm { category: String::new(), ..IndexForm::read(&mut a) };
+    assert!(untyped.params().get("kind").is_none(), "the untyped index sends no kind: {:?}", untyped.params());
+}
+
 #[test]
 fn index_dialog_keeps_range_field_settings_when_confirmed_without_edits() {
     use std::sync::Arc;

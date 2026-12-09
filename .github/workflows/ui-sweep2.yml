@@ -61,6 +61,11 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: cargo test -p wordcraft-layout --lib -- mirrored inside outside
+      - name: The index dialogs' test
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: cargo test -p wordcraft-ui-egui --lib -- index_dialogs_choose_the_index_type
       - name: Build the app
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
@@ -85,7 +90,7 @@ jobs:
             >/tmp/app.log 2>&1 &
           APP=$!
           sleep 12
-          python3 .github/scripts/verify-book.py "$SHOTS"
+          python3 .github/scripts/index-dialog.py "$SHOTS"
           kill "$APP" 2>/dev/null || true
           tail -20 /tmp/app.log || true
       - name: Keep the sweep results
@@ -94,7 +99,7 @@ jobs:
         with:
           name: ui-sweep2
           path: |
-            /tmp/book
+            /tmp/indexdlg
             ${{ runner.temp }}/ui-shots
           if-no-files-found: warn
           retention-days: 14
