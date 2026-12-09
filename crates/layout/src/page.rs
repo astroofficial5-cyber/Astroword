@@ -200,7 +200,7 @@ impl PageBuilder<'_> {
         // The note area starts below the text (a page of continued notes alone: at its top).
         let area = self.bottom.max(self.body_floor());
         let fits = total <= self.orig_bottom - area + 0.01;
-        let mut top = match (fits, self.beneath) {
+        let top = match (fits, self.beneath) {
             (false, _) => area,
             // Below the page's last line of text.
             (true, true) => self.body_floor().min(self.orig_bottom - total),
@@ -239,7 +239,6 @@ impl PageBuilder<'_> {
                             }));
                         }
                         y += h;
-                        end = y;
                     }
                     open = Some(stream);
                 }
@@ -272,7 +271,6 @@ impl PageBuilder<'_> {
                     y += h;
                     end = y;
                 }
-                open = Some(stream);
             }
             match cut {
                 Some(c) => {

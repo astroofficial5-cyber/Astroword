@@ -1395,7 +1395,7 @@ fn note_blocks_keep_their_stream_order_when_notes_arrive_reversed() {
             .expect("a separator rule");
         (x0, x1, page.body.x, page.body.w)
     };
-    let (lx0, lx1, bx, bw) = rule_span(&l);
+    let (lx0, lx1, bx, _bw) = rule_span(&l);
     assert!((lx1 - lx0 - 144.0).abs() < 0.01, "LTR rule length {} vs 144", lx1 - lx0);
     assert!((lx0 - bx).abs() < 0.01, "LTR rule starts at the text block's left edge: {lx0} vs {bx}");
     let mut rtl_doc = d.clone();

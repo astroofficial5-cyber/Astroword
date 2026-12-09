@@ -510,7 +510,7 @@ pub(crate) fn margin_sigla(doc: &Document, notes: &HashMap<u32, fields::NoteNum>
     // In the order the notes are referenced: each note's place among the notes of its stream, then
     // its stream, so two apparatus streams interleave by where they are cited.
     let mut margin: Vec<(u32, u8, u32)> =
-        notes.iter().filter(|(id, _)| doc.note_stream_of(**id) != 0).map(|(id, n)| (n.order, doc.note_stream_of(*id) as u8, *id)).collect();
+        notes.iter().filter(|(id, _)| doc.note_stream_of(**id) != 0).map(|(id, n)| (n.order, doc.note_stream_of(*id), *id)).collect();
     margin.sort_unstable();
     margin.into_iter().enumerate().map(|(i, (_, _, id))| (id, abjad(i as u32 + 1))).collect()
 }

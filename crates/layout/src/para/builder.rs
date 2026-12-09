@@ -403,6 +403,7 @@ impl<'a> Builder<'a> {
     }
 
     /// `around`: the text shown beside `text`, which its first and last letters may join.
+    #[allow(clippy::cognitive_complexity)]
     pub(super) fn shape_around(
         &mut self,
         text: &str,
@@ -738,10 +739,10 @@ impl<'a> Builder<'a> {
             let at = start.saturating_add(i);
             let b = self.clusters.len();
             self.shape_atomic(&piece, at, at.saturating_add(1), rc);
-            if i + 1 < n {
-                if let Some(c) = self.clusters.get_mut(b) {
-                    c.break_after = true;
-                }
+            if i + 1 < n
+                && let Some(c) = self.clusters.get_mut(b)
+            {
+                c.break_after = true;
             }
         }
         if let Some(last) = self.clusters.last_mut() {

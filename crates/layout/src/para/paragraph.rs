@@ -499,7 +499,7 @@ impl<'a> Shaped<'a> {
             }
             if label {
                 if let Some(sig) = cx.env.fields.siglum(id) {
-                    let mut sup = (**rc).clone();
+                    let sup = (**rc).clone();
                     self.b.shape_atomic(sig, slot.start, slot.end, &Arc::new(sup));
                 }
             } else {
@@ -995,6 +995,25 @@ fn break_positions(text: &str, rp: &wordcraft_doc::resolve::ResolvedPara) -> Vec
     found
 }
 
+/// The plain text of a note, for printing its layer inline in the matn.
+fn note_text(doc: &wordcraft_doc::Document, id: u32) -> Option<String> {
+    let part = doc.parts.get(&id)?;
+    let mut out = String::new();
+    for b in &part.blocks {
+        if let crate::Block::Para(p) = &**b {
+            let t: String = p.text.chars().filter(|c| !c.is_control() && *c != '\u{FFFC}' && !('\u{E000}'..='\u{F8FF}').contains(c)).collect();
+            let t = t.trim();
+            if !t.is_empty() {
+                if !out.is_empty() {
+                    out.push(' ');
+                }
+                out.push_str(t);
+            }
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 #[cfg(test)]
 mod padding_tests {
     /// ODF padding is physical: a right-to-left paragraph's left padding widens its end indent
@@ -1015,23 +1034,4 @@ mod padding_tests {
         assert_eq!(rp.visual_indents(), (right + 10.0, left + 3.0));
         assert_eq!((rp.space_before, rp.space_after), (ltr.space_before, ltr.space_after));
     }
-}
-
-/// The plain text of a note, for printing its layer inline in the matn.
-fn note_text(doc: &wordcraft_doc::Document, id: u32) -> Option<String> {
-    let part = doc.parts.get(&id)?;
-    let mut out = String::new();
-    for b in &part.blocks {
-        if let crate::Block::Para(p) = &**b {
-            let t: String = p.text.chars().filter(|c| !c.is_control() && *c != '\u{FFFC}' && !('\u{E000}'..='\u{F8FF}').contains(c)).collect();
-            let t = t.trim();
-            if !t.is_empty() {
-                if !out.is_empty() {
-                    out.push(' ');
-                }
-                out.push_str(t);
-            }
-        }
-    }
-    (!out.is_empty()).then_some(out)
 }
