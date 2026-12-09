@@ -66,8 +66,8 @@ impl super::Backend for FontStoreBackend {
     }
 
     fn fetch_index(&self, cancel: &Cancel) -> Result<Vec<Pack>, String> {
-        let index = self.store.fetch_language_pack_index(&PACK_INDEX, &cancel.0).map_err(|e| e.to_string())?;
-        Ok(self.keep(index))
+        let _ = cancel;
+        Err("Language pack downloads are not available in Astro Word. Install a Hunspell dictionary by hand (File > Options > Language).".into())
     }
 
     fn network_on(&self) -> bool {
@@ -75,10 +75,14 @@ impl super::Backend for FontStoreBackend {
     }
 
     fn enable_network(&self) -> Result<(), String> {
-        self.store.enable_network().map_err(|e| e.to_string())
+        Err("Downloading is not available in Astro Word.".into())
     }
 
     fn install(&self, pack: &Pack, cancel: &Cancel, progress: &mut dyn FnMut(u64, u64)) -> Result<(), String> {
+        // Astro Word downloads nothing: no pack is fetched, whatever the cache holds.
+        if true {
+            return Err("Language pack downloads are not available in Astro Word.".into());
+        }
         let index = {
             let held = self.index.lock().unwrap_or_else(PoisonError::into_inner).clone();
             match held {

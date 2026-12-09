@@ -69,6 +69,8 @@ jobs:
           ./target/release/astroword --control "$CONTROL_PORT" --control-token "$CONTROL_TOKEN" \
             >/tmp/app.log 2>&1 &
           APP=$!
+          # Network check: every 2 seconds, list the established and connecting TCP sockets of the app's process.
+          ( for i in $(seq 1 600); do echo "== $(date -u +%T)"; ss -tanpH 2>/dev/null | grep "pid=$APP" || true; sleep 2; done ) >/tmp/net.log 2>&1 &
           # Give the window time to open, then start recording the whole screen.
           sleep 12
           ffmpeg -y -f x11grab -framerate 12 -video_size 1600x1000 -i :99 \
@@ -212,5 +214,6 @@ jobs:
             /tmp/page-after-verse.png
             /tmp/page1-after-probe.png
             /tmp/app.log
+            /tmp/net.log
           if-no-files-found: warn
           retention-days: 7
