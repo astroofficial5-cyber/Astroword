@@ -140,7 +140,7 @@ jobs:
               ("28-outcome-notes-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
               ("28b-outcome-dialog-fields", "ui.inspect", {}),
               ("29-outcome-find-add-layer", "ui.find", {"name": "Add a layer"}),
-              ("29a-outcome-set-layer", "method:ui.dialog.set", {"dialog": "top", "fields": [{"field": "streams", "value": [{"stream": 1, "name": "\u062a\u062e\u0631\u064a\u062c \u0627\u0644\u062d\u062f\u064a\u062b", "order": 1, "heading": true, "inline": false}]}]}),
+              ("29a-outcome-set-layer", "method:ui.dialog.set", {"dialog": "top", "fields": [{"field": "streams", "value": [{"stream": 1, "name": "\u062a\u062e\u0631\u064a\u062c \u0627\u0644\u062d\u062f\u064a\u062b", "order": 1, "heading": True, "inline": False}]}]}),
               ("29b-outcome-dialog-fields-after-add", "ui.inspect", {}),
               ("30-outcome-style-margin", "method:ui.dialog.set", {"dialog": "top", "field": "style", "value": "margin"}),
               ("31-outcome-apply", "method:ui.dialog.confirm", {"dialog": "top"}),
