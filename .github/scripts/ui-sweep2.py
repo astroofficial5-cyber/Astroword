@@ -124,6 +124,52 @@ PLAN = {
  "view.sideBySide": (lambda: [("file.new", {})], {"value": True}), "view.syncScroll": (lambda: [("file.new", {})], {"value": True}),
  "wordArt.style": (tbox, {"style": "outlined"}), "wordArt.transform": (tbox, {"preset": "textArchUp"}),
 }
+
+def first_of(cmd, key, default):
+    r = ex(cmd)
+    res = r.get("result")
+    def walk(x):
+        if isinstance(x, list) and x:
+            y = x[0]
+            return y if isinstance(y, str) else (y.get(key) or y.get("name") or y.get("id")) if isinstance(y, dict) else None
+        if isinstance(x, dict):
+            for v in x.values():
+                w = walk(v)
+                if w: return w
+        return None
+    return walk(res) or default
+
+LONG = "\n".join(f"Line number {i} of a long document." for i in range(130))
+def heads(): return [("text.insert", {"text": "Alpha\nBeta\nGamma", "paragraphs": True}), ("select.all", {}), ("para.style", {"style": "Heading 1"}), ("view.outline", {}), ("select.text", {"text": "Alpha"})]
+def first_word(): return [("text.insert", {"text": "Alpha\nBeta\nGamma", "paragraphs": True}), ("select.text", {"text": "Alpha"})]
+def numbered():
+    return [("text.insert", {"text": "one\ntwo\nthree", "paragraphs": True}), ("select.all", {}), ("para.numbering", {"kind": "numbered"})]
+def two_wrapped():
+    return [("insert.shape", {"kind": "rectangle"}), ("select.objects", {"index": 0}), ("arrange.wrap", {"wrap": "square"}),
+            ("insert.shape", {"kind": "ellipse"}), ("select.objects", {"index": 1}), ("arrange.wrap", {"wrap": "square"}),
+            ("select.objects", {"index": 0}), ("select.addObject", {"index": 1})]
+def ink(): return [("draw.stroke", {"page": 1, "points": [[50, 50], [120, 90], [200, 60]]})]
+def two_boxes(): return [("insert.textBox", {"text": "first"}), ("insert.textBox", {"text": ""}), ("select.objects", {"index": 0})]
+
+FIX = {
+ "arrange.group": (two_wrapped, {}),
+ "design.theme": (text, lambda: {"name": first_of("design.themes", "name", "Office")}),
+ "design.themeColors": (text, lambda: {"name": first_of("design.themes", "name", "Office")}),
+ "draw.replay": (ink, {}),
+ "equation.structure": (lambda: [("insert.equation", {"linear": "a/b"})], lambda: {"action": first_of("equation.structureActions", "id", "fraction")}),
+ "format.enclose": (first_word, {"shape": "circle"}),
+ "insert.object": (caret, {"path": "/tmp/in.txt"}),
+ "layout.fitOnePage": (lambda: [("text.insert", {"text": LONG, "paragraphs": True})], {}),
+ "outline.moveDown": (heads, {}), "outline.moveUp": (lambda: heads() + [("select.text", {"text": "Beta"})], {}),
+ "outline.promote": (lambda: heads() + [("select.text", {"text": "Beta"}), ("outline.demote", {})], {}),
+ "para.moveDown": (first_word, {}), "para.moveUp": (lambda: first_word() + [("select.text", {"text": "Beta"})], {}),
+ "para.restartNumbering": (numbered, {}), "para.setNumberingValue": (numbered, {"value": 5}),
+ "shape.effects": (shape, {"shadow": {"color": "000000", "blur": 4, "distance": 3, "angle": 45}}),
+ "shape.link": (two_boxes, {"target": 1}),
+}
+ONLY = [s for s in os.environ.get("SWEEP2_ONLY", "").split(",") if s]
+if ONLY:
+    PLAN = {k: FIX[k] for k in ONLY if k in FIX}
 rows = []
 order = sorted(PLAN, key=lambda k: k.startswith("file."))
 order = order[int(os.environ.get("SWEEP2_FROM", "0")):]
@@ -134,7 +180,10 @@ for n, cid in enumerate(order, start=FROM):
     try:
         ex("file.new")
         for c, p in setup():
+            p = p() if callable(p) else p
             r = ex(c, p); rec["setup"].append({"c": c, "ok": r.get("ok"), "err": r.get("error")})
+        params = params() if callable(params) else params
+        rec["params"] = params
         r = ex(cid, params)
         rec.update(ok=r.get("ok"), error=r.get("error"),
                    result=json.dumps(r.get("result"), ensure_ascii=False)[:500] if r.get("result") is not None else None)
@@ -146,9 +195,9 @@ for n, cid in enumerate(order, start=FROM):
         rows.append(rec); print("channel died at", cid); break
     rows.append(rec)
     print(n, cid, rec.get("ok"), (rec.get("error") or "")[:80], flush=True)
-    (out / "sweep2-from-%d.json" % int(os.environ.get("SWEEP2_FROM", "0"))).write_text(json.dumps(rows, indent=2, ensure_ascii=False))
+    (out / ("sweep2-fix.json" if ONLY else "sweep2-from-%d.json" % int(os.environ.get("SWEEP2_FROM", "0")))).write_text(json.dumps(rows, indent=2, ensure_ascii=False))
     if not rec["window_alive"]:
         print("window stopped after", cid)
         break
-(out / "sweep2-from-%d.json" % int(os.environ.get("SWEEP2_FROM", "0"))).write_text(json.dumps(rows, indent=2, ensure_ascii=False))
+(out / ("sweep2-fix.json" if ONLY else "sweep2-from-%d.json" % int(os.environ.get("SWEEP2_FROM", "0")))).write_text(json.dumps(rows, indent=2, ensure_ascii=False))
 print("rows", len(rows), "ok", sum(1 for r in rows if r.get("ok")))

@@ -9,6 +9,9 @@ on:
       from:
         description: "Index of the first command to run"
         default: "0"
+      only:
+        description: "Comma-separated command ids to run with the corrected inputs (FIX table)"
+        default: ""
 
 permissions:
   contents: read
@@ -67,6 +70,7 @@ jobs:
           XDG_CONFIG_HOME: /tmp/cfg
           SHOTS: ${{ runner.temp }}/ui-shots2
           SWEEP2_FROM: ${{ inputs.from }}
+          SWEEP2_ONLY: ${{ inputs.only }}
         run: |
           set -uo pipefail
           mkdir -p "$SHOTS" /tmp/cfg /tmp/sweep2
