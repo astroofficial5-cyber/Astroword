@@ -1021,7 +1021,14 @@ impl Scan {
             || self.x + advance - pl.auto_space_after(j) - line_end_kern(pl, j) <= self.right_edge + shrink + 0.01
             || c.kind == ClKind::Space
             || c.kind == ClKind::Marker;
-        if !fits && pl.is_edit_boundary(c.start) && (c0..j).any(|k| pl.clusters.get(k).is_some_and(takes_room)) {
+        if std::env::var_os("ASTROWORLD_DEBUG_LINES").is_some() && !fits {
+            eprintln!("NOFIT j={j} x={:.2} adv={:.2} right={:.2} kind={:?} start={} ", self.x, advance, self.right_edge, c.kind, c.start);
+        }
+        // A cluster joined to the one before it (a note's mark to its word) does not start an edit
+        // stop, but the two still move together when they do not fit: the line ends at the break
+        // before them, not in the middle of them.
+        let joined = !pl.is_edit_boundary(c.start) && self.last_break.is_some_and(|b| b >= c0);
+        if !fits && (pl.is_edit_boundary(c.start) || joined) && (c0..j).any(|k| pl.clusters.get(k).is_some_and(takes_room)) {
             self.wrap(bk, pl);
             return true;
         }
