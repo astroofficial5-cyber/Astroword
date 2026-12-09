@@ -41,6 +41,7 @@ MATN3 = ("فمن أتى به على وجهه دخل الجنة، وفي الحد
 ex("layout.size", {"name": "17 × 24 cm"}, "page size: 17x24 preset")
 # 2. mirrored margins with a binding gutter
 ex("layout.margins", {"preset": "mirrored", "gutter": 28.35}, "mirrored margins + 1 cm gutter")
+ex("layout.sectionRtl", {"value": True}, "the section runs right to left: an Arabic book binds on the right")
 shot("01-page-setup")
 
 # 3. the matn, then a verse inserted with one command
