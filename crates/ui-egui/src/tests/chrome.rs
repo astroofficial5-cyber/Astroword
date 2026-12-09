@@ -8,8 +8,6 @@ use craft::print::ui::Feedback;
 
 /// The title bar's search field.
 const SEARCH_NAME: &str = "Search commands and help";
-/// The title bar's community button.
-/// The community link of the File page's menu.
 
 /// What a job of the test spooler does when it runs.
 #[derive(Clone)]
