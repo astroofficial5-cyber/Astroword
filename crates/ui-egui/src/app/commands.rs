@@ -657,7 +657,7 @@ impl WordApp {
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         Some(Ok(match id {
             "ui.checkForUpdates" | "help.checkForUpdates" => {
-                crate::updates_ui::check(self);
+                // Astro Word makes no update check: the ribbon has no button for it and this does nothing.
                 Value::Null
             }
             "ui.tab" => {

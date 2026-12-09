@@ -108,6 +108,7 @@ fn launcher_check() -> craft::update::updater::CheckSource {
 }
 
 /// Help ▸ Check for Updates. The result dialog opens from [`run`] while the updater has a status.
+#[allow(dead_code)]
 pub(crate) fn check(app: &mut WordApp) {
     #[cfg(not(target_arch = "wasm32"))]
     app.updates_rt.updater.check_now();

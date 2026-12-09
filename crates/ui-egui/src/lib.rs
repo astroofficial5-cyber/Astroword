@@ -11,7 +11,7 @@
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png")),
     accent: Some([0x3f, 0x5f, 0xe0]),
-    ..craft::update::suite::WORDCRAFT
+    ..craft::update::app::App::new("wordcraft", "Astro Word", "Writing and document design", "astroofficial5-cyber/Astroword")
 };
 
 /// Astroword as the host and the theme pins know it. [`UPDATE_APP`] stays beside it: the updater
