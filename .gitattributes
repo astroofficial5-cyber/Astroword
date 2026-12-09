@@ -14,3 +14,7 @@ crates/validate/model/content_model_dml_v2.json text eol=lf
 crates/validate/model/content_model_dml_v2_transitional.json text eol=lf
 crates/validate/src/model.rs text eol=lf
 crates/validate/model/extract_model_lf.py text eol=lf
+
+# Vendored crates record a SHA-256 per file in .cargo-checksum.json. Git must store and check out
+# their bytes unchanged (no EOL normalisation), or cargo rejects the vendor tree on a fresh clone.
+vendor/** -text

@@ -1,2 +1,48 @@
 [alias]
 xtask = "run --package xtask --"
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/craft-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72"]
+git = "https://github.com/storytold/craft-ai-integrations"
+rev = "d94a3593adcff504eaaad9e5aee4c84fd2f07a72"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/craft-libs?rev=ad10c35ae545f0fb816364381a1a8154012b2359"]
+git = "https://github.com/storytold/craft-libs"
+rev = "ad10c35ae545f0fb816364381a1a8154012b2359"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/egui.git?rev=399fc6e0ea65059e37de680f11ebbd177bf7d4ff"]
+git = "https://github.com/storytold/egui.git"
+rev = "399fc6e0ea65059e37de680f11ebbd177bf7d4ff"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/harfbuzz.git?rev=f32ed1e548eaa8852bff47e49a90629a013a2faa"]
+git = "https://github.com/storytold/harfbuzz.git"
+rev = "f32ed1e548eaa8852bff47e49a90629a013a2faa"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e"]
+git = "https://github.com/storytold/vectorcraft.git"
+rev = "6b3a6b8788ebcb420d69449199cbdf323888d27e"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/winit.git?rev=3fd7ae64762f82a73b78bd24f453f82c4291067d"]
+git = "https://github.com/storytold/winit.git"
+rev = "3fd7ae64762f82a73b78bd24f453f82c4291067d"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/winprint.rs?rev=64e7afd4d1483512385012c340ecaaaf0f3beb7f"]
+git = "https://github.com/storytold/winprint.rs"
+rev = "64e7afd4d1483512385012c340ecaaaf0f3beb7f"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/storytold/winprint.rs?rev=8ae097ef941b432b0e7671b1ec3a506800e65e57"]
+git = "https://github.com/storytold/winprint.rs"
+rev = "8ae097ef941b432b0e7671b1ec3a506800e65e57"
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"
