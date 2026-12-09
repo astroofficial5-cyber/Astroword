@@ -1,23 +1,16 @@
 # Feature sweep: build the desktop app, run it on a virtual display, dump the runtime command
 # surface (engine.commands, ui.parity), photograph every ribbon tab, and execute each command
 # once to record what the engine actually answers. No signing, no publish.
-name: UI sweep 2 (Linux, with inputs)
+name: Verify the book page (Linux)
 
 on:
   workflow_dispatch:
-    inputs:
-      from:
-        description: "Index of the first command to run"
-        default: "0"
-      only:
-        description: "Comma-separated command ids to run with the corrected inputs (FIX table)"
-        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: ui-sweep2-${{ github.ref }}
+  group: verify-book-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -47,7 +40,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
             libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
-            xvfb x11-utils ffmpeg mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
+            xvfb x11-utils ffmpeg poppler-utils mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
       - name: Check out craft-fonts
         uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
         with:
@@ -61,35 +54,40 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: cargo build --release --locked -p wordcraft
-      - name: Run the commands that needed input
+      - name: Lay out the book page and export it
         timeout-minutes: 60
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
           XDG_CONFIG_HOME: /tmp/cfg
-          SHOTS: ${{ runner.temp }}/ui-shots2
-          SWEEP2_FROM: ${{ inputs.from }}
-          SWEEP2_ONLY: ${{ inputs.only }}
+          SHOTS: ${{ runner.temp }}/book-shots
         run: |
           set -uo pipefail
-          mkdir -p "$SHOTS" /tmp/cfg /tmp/sweep2
+          mkdir -p "$SHOTS" /tmp/cfg /tmp/book
           Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
           sleep 2
           ./target/release/astroword --control "$CONTROL_PORT" --control-token "$CONTROL_TOKEN" \
             >/tmp/app.log 2>&1 &
           APP=$!
           sleep 12
-          python3 .github/scripts/ui-sweep2.py "$SHOTS"
+          python3 .github/scripts/verify-book.py "$SHOTS"
           kill "$APP" 2>/dev/null || true
           tail -20 /tmp/app.log || true
+      - name: Report the PDF
+        if: always()
+        run: |
+          ls -la /tmp/book || true
+          pdfinfo /tmp/book/book.pdf || true
+          pdftotext /tmp/book/book.pdf - | head -40 || true
+
       - name: Keep the sweep results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-sweep2
+          name: verify-book
           path: |
-            /tmp/sweep2
-            ${{ runner.temp }}/ui-shots
+            /tmp/book
+            ${{ runner.temp }}/book-shots
           if-no-files-found: warn
           retention-days: 14
