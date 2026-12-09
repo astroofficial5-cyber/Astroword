@@ -1,0 +1,181 @@
+# Feature sweep: build the desktop app, run it on a virtual display, dump the runtime command
+# surface (engine.commands, ui.parity), photograph every ribbon tab, and execute each command
+# once to record what the engine actually answers. No signing, no publish.
+name: UI sweep (Linux)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-sweep-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Sweep every tab and command
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      DISPLAY: ":99"
+      WORDCRAFT_WAYLAND: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      CONTROL_PORT: "7982"
+      CONTROL_TOKEN: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the GUI libraries, Xvfb and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
+            libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            xvfb x11-utils ffmpeg mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
+        with:
+          toolchain: stable
+      - name: Build the app
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: cargo build --release --locked -p wordcraft
+      - name: Sweep the tabs and the commands
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+          XDG_CONFIG_HOME: /tmp/cfg
+          SHOTS: ${{ runner.temp }}/ui-shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS" /tmp/cfg /tmp/sweep
+          Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+          sleep 2
+          ./target/release/astroword --control "$CONTROL_PORT" --control-token "$CONTROL_TOKEN" \
+            >/tmp/app.log 2>&1 &
+          APP=$!
+          sleep 12
+          set +e
+          python3 - "$SHOTS" <<'PY'
+          import json, os, socket, subprocess, sys, time, pathlib
+          shots = pathlib.Path(sys.argv[1])
+          out = pathlib.Path("/tmp/sweep")
+          port = int(os.environ["CONTROL_PORT"])
+          token = os.environ["CONTROL_TOKEN"]
+
+          def connect():
+              s = socket.create_connection(("127.0.0.1", port), timeout=30)
+              f = s.makefile("rwb")
+              f.write((json.dumps({"id": 0, "method": "auth", "params": {"token": token}}) + "\n").encode())
+              f.flush()
+              return s, f, json.loads(f.readline().decode())
+
+          def call(f, method, params, rid=[0]):
+              rid[0] += 1
+              f.write((json.dumps({"id": rid[0], "method": method, "params": params}) + "\n").encode())
+              f.flush()
+              return json.loads(f.readline().decode())
+
+          def shot(name):
+              time.sleep(1.0)
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab",
+                              "-video_size", "1600x1000", "-i", ":99", "-frames:v", "1",
+                              str(shots / f"{name}.png")], check=False)
+
+          s, f, auth = connect()
+          print("auth:", auth)
+          call(f, "engine.execute", {"command": "file.new", "params": {}})
+          parity = call(f, "ui.parity", {})
+          (out / "parity.json").write_text(json.dumps(parity, indent=2, ensure_ascii=False))
+          commands = call(f, "engine.commands", {})
+          (out / "commands.json").write_text(json.dumps(commands, indent=2, ensure_ascii=False))
+          rows = commands.get("result") or []
+          print("commands:", len(rows))
+
+          # One photograph per catalog tab, so the UI surface itself is on record.
+          tab_log = []
+          tabs = [t.get("tab") for t in (parity.get("result") or {}).get("tabs", []) if t.get("tab")]
+          for i, tab in enumerate(tabs):
+              r = call(f, "engine.execute", {"command": "ui.tab", "params": {"tab": tab}})
+              tab_log.append({"tab": tab, "ok": r.get("ok"), "error": r.get("error")})
+              slug = "".join(ch if ch.isalnum() else "-" for ch in tab).strip("-").lower()
+              shot(f"tab-{i:02d}-{slug}")
+              print("tab", tab, "->", r.get("ok"), r.get("error") or "")
+          (out / "tabs.json").write_text(json.dumps(tab_log, indent=2, ensure_ascii=False))
+          call(f, "engine.execute", {"command": "ui.tab", "params": {"tab": "Home"}})
+
+          # Every command once. The ones that reach an OS dialog go last, because a blocked UI
+          # thread stops answering the control channel and would take the rest of the sweep with it.
+          safe_file = {"file.new", "file.info", "file.properties", "file.versions", "file.inspect",
+                       "file.accessibility", "file.compatibility", "file.options", "file.autosave"}
+          def risky(cid):
+              if cid in safe_file:
+                  return False
+              return cid.startswith(("file.", "app.", "window.", "mail", "zotero", "tools.macro"))
+
+          ids = [r.get("id") for r in rows if r.get("id")]
+          safe = [c for c in ids if not risky(c)]
+          risky_ids = [c for c in ids if risky(c)]
+          print(f"{len(safe)} safe commands, {len(risky_ids)} risky")
+
+          sweep = []
+          for n, cid in enumerate(safe):
+              if n and n % 40 == 0:
+                  call(f, "engine.execute", {"command": "file.new", "params": {}})
+              try:
+                  r = call(f, "engine.execute", {"command": cid, "params": {}})
+                  sweep.append({"id": cid, "ok": r.get("ok"), "error": r.get("error"),
+                                "result": json.dumps(r.get("result"), ensure_ascii=False)[:600] if r.get("result") is not None else None})
+              except Exception as exc:
+                  sweep.append({"id": cid, "ok": False, "error": f"control channel failed: {exc}"})
+                  print("channel died at", cid)
+                  break
+          print(f"safe done: {sum(1 for r in sweep if r['ok'])}/{len(sweep)} ok")
+
+          blocked = None
+          for cid in risky_ids:
+              if blocked:
+                  sweep.append({"id": cid, "ok": False, "error": f"not run: {blocked}", "skipped": True})
+                  continue
+              try:
+                  r = call(f, "engine.execute", {"command": cid, "params": {}})
+                  sweep.append({"id": cid, "ok": r.get("ok"), "error": r.get("error"), "result": None})
+                  probe = call(f, "ui.inspect", {})
+                  if not probe.get("ok"):
+                      blocked = f"the window stopped answering after {cid}"
+              except Exception as exc:
+                  blocked = f"the window stopped answering after {cid} ({exc})"
+                  sweep.append({"id": cid, "ok": False, "error": blocked, "blocked": True})
+          (out / "sweep.json").write_text(json.dumps(sweep, indent=2, ensure_ascii=False))
+          shot("sweep-end")
+          print("sweep rows:", len(sweep), "blocked:", blocked)
+          PY
+          set -e
+          kill "$APP" 2>/dev/null || true
+          echo "== app log (tail) =="; tail -20 /tmp/app.log || true
+          ls -l /tmp/sweep
+      - name: Keep the sweep results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-sweep
+          path: |
+            /tmp/sweep
+            ${{ runner.temp }}/ui-shots
+          if-no-files-found: warn
+          retention-days: 14
