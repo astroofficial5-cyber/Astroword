@@ -116,7 +116,7 @@ jobs:
                   "params": {"text": "بسم الله الرحمن الرحيم. قال المصنف رحمه الله: التوحيد إفراد الله بالعبادة."}}),
               ("09-notes-dialog-english", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
               ("10-verse-dialog-english", "engine.execute", {"command": "ui.dialog", "params": {"name": "insertVerse"}}),
-              ("11-dialogs-closed", "engine.execute", {"command": "ui.dialog.cancel", "params": {}}),
+              ("11-dialogs-closed", "method:ui.dialog.cancel", {}),
               ("12-switch-to-arabic", "engine.execute", {"command": "ui.language", "params": {"value": "ar"}}),
               ("13-tab-references-arabic", "engine.execute", {"command": "ui.tab", "params": {"tab": "References"}}),
               ("14-notes-dialog-arabic", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
@@ -130,7 +130,10 @@ jobs:
                   shot(name)
                   continue
               try:
-                  reply = call(f, method, params)
+                  if method.startswith("method:"):
+                      reply = call(f, method[len("method:"):], params)
+                  else:
+                      reply = call(f, "engine.execute", {"command": method, "params": params})
               except Exception as exc:  # a closed connection means the window went away
                   reply = {"ok": False, "error": f"connection lost: {exc}"}
               results.append((name, method, reply.get("ok"), reply.get("error")))
@@ -153,7 +156,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-preview-video
-          path: $RUNNER_TEMP/ui-preview.mp4
+          path: ${{ runner.temp }}/ui-preview.mp4
           if-no-files-found: warn
           retention-days: 7
       - name: Keep the stills and the step log
