@@ -9,7 +9,7 @@ use wordcraft_doc::indexes::IndexKind;
 use wordcraft_doc::para::InlineObject;
 use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
 use wordcraft_doc::section::SectionStart;
-use wordcraft_doc::{Block, Paragraph, PartKind, Path, Pos, StoryRef};
+use wordcraft_doc::{Block, Paragraph, Path, Pos, StoryRef};
 use wordcraft_layout::para::ClKind;
 use wordcraft_layout::{DocLayout, Placed, ViewMode};
 

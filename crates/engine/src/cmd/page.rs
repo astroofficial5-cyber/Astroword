@@ -671,7 +671,7 @@ fn size(s: &mut Session, v: &Value) -> CmdResult {
     if !selected_section_ends(s).into_iter().all(fits) {
         return Err(CmdError::Params(MARGINS_DONT_FIT.into()));
     }
-    let preset = p::str(v, "name").and_then(|n| wordcraft_geom::paper_by_name(n)).is_some_and(|(n, _, _)| n == BOOK_PAPER);
+    let preset = p::str(v, "name").and_then(wordcraft_geom::paper_by_name).is_some_and(|(n, _, _)| n == BOOK_PAPER);
     let out = with_sect(s, |x| (x.page_w, x.page_h) = oriented(x));
     // A bound book at this size wants an inside gutter; only a section that has none yet gets
     // the default, so a gutter the author set is never overwritten.
