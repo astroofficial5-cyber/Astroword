@@ -4,7 +4,7 @@
 //! `references.footnote` / `references.endnote`), so agents get the same result without it.
 
 use craft::ui::buttons::Button;
-use craft::ui::choice::{Radio, RadioGroup};
+use craft::ui::choice::{Checkbox, Radio, RadioGroup};
 use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
 use craft::ui::dialog::DialogId;
 use craft::ui::form::Field;
@@ -38,6 +38,29 @@ const MARK_LIMIT: usize = 10;
 /// Largest "Start at" value.
 const MAX_START: f64 = 32_767.0;
 
+/// One layer of apparatus (a footnote stream) as the dialog edits it: the way the Sunnah editions
+/// print their takhrij and variant readings beside the matn.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StreamRow {
+    /// The stream id, 1-255; stream 0 is the ordinary footnotes and is never a row.
+    pub stream: u8,
+    /// The name printed above the layer's block, e.g. "تخريج الحديث".
+    pub name: String,
+    /// Place among the layers' blocks on the page, top to bottom.
+    pub order: i32,
+    /// Print the name above the layer's block.
+    pub heading: bool,
+    /// Print the layer in the matn, in brackets, instead of at the foot of the page.
+    pub inline: bool,
+}
+
+impl Default for StreamRow {
+    fn default() -> Self {
+        StreamRow { stream: 1, name: String::new(), order: 1, heading: true, inline: false }
+    }
+}
+
 /// The dialog's fields; `[footnotes, endnotes]` where each kind has its own.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -52,6 +75,11 @@ pub struct NoteForm {
     pub mark: String,
     /// Apply to the whole document (else the caret's section).
     pub whole: bool,
+    /// `numbered`: a mark in the matn and the notes at the foot of the page; `margin`: the notes of
+    /// the streams after the first down the outer margin, as the Sunnah editions print them.
+    pub style: String,
+    /// The document's layers of apparatus.
+    pub streams: Vec<StreamRow>,
 }
 
 impl Default for NoteForm {
@@ -65,6 +93,8 @@ impl Default for NoteForm {
             restart: ["continuous".into(), "continuous".into()],
             mark: String::new(),
             whole: true,
+            style: "numbered".into(),
+            streams: Vec::new(),
         }
     }
 }
@@ -83,6 +113,8 @@ impl NoteForm {
             restart: [s("footnote", "numRestart", "continuous"), s("endnote", "numRestart", "continuous")],
             mark: String::new(),
             whole: true,
+            style: if matches!(app.session.doc.settings.note_style, wordcraft_doc::NoteStyle::Margin) { "margin" } else { "numbered" }.into(),
+            streams: read_streams(app),
         }
     }
 
@@ -99,6 +131,53 @@ impl NoteForm {
             "scope": if self.whole { "document" } else { "section" },
         })
     }
+}
+
+impl NoteForm {
+    /// Everything but the note itself: the options, the style and each layer's definition.
+    fn settings_commands(&self) -> Vec<(String, Value)> {
+        let mut out = vec![
+            ("references.noteOptions".to_string(), self.params()),
+            ("layout.noteStyle".to_string(), json!({ "value": self.style.as_str() })),
+        ];
+        for row in &self.streams {
+            if row.stream == 0 {
+                continue;
+            }
+            out.push((
+                "references.noteStream".to_string(),
+                json!({
+                    "stream": row.stream,
+                    "name": row.name.trim(),
+                    "order": row.order,
+                    "inline": row.inline,
+                    "heading": row.heading,
+                }),
+            ));
+        }
+        out
+    }
+}
+
+/// The document's layers of apparatus, from the engine (`references.noteStream` with no stream).
+fn read_streams(app: &mut WordApp) -> Vec<StreamRow> {
+    let Some(v) = app.session.run("references.noteStream", &json!({})).ok() else {
+        return Vec::new();
+    };
+    v.get("streams")
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .map(|r| StreamRow {
+                    stream: r.get("stream").and_then(Value::as_u64).unwrap_or(1).clamp(1, 255) as u8,
+                    name: r.get("name").and_then(Value::as_str).unwrap_or_default().to_string(),
+                    order: r.get("order").and_then(Value::as_i64).unwrap_or(1) as i32,
+                    heading: r.get("heading").and_then(Value::as_bool).unwrap_or(true),
+                    inline: r.get("inline").and_then(Value::as_bool).unwrap_or(false),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Opens Footnote and Endnote for the options in effect at the caret.
@@ -201,13 +280,46 @@ impl WordForm for NoteForm {
                     Select::new(Label::from(tl!("Apply to:").to_string()), Bind::bound(&mut self.whole), &scopes).show(ui);
                 });
             });
+            GroupBox::new(Label::from(tl!("Notes").to_string()), None).show(ui, |ui, _| {
+                Field::new(Label::from(tl!("Style").to_string())).show(ui, |ui, _| {
+                    let entries = [
+                        Entry::new("numbered".to_string(), Label::from(tl!("Numbers at the foot of the page").to_string())),
+                        Entry::new("margin".to_string(), Label::from(tl!("A strip down the outer margin").to_string())),
+                    ];
+                    Select::new(Label::from(tl!("Style").to_string()), Bind::bound(&mut self.style), &entries).show(ui);
+                });
+            });
+            GroupBox::new(Label::from(tl!("Layers of apparatus").to_string()), None).show(ui, |ui, _| {
+                for row in self.streams.iter_mut() {
+                    Row::new().show(ui, |ui, _| {
+                        TextField::new(Label::from(tl!("Layer name").to_string()), Bind::bound(&mut row.name)).limit(Some(64)).show(ui);
+                        let out = NumberField::new(Label::from(tl!("Order").to_string()), Bind::given(Some(f64::from(row.order))))
+                            .range(0.0..=255.0)
+                            .show(ui);
+                        if let Some(Some(n)) = out.value().copied() {
+                            row.order = n.round() as i32;
+                        }
+                        Checkbox::new(Bind::bound(&mut row.heading)).label(Label::from(tl!("Layer heading").to_string())).show(ui);
+                        Checkbox::new(Bind::bound(&mut row.inline)).label(Label::from(tl!("In brackets in the text").to_string())).show(ui);
+                    });
+                }
+                if Button::new(Label::from(tl!("Add a layer").to_string())).show(ui).clicked() {
+                    let next = self.streams.iter().map(|r| r.stream).max().unwrap_or(0).saturating_add(1).max(1);
+                    self.streams.push(StreamRow { stream: next, order: i32::from(next), ..Default::default() });
+                }
+            });
         });
         true
     }
 
     fn commands(&self) -> Vec<(String, Value)> {
         let insert = if self.endnote { "references.endnote" } else { "references.footnote" };
-        vec![("references.noteOptions".to_string(), self.params()), (insert.to_string(), json!({ "mark": self.mark.trim() }))]
+        // The layers are defined before the note goes in: the insert leaves the caret inside the new
+        // note, and `references.noteStream` would then move that note into the layer instead of
+        // defining it.
+        let mut out = self.settings_commands();
+        out.push((insert.to_string(), json!({ "mark": self.mark.trim() })));
+        out
     }
 
     /// Apply keeps the dialog open and sets the options only.
@@ -216,7 +328,7 @@ impl WordForm for NoteForm {
     }
 
     fn extra(&mut self, _at: usize) -> Vec<(String, Value)> {
-        vec![("references.noteOptions".to_string(), self.params())]
+        self.settings_commands()
     }
 }
 

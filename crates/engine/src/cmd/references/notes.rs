@@ -39,16 +39,44 @@ pub(super) fn note(s: &mut Session, v: &Value, kind: NoteKind) -> CmdResult {
 /// stream the first time it is used. Stream 0 is the ordinary footnotes.
 pub(in crate::cmd) fn note_stream(s: &mut Session, v: &Value) -> CmdResult {
     let num = |k: &str| v.get(k).and_then(Value::as_u64);
-    let stream = num("stream").and_then(|n| u8::try_from(n).ok()).ok_or_else(|| CmdError::Params("give `stream` (0 = the ordinary footnotes)".into()))?;
+    // No `stream`: the streams this document defines, for the dialog that edits them. The heading
+    // is reported as it prints (unset means on when the stream has a name).
+    let Some(stream) = num("stream").and_then(|n| u8::try_from(n).ok()) else {
+        if v.get("stream").is_some() {
+            return Err(CmdError::Params("`stream` must be 0-255 (0 = the ordinary footnotes)".into()));
+        }
+        let streams: Vec<Value> = s
+            .doc
+            .note_streams
+            .iter()
+            .map(|(id, d)| {
+                json!({
+                    "stream": id,
+                    "name": d.name,
+                    "order": d.order,
+                    "inline": d.inline,
+                    "heading": d.heading.unwrap_or(!d.name.is_empty()),
+                })
+            })
+            .collect();
+        return Ok(json!({"streams": streams}));
+    };
+    // The note to move into the stream: `id`, else the note holding the caret. With neither, this
+    // only defines or edits the stream, which is what the dialog does when no note is in it.
     let id = match num("id") {
-        Some(id) => u32::try_from(id).map_err(|_| CmdError::Params("`id` is out of range".into()))?,
+        Some(id) => Some(u32::try_from(id).map_err(|_| CmdError::Params("`id` is out of range".into()))?),
         None => match s.sel.focus.story {
-            StoryRef::Part(id) => id,
-            _ => return Err(CmdError::Params("put the caret in the note, or give `id`".into())),
+            StoryRef::Part(id) => Some(id),
+            _ => None,
         },
     };
-    if !s.doc.parts.get(&id).is_some_and(|p| p.kind == PartKind::Footnote) {
+    if let Some(id) = id
+        && !s.doc.parts.get(&id).is_some_and(|p| p.kind == PartKind::Footnote)
+    {
         return Err(CmdError::Params(format!("{id} is not a footnote")));
+    }
+    if id.is_none() && stream == 0 {
+        return Err(CmdError::Params("put the caret in the note, or give `id`".into()));
     }
     if stream > 0 {
         let name = p::str(v, "name").unwrap_or("").to_string();
@@ -65,7 +93,9 @@ pub(in crate::cmd) fn note_stream(s: &mut Session, v: &Value) -> CmdResult {
             def.heading = Some(heading);
         }
     }
-    if let Some(part) = s.doc.parts.get_mut(&id) {
+    if let Some(id) = id
+        && let Some(part) = s.doc.parts.get_mut(&id)
+    {
         part.stream = stream;
     }
     Ok(json!({"id": id, "stream": stream}))
