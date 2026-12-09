@@ -176,7 +176,9 @@ impl Backend for Live {
             Some(Route::Window(window)) => window.lock().unwrap_or_else(PoisonError::into_inner).describe(),
             Some(Route::Headless(_)) => "headless session (no window)".into(),
             None => {
-                format!("the open {APP_NAME} window while AI agents are on in Astroword Launcher › Settings › AI agents, otherwise a headless session")
+                format!(
+                    "the open {APP_NAME} window while AI agents are on in Astroword Launcher › Settings › AI agents, otherwise a headless session"
+                )
             }
         }
     }

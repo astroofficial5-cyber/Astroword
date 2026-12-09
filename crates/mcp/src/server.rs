@@ -79,10 +79,7 @@ struct WordcraftTools {
 
 impl Tools for WordcraftTools {
     fn instructions(&self) -> String {
-        format!(
-            "{INSTRUCTIONS} Backend: {}. Project: https://github.com/astroofficial5-cyber/Astroword",
-            self.backend.describe()
-        )
+        format!("{INSTRUCTIONS} Backend: {}. Project: https://github.com/astroofficial5-cyber/Astroword", self.backend.describe())
     }
 
     fn list(&mut self) -> Vec<Value> {

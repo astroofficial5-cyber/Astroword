@@ -10,10 +10,14 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default().with_inner_size([1100.0, 820.0]).with_title("Astroword"),
         ..Default::default()
     };
-    eframe::run_native("Astroword", options, Box::new(|cc| {
-        install_arabic(&cc.egui_ctx);
-        Ok(Box::new(App::new()))
-    }))
+    eframe::run_native(
+        "Astroword",
+        options,
+        Box::new(|cc| {
+            install_arabic(&cc.egui_ctx);
+            Ok(Box::new(App::new()))
+        }),
+    )
 }
 
 /// egui's own faces carry no Arabic letters: the page needs one that does.
@@ -43,8 +47,7 @@ struct App {
 impl App {
     fn new() -> Self {
         Self {
-            text: "قال المصنف رحمه الله: التوحيد إفراد الله بالعبادة، وهو أول واجب على المكلف.".to_owned(),
-            note_style: "numbered",
+            text: "قال المصنف رحمه الله: التوحيد إفراد الله بالعبادة، وهو أول واجب على المكلف.".to_owned(), note_style: "numbered"
         }
     }
 }
@@ -62,7 +65,8 @@ impl eframe::App for App {
                     self.text.push_str(" [حاشية] ");
                 }
                 ui.separator();
-                if ui.button(format!("نوع الحواشي: {}", if self.note_style == "numbered" { "أرقام" } else { "شريط الهامش" })).clicked() {
+                if ui.button(format!("نوع الحواشي: {}", if self.note_style == "numbered" { "أرقام" } else { "شريط الهامش" })).clicked()
+                {
                     self.note_style = if self.note_style == "numbered" { "margin" } else { "numbered" };
                 }
                 ui.separator();

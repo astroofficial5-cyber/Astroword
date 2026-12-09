@@ -35,10 +35,7 @@ pub(crate) fn stream_of_style(style: &str) -> Option<u8> {
 pub(crate) fn write(streams: &std::collections::BTreeMap<u8, NoteStream>) -> Result<Vec<u8>, DocxError> {
     let json = serde_json::to_string(streams).map_err(|e| DocxError::Xml(e.to_string()))?;
     let esc_json = craft_xml::esc(&json);
-    Ok(format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><streams>{esc_json}</streams></{ROOT}>"#
-    )
-    .into_bytes())
+    Ok(format!(r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><streams>{esc_json}</streams></{ROOT}>"#).into_bytes())
 }
 
 /// Read the stream definitions from a custom XML part's bytes, if it is ours.

@@ -112,10 +112,7 @@ mod tests {
     #[test]
     fn a_verse_is_returned_verbatim() {
         let q = Quran::parse(TEXT).expect("parses");
-        let line = TEXT
-            .lines()
-            .find(|l| l.starts_with("2|255|"))
-            .expect("the Ayat al-Kursi line is in the file");
+        let line = TEXT.lines().find(|l| l.starts_with("2|255|")).expect("the Ayat al-Kursi line is in the file");
         let want = line.splitn(3, '|').nth(2).expect("three fields");
         assert_eq!(q.ayah_text(2, 255), Some(want));
     }

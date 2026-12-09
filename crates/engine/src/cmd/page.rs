@@ -576,7 +576,8 @@ fn note_style(s: &mut Session, v: &Value) -> CmdResult {
     sel_result(s)
 }
 
-fn margins(s: &mut Session, v: &Value) -> CmdResult {    let preset = p::str(v, "preset");
+fn margins(s: &mut Session, v: &Value) -> CmdResult {
+    let preset = p::str(v, "preset");
     if s.sel.focus.story != wordcraft_doc::StoryRef::Body {
         let _ = s.layout();
     }

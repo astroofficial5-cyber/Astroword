@@ -54,17 +54,11 @@ pub fn validate(q: &Quran, r: VerseRef) -> Result<(), CiteError> {
     // or `None` if the surah is empty/invalid.
     let max_ayah = match q.ayah_count(r.surah) {
         Some(cnt) => cnt,
-        None => return Err(CiteError::AyahOutOfRange {
-            surah: r.surah,
-            ayah: r.ayah,
-        }),
+        None => return Err(CiteError::AyahOutOfRange { surah: r.surah, ayah: r.ayah }),
     };
 
     if r.ayah == 0 || r.ayah > max_ayah {
-        return Err(CiteError::AyahOutOfRange {
-            surah: r.surah,
-            ayah: r.ayah,
-        });
+        return Err(CiteError::AyahOutOfRange { surah: r.surah, ayah: r.ayah });
     }
 
     Ok(())
@@ -88,18 +82,11 @@ pub fn cite(q: &Quran, r: VerseRef, surah_name: &str) -> Result<Citation, CiteEr
         Some(t) => t.to_string(),
         None => {
             // Treat missing text as an ayah‑range error.
-            return Err(CiteError::AyahOutOfRange {
-                surah: r.surah,
-                ayah: r.ayah,
-            });
+            return Err(CiteError::AyahOutOfRange { surah: r.surah, ayah: r.ayah });
         }
     };
 
-    Ok(Citation {
-        text,
-        surah_name: surah_name.to_string(),
-        ayah: r.ayah,
-    })
+    Ok(Citation { text, surah_name: surah_name.to_string(), ayah: r.ayah })
 }
 
 /// Converts an Arabic‑Indic digit to its Unicode counterpart.
@@ -127,8 +114,5 @@ pub fn format_reference(c: &Citation) -> String {
         }
     }
 
-    format!(
-        "﴿{}﴾ (سورة {}: {})",
-        c.text, c.surah_name, hindi
-    )
+    format!("﴿{}﴾ (سورة {}: {})", c.text, c.surah_name, hindi)
 }

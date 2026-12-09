@@ -157,7 +157,12 @@ fn cell_value_from_shared(source: craft_wordmodel::table::Cell, graphics: &mut G
 }
 
 fn part_value_from_shared(source: craft_wordmodel::Part, graphics: &mut GraphicCache) -> Result<wordcraft_doc::Part, DocxError> {
-    Ok(wordcraft_doc::Part { kind: convert(source.kind)?, blocks: blocks_from_shared(source.blocks, graphics)?, body: convert(source.body)?, stream: 0 })
+    Ok(wordcraft_doc::Part {
+        kind: convert(source.kind)?,
+        blocks: blocks_from_shared(source.blocks, graphics)?,
+        body: convert(source.body)?,
+        stream: 0,
+    })
 }
 
 fn glossary_value_from_shared(
@@ -744,7 +749,8 @@ mod note_stream_ladder_tests {
 
     fn layered_document() -> (wordcraft_doc::Document, u32) {
         let mut doc = wordcraft_doc::Document::from_text("Alpha");
-        let id = doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
+        let id = doc
+            .add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
         if let Some(part) = doc.parts.get_mut(&id) {
             part.stream = 1;
         }
@@ -770,7 +776,11 @@ mod note_stream_ladder_tests {
         no_part.passthrough.remove(crate::streams::PART);
         let rebuilt = from_shared_model(no_part).expect("from shared");
         assert_eq!(rebuilt.note_stream_of(id), 1, "part stripped: the style still names the layer");
-        assert_eq!(rebuilt.note_streams.get(&1).map(|s| s.name.as_str()), Some("تخريج الحديث"), "part stripped: the layer and its name come back from the style");
+        assert_eq!(
+            rebuilt.note_streams.get(&1).map(|s| s.name.as_str()),
+            Some("تخريج الحديث"),
+            "part stripped: the layer and its name come back from the style"
+        );
         assert_eq!(rebuilt.parts.get(&id).map(|p| p.blocks.len()), Some(1), "part stripped: the text is intact");
 
         // The style stripped, the private part kept: the note falls into stream 0, its text intact.

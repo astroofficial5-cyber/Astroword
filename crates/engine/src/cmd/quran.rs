@@ -22,8 +22,7 @@ pub fn specs() -> Vec<CommandSpec> {
 fn verse(s: &mut Session, v: &Value) -> CmdResult {
     let num = |k: &str| -> Option<u16> { v.get(k).and_then(Value::as_u64).and_then(|n| u16::try_from(n).ok()) };
     let (sura, ayah) = match p::str(v, "ref") {
-        Some(r) => wordcraft_quran::parse_reference(r)
-            .ok_or_else(|| CmdError::Params(format!("`ref` must read like 2:255, not `{r}`")))?,
+        Some(r) => wordcraft_quran::parse_reference(r).ok_or_else(|| CmdError::Params(format!("`ref` must read like 2:255, not `{r}`")))?,
         // One click on the ribbon button names no verse: the opening verse goes in.
         None => match (num("sura"), num("ayah")) {
             (Some(sura), Some(ayah)) => (sura, ayah),
@@ -31,8 +30,7 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
             _ => return Err(CmdError::Params("give both `sura` and `ayah`, or `ref`".into())),
         },
     };
-    let found = wordcraft_quran::verse(sura, ayah)
-        .ok_or_else(|| CmdError::Params(format!("no verse {sura}:{ayah} in the embedded text")))?;
+    let found = wordcraft_quran::verse(sura, ayah).ok_or_else(|| CmdError::Params(format!("no verse {sura}:{ayah} in the embedded text")))?;
     // A sura's head carries the basmala unnumbered: it is not an ayah, so it is printed above the
     // verse and gets no number, no citation and no index entry. al-Fatiha keeps its basmala as
     // ayah 1 and at-Tawba has none, so neither gets a head; 27:30's basmala stays inside its ayah.
@@ -75,9 +73,7 @@ fn verse(s: &mut Session, v: &Value) -> CmdResult {
         // so the verse is still in the ayat index in a file that has lost our registry.
         let instr = format!("XE \"{entry}\" \\f \"{}\"", IndexKind::Ayah.word_type());
         let field = InlineObject::Field { instr, result: String::new(), locked: false, dirty: false, code: false, form: String::new() };
-        s.doc
-            .insert_object(&after, field, &CharProps { hidden: Some(true), ..Default::default() })
-            .map_err(|e| CmdError::Params(e.to_string()))?;
+        s.doc.insert_object(&after, field, &CharProps { hidden: Some(true), ..Default::default() }).map_err(|e| CmdError::Params(e.to_string()))?;
     }
     sel_result(s)
 }

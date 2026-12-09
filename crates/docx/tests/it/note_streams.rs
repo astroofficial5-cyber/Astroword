@@ -19,14 +19,9 @@ fn a_document_without_notes_has_no_streams() {
 #[test]
 fn a_stream_zero_note_writes_no_stream_definition() {
     let mut doc = wordcraft_doc::Document::from_text("Alpha");
-    let Some(id) = wordcraft_doc::free_id(doc.parts.keys().max().copied(), doc.parts.keys().copied(), 100) else {
-        panic!("no free part id")
-    };
+    let Some(id) = wordcraft_doc::free_id(doc.parts.keys().max().copied(), doc.parts.keys().copied(), 100) else { panic!("no free part id") };
     let note = wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("note text", Default::default()));
-    doc.parts.insert(
-        id,
-        wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Footnote, blocks: vec![note], body: Default::default(), stream: 0 },
-    );
+    doc.parts.insert(id, wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Footnote, blocks: vec![note], body: Default::default(), stream: 0 });
     let bytes = wordcraft_docx::write(&doc).expect("write");
     let back = wordcraft_docx::read(&bytes).expect("read");
     assert!(back.note_streams.is_empty(), "stream 0 is never written as a definition");
@@ -37,9 +32,7 @@ fn a_stream_zero_note_writes_no_stream_definition() {
 #[test]
 fn an_undefined_stream_is_normalized_to_zero() {
     let mut doc = wordcraft_doc::Document::from_text("Alpha");
-    let Some(id) = wordcraft_doc::free_id(doc.parts.keys().max().copied(), doc.parts.keys().copied(), 100) else {
-        panic!("no free part id")
-    };
+    let Some(id) = wordcraft_doc::free_id(doc.parts.keys().max().copied(), doc.parts.keys().copied(), 100) else { panic!("no free part id") };
     doc.parts.insert(id, wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Footnote, blocks: vec![], body: Default::default(), stream: 3 });
     assert_eq!(doc.note_stream_of(id), 0);
 }
@@ -52,7 +45,8 @@ fn a_stream_keeps_its_layer_through_a_round_trip() {
     use wordcraft_doc::{InlineObject, NoteStream, PartKind, Pos};
     let mut doc = wordcraft_doc::Document::from_text("Alpha");
     doc.last_section.rtl = true;
-    let id = doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
+    let id =
+        doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
     if let Some(part) = doc.parts.get_mut(&id) {
         part.stream = 1;
     }

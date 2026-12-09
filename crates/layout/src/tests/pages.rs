@@ -1317,8 +1317,7 @@ fn a_note_paragraph_follows_a_right_to_left_sections_direction() {
     crate::test_fonts();
     let mut d = Document::from_text("Body.");
     let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text("حاشية", Default::default()))]);
-    d.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
-        .unwrap();
+    d.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default()).unwrap();
     let note_rtl = |l: &DocLayout| -> bool {
         l.pages[0]
             .items

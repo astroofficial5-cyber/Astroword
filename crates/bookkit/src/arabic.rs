@@ -38,10 +38,7 @@ pub fn sort_key(s: &str) -> String {
         .collect();
 
     // Step 3: collapse whitespace and trim.
-    normalized
-        .split_whitespace()
-        .collect::<Vec<&str>>()
-        .join(" ")
+    normalized.split_whitespace().collect::<Vec<&str>>().join(" ")
 }
 
 #[cfg(test)]

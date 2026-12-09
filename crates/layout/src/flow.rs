@@ -1061,11 +1061,7 @@ fn margin_notes(ctx: &mut Ctx, pb: &mut PageBuilder, pl: &ParaLayout, (l0, l1): 
     // The outer margin: the left one on an odd page of a right-to-left book, the right one on an
     // even page, and the other way round in a left-to-right book. Unmirrored margins put the
     // strip away from the binding, on the left of a right-to-left page.
-    let left = if ctx.doc.settings.mirror_margins {
-        if pb.sect.rtl { pb.number % 2 == 1 } else { pb.number % 2 == 0 }
-    } else {
-        pb.sect.rtl
-    };
+    let left = if ctx.doc.settings.mirror_margins { if pb.sect.rtl { pb.number % 2 == 1 } else { pb.number % 2 == 0 } } else { pb.sect.rtl };
     for (li, marks) in groups {
         let Some(line) = pl.lines.get(li) else { continue };
         let m = ctx.mark_para(&marks.join("، "));

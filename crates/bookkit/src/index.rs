@@ -54,11 +54,7 @@ pub fn build(kind: IndexKind, occ: &[Occurrence]) -> Vec<IndexEntry> {
         .map(|(key, (display, mut pages))| {
             pages.sort_unstable();
             pages.dedup();
-            IndexEntry {
-                display,
-                sort_key: key,
-                pages,
-            }
+            IndexEntry { display, sort_key: key, pages }
         })
         .collect();
 
@@ -72,11 +68,6 @@ pub fn build(kind: IndexKind, occ: &[Occurrence]) -> Vec<IndexEntry> {
 /// `display ..... page1، page2، …`
 /// using an Arabic comma (U+060C) between page numbers.
 pub fn render_line(e: &IndexEntry) -> String {
-    let pages = e
-        .pages
-        .iter()
-        .map(|p| p.to_string())
-        .collect::<Vec<_>>()
-        .join("، ");
+    let pages = e.pages.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("، ");
     format!("{} ..... {}", e.display, pages)
 }

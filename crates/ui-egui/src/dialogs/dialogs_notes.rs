@@ -136,10 +136,8 @@ impl NoteForm {
 impl NoteForm {
     /// Everything but the note itself: the options, the style and each layer's definition.
     fn settings_commands(&self) -> Vec<(String, Value)> {
-        let mut out = vec![
-            ("references.noteOptions".to_string(), self.params()),
-            ("layout.noteStyle".to_string(), json!({ "value": self.style.as_str() })),
-        ];
+        let mut out =
+            vec![("references.noteOptions".to_string(), self.params()), ("layout.noteStyle".to_string(), json!({ "value": self.style.as_str() }))];
         for row in &self.streams {
             if row.stream == 0 {
                 continue;

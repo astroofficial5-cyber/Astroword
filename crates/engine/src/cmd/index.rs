@@ -118,25 +118,25 @@ fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
             .map(|(id, _)| StoryRef::Part(*id)),
     );
     for story in stories {
-    for path in s.doc.para_paths(story) {
-        let Some(para) = s.doc.para(story, &path) else { continue };
-        if para.props.style.as_deref().is_some_and(|st| st == ENTRY_STYLE || st.starts_with("TOC")) {
-            continue;
+        for path in s.doc.para_paths(story) {
+            let Some(para) = s.doc.para(story, &path) else { continue };
+            if para.props.style.as_deref().is_some_and(|st| st == ENTRY_STYLE || st.starts_with("TOC")) {
+                continue;
+            }
+            if para.objects.iter().any(|o| matches!(o, InlineObject::Field { instr: i, .. } if *i == instr)) {
+                continue;
+            }
+            let whole = |a: usize, b: usize| {
+                let before = para.text.get(..a).and_then(|t| t.chars().next_back()).is_none_or(|c| !c.is_alphanumeric());
+                let after = para.text.get(b..).and_then(|t| t.chars().next()).is_none_or(|c| !c.is_alphanumeric());
+                before && after
+            };
+            let Some(end) = para.text.match_indices(&text).map(|(a, m)| (a, a + m.len())).find(|(a, b)| whole(*a, *b)).map(|(_, b)| b) else {
+                continue;
+            };
+            s.doc.insert_object(&Pos { story, path, off: end }, field(), &hidden)?;
+            marked += 1;
         }
-        if para.objects.iter().any(|o| matches!(o, InlineObject::Field { instr: i, .. } if *i == instr)) {
-            continue;
-        }
-        let whole = |a: usize, b: usize| {
-            let before = para.text.get(..a).and_then(|t| t.chars().next_back()).is_none_or(|c| !c.is_alphanumeric());
-            let after = para.text.get(b..).and_then(|t| t.chars().next()).is_none_or(|c| !c.is_alphanumeric());
-            before && after
-        };
-        let Some(end) = para.text.match_indices(&text).map(|(a, m)| (a, a + m.len())).find(|(a, b)| whole(*a, *b)).map(|(_, b)| b) else {
-            continue;
-        };
-        s.doc.insert_object(&Pos { story, path, off: end }, field(), &hidden)?;
-        marked += 1;
-    }
     }
     s.clamp_selection();
     Ok(json!({"entry": main, "marked": marked}))
@@ -181,9 +181,7 @@ fn index_field(s: &Session) -> Option<(usize, String)> {
 fn index_field_of(s: &Session, want: Option<&str>) -> Option<(usize, String)> {
     s.doc.body.iter().enumerate().find_map(|(i, b)| {
         b.as_para()?.objects.iter().find_map(|o| match o {
-            InlineObject::Field { instr, .. }
-                if FieldCode::parse(instr).name == "INDEX" && FieldCode::parse(instr).arg('f') == want =>
-            {
+            InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "INDEX" && FieldCode::parse(instr).arg('f') == want => {
                 Some((i, instr.clone()))
             }
             _ => None,
@@ -440,19 +438,19 @@ fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<
             .map(|(id, _)| StoryRef::Part(*id)),
     );
     for story in stories {
-    for path in s.doc.para_paths(story) {
-        let Some(p) = s.doc.para(story, &path) else { continue };
-        for off in p.object_offsets() {
-            if let Some(InlineObject::Field { instr, .. }) = p.object_at(off) {
-                let f = FieldCode::parse(instr);
-                // Only the entries of this index's own type: Word draws an INDEX of type `\f` from
-                // the XE entries carrying that same type, and an untyped index from untyped ones.
-                if f.name == "XE" && f.arg('f') == kind {
-                    marks.push((f, Pos { story, path: path.clone(), off }));
+        for path in s.doc.para_paths(story) {
+            let Some(p) = s.doc.para(story, &path) else { continue };
+            for off in p.object_offsets() {
+                if let Some(InlineObject::Field { instr, .. }) = p.object_at(off) {
+                    let f = FieldCode::parse(instr);
+                    // Only the entries of this index's own type: Word draws an INDEX of type `\f` from
+                    // the XE entries carrying that same type, and an untyped index from untyped ones.
+                    if f.name == "XE" && f.arg('f') == kind {
+                        marks.push((f, Pos { story, path: path.clone(), off }));
+                    }
                 }
             }
         }
-    }
     }
     let formats = page_formats(s);
     let l = s.layout();
@@ -478,8 +476,9 @@ fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<
             let head: Vec<String> = levels.iter().take(k).cloned().collect();
             tree.entry(head.iter().map(|x| sort_key(&numeric_key(x), lang)).collect()).or_insert_with(|| Node { levels: head, ..Default::default() });
         }
-        let node =
-            tree.entry(levels.iter().map(|x| sort_key(&numeric_key(x), lang)).collect()).or_insert_with(|| Node { levels: levels.clone(), ..Default::default() });
+        let node = tree
+            .entry(levels.iter().map(|x| sort_key(&numeric_key(x), lang)).collect())
+            .or_insert_with(|| Node { levels: levels.clone(), ..Default::default() });
         if let Some(see) = f.arg('t') {
             if !node.see.iter().any(|x| x == see) {
                 node.see.push(see.to_string());
@@ -806,9 +805,7 @@ mod tests {
     // by the sandbox's memory ceiling (rustc dies with SIGKILL, with no compile error). The slice
     // is proved end to end through wordcraft-cli instead; see the commit that added it.
     fn four_kinds_make_four_indexes_word_distinguishes() {
-        let mut s = Session::new(wordcraft_doc::Document::from_text(
-            "البقرة آية الكرسي.\nحديث البخاري.\nابن تيمية عالم.\nالتوحيد موضوع.",
-        ));
+        let mut s = Session::new(wordcraft_doc::Document::from_text("البقرة آية الكرسي.\nحديث البخاري.\nابن تيمية عالم.\nالتوحيد موضوع."));
         for (entry, text, kind) in
             [("البقرة ٢٥٥", "البقرة", "ayah"), ("البخاري ١", "البخاري", "hadith"), ("ابن تيمية", "تيمية", "alam"), ("التوحيد", "التوحيد", "topic")]
         {

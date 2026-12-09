@@ -95,9 +95,7 @@ impl WordForm for VerseForm {
             });
             Field::new(Label::from(tl!("Ayah").to_string())).show(ui, |ui, _| {
                 let last = f64::from(self.ayat());
-                let out = NumberField::new(Label::from(tl!("Ayah").to_string()), Bind::given(Some(f64::from(self.ayah))))
-                    .range(1.0..=last)
-                    .show(ui);
+                let out = NumberField::new(Label::from(tl!("Ayah").to_string()), Bind::given(Some(f64::from(self.ayah)))).range(1.0..=last).show(ui);
                 if let Some(Some(n)) = out.value().copied() {
                     self.ayah = n.round().clamp(1.0, last) as u32;
                 }

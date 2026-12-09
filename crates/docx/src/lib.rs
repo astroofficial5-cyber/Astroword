@@ -10,8 +10,8 @@ pub const APP_NAME: &str = "Astro Word";
 
 mod fit;
 mod indexes;
-mod streams;
 mod model_bridge;
+mod streams;
 
 pub use craft_docx::{
     DEFAULT_SPIN_COUNT, DocxError, EmbeddedFont, Flavor, MAX_PASSWORD_CHARS, MAX_SOURCES, MAX_XML_FILE, PASSWORD_REQUIRED, PasswordCheck,

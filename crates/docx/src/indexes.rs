@@ -21,10 +21,7 @@ pub(crate) const KIND: &str = "astroword-indexes-v1";
 pub(crate) fn write(indexes: &Indexes) -> Result<Vec<u8>, DocxError> {
     let json = serde_json::to_string(indexes).map_err(|e| DocxError::Xml(e.to_string()))?;
     let esc_json = craft_xml::esc(&json);
-    Ok(format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><indexes>{esc_json}</indexes></{ROOT}>"#
-    )
-    .into_bytes())
+    Ok(format!(r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><indexes>{esc_json}</indexes></{ROOT}>"#).into_bytes())
 }
 
 /// Read the registry from a custom XML part's bytes, if it is ours.

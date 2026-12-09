@@ -1017,18 +1017,13 @@ mod padding_tests {
     }
 }
 
-
 /// The plain text of a note, for printing its layer inline in the matn.
 fn note_text(doc: &wordcraft_doc::Document, id: u32) -> Option<String> {
     let part = doc.parts.get(&id)?;
     let mut out = String::new();
     for b in &part.blocks {
         if let crate::Block::Para(p) = &**b {
-            let t: String = p
-                .text
-                .chars()
-                .filter(|c| !c.is_control() && *c != '\u{FFFC}' && !('\u{E000}'..='\u{F8FF}').contains(c))
-                .collect();
+            let t: String = p.text.chars().filter(|c| !c.is_control() && *c != '\u{FFFC}' && !('\u{E000}'..='\u{F8FF}').contains(c)).collect();
             let t = t.trim();
             if !t.is_empty() {
                 if !out.is_empty() {

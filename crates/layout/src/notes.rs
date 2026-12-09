@@ -55,7 +55,13 @@ pub(crate) fn note_info(doc: &Document, hide_deleted: HideDeleted, pages: &HashM
             }
             let endnote = *kind == wordcraft_doc::para::NoteKind::Endnote;
             let stream = if endnote { 0 } else { doc.note_stream_of(*id) };
-            let ki = if endnote { 1 } else if stream == 0 { 0 } else { 1 + usize::from(stream) };
+            let ki = if endnote {
+                1
+            } else if stream == 0 {
+                0
+            } else {
+                1 + usize::from(stream)
+            };
             let Some(o) = opts.get(si).and_then(|o| o.get(ki)) else { return true };
             // Every footnote is numbered per page, whatever its stream; endnotes never are.
             let page = if endnote { None } else { pages.get(id).copied() };
@@ -503,25 +509,16 @@ pub(crate) fn place_endnotes(ctx: &mut Ctx, pb: &mut PageBuilder, ids: Vec<u32>,
 pub(crate) fn margin_sigla(doc: &Document, notes: &HashMap<u32, fields::NoteNum>) -> HashMap<u32, String> {
     // In the order the notes are referenced: each note's place among the notes of its stream, then
     // its stream, so two apparatus streams interleave by where they are cited.
-    let mut margin: Vec<(u32, u8, u32)> = notes
-        .iter()
-        .filter(|(id, _)| doc.note_stream_of(**id) != 0)
-        .map(|(id, n)| (n.order, doc.note_stream_of(*id) as u8, *id))
-        .collect();
+    let mut margin: Vec<(u32, u8, u32)> =
+        notes.iter().filter(|(id, _)| doc.note_stream_of(**id) != 0).map(|(id, n)| (n.order, doc.note_stream_of(*id) as u8, *id)).collect();
     margin.sort_unstable();
-    margin
-        .into_iter()
-        .enumerate()
-        .map(|(i, (_, _, id))| (id, abjad(i as u32 + 1)))
-        .collect()
+    margin.into_iter().enumerate().map(|(i, (_, _, id))| (id, abjad(i as u32 + 1))).collect()
 }
 
 /// The abjad letters, one per note: أ، ب، ج … and a count once the alphabet runs out.
 fn abjad(n: u32) -> String {
-    const LETTERS: [&str; 28] = [
-        "أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي", "ك", "ل", "م", "ن", "س", "ع", "ف", "ص", "ق", "ر", "ش", "ت", "ث", "خ", "ذ",
-        "ض", "ظ", "غ",
-    ];
+    const LETTERS: [&str; 28] =
+        ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي", "ك", "ل", "م", "ن", "س", "ع", "ف", "ص", "ق", "ر", "ش", "ت", "ث", "خ", "ذ", "ض", "ظ", "غ"];
     let i = n.saturating_sub(1) as usize;
     let letter = LETTERS[i % LETTERS.len()];
     let cycle = i / LETTERS.len();
