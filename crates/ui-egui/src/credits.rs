@@ -65,55 +65,47 @@ pub fn credits() -> Credits {
     Credits::new(contributors, models, TOTAL_COMMITS)
 }
 
-/// The About tab's contents: name, blurb, version and build, and this project's page, one to a line. A Nightly window names its channel, its exact feed version
-/// and commit, and offers a link to report a problem.
+/// The About tab's contents: the program's name, the privacy line, the version and build, and the
+/// support and project links, one to a line.
 pub fn about_info() -> AboutInfo {
     about_info_for(crate::os_window::identity(), option_env!("WORDCRAFT_BUILD_SHA"))
 }
 
-/// The About tab's three lines for `identity`: (name, blurb, version line). A Nightly window's
-/// are English only: they are not one of the stable catalogs' strings.
+/// The program's name, as the About tab's title.
+const APP_NAME: &str = "ASTRO WORD";
+/// Where a user writes for support; the About tab shows it as a mail link.
+const SUPPORT_EMAIL: &str = "astrosupporteam@gmail.com";
+/// This project's own page.
+const PROJECT_URL: &str = "https://github.com/astroofficial5-cyber/Astroword";
+
+/// The About tab's three lines for `identity`: (name, blurb, version line). A Nightly window keeps
+/// its full feed version and commit; a missing commit is named, never invented.
 fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) -> (String, String, String) {
-    match identity {
+    let blurb = tl!("Your data stays with you. The app sends nothing.").to_string();
+    let version = match identity {
         crate::os_window::LaunchIdentity::NightlyV1 => {
             let version = option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
             let commit = commit.filter(|value| !value.is_empty()).unwrap_or("unavailable");
-            (
-                crate::os_window::name_for(identity).to_string(),
-                "A free, open-source word processor written from scratch in Rust.".to_string(),
-                format!("{version}\nCommit: {commit}"),
-            )
+            format!("{version}\nBuild: {commit}")
         }
         crate::os_window::LaunchIdentity::Stable => {
             let build = commit.map(|s| s.get(..8).unwrap_or(s)).unwrap_or(tl!("development build"));
             // The dialog's own "Version {version}" words the line, so this is the number and the build only.
-            let version = crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)]);
-            (
-                tl!("Astroword").to_string(),
-                tl!("A free, open-source word processor written from scratch in Rust.")
-                    .to_string(),
-                version.to_string(),
-            )
+            crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)])
         }
-    }
+    };
+    (APP_NAME.to_string(), blurb, version)
 }
 
 fn about_info_for(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) -> AboutInfo {
     let (name, blurb, version) = about_text(identity, commit);
-    if identity == crate::os_window::LaunchIdentity::NightlyV1 {
-        return AboutInfo::new(name, blurb, version)
-            .links([
-                AboutLink::new("github.com/astroofficial5-cyber/Astroword".to_string(), "https://github.com/astroofficial5-cyber/Astroword"),
-                // Opens only after a click; nothing is collected or sent automatically.
-                AboutLink::new("Report a problem".to_string(), "https://github.com/astroofficial5-cyber/Astroword/issues"),
-            ])
-            .built_with("MIT OR Apache-2.0. Copyright (c) 2026 Astroword Team and the Astroword contributors.".to_string());
-    }
     AboutInfo::new(name, blurb, version)
         .links([
-            AboutLink::new("https://github.com/astroofficial5-cyber/Astroword".to_string(), "https://github.com/astroofficial5-cyber/Astroword"),
+            // Opens only after a click; nothing is collected or sent automatically.
+            AboutLink::new(SUPPORT_EMAIL.to_string(), format!("mailto:{SUPPORT_EMAIL}")),
+            AboutLink::new("github.com/astroofficial5-cyber/Astroword".to_string(), PROJECT_URL.to_string()),
         ])
-        .built_with(tl!("MIT OR Apache-2.0. Copyright (c) 2026 Astroword Team and the Astroword contributors.").to_string())
+        .built_with("\u{a9} 2026 Astro \u{b7} Developer: Astro \u{b7} MIT OR Apache-2.0".to_string())
 }
 
 /// The About dialog opened on `tab`, with the Language data tab after Models (`AboutTab::App(0)`). The name
@@ -134,28 +126,29 @@ mod nightly_about_tests {
     #[test]
     fn nightly_about_names_the_channel_and_keeps_the_full_version_and_commit() {
         let (name, blurb, version) = super::about_text(LaunchIdentity::NightlyV1, Some(COMMIT));
-        assert_eq!(name, "Astroword Nightly");
-        assert!(blurb.contains("word processor"));
+        assert_eq!(name, "ASTRO WORD");
+        assert!(blurb.contains("stays with you"), "the privacy line: {blurb}");
         let package = option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
-        assert_eq!(version, format!("{package}\nCommit: {COMMIT}"));
+        assert_eq!(version, format!("{package}\nBuild: {COMMIT}"));
     }
 
     #[test]
     fn nightly_about_invents_no_provenance_when_the_commit_is_missing() {
         for commit in [None, Some("")] {
             let (_, _, version) = super::about_text(LaunchIdentity::NightlyV1, commit);
-            assert!(version.ends_with("\nCommit: unavailable"), "{version}");
+            assert!(version.ends_with("\nBuild: unavailable"), "{version}");
         }
     }
 
     #[test]
-    fn only_the_nightly_about_offers_the_report_link_and_the_stable_name_is_unchanged() {
-        let nightly = super::about_info_for(LaunchIdentity::NightlyV1, Some(COMMIT));
-        assert!(nightly.links.iter().any(|link| link.url == "https://github.com/astroofficial5-cyber/Astroword/issues"));
-        let stable = super::about_info_for(LaunchIdentity::Stable, Some(COMMIT));
-        assert!(!stable.links.iter().any(|link| link.url == "https://github.com/astroofficial5-cyber/Astroword/issues"));
-        let (name, _, _) = super::about_text(LaunchIdentity::Stable, Some(COMMIT));
-        assert_eq!(name, "Astroword");
+    fn every_identity_offers_support_and_the_project_page_and_carries_the_credit() {
+        for identity in [LaunchIdentity::NightlyV1, LaunchIdentity::Stable] {
+            let info = super::about_info_for(identity, Some(COMMIT));
+            assert!(info.links.iter().any(|link| link.url == "mailto:astrosupporteam@gmail.com"), "the support address");
+            assert!(info.links.iter().any(|link| link.url == "https://github.com/astroofficial5-cyber/Astroword"), "the project page");
+            let (name, _, _) = super::about_text(identity, Some(COMMIT));
+            assert_eq!(name, "ASTRO WORD");
+        }
     }
 }
 
