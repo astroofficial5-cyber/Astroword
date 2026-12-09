@@ -124,6 +124,11 @@ jobs:
               ("16-tab-insert-arabic", "engine.execute", {"command": "ui.tab", "params": {"tab": "Insert"}}),
               ("17-back-to-english", "engine.execute", {"command": "ui.language", "params": {"value": "en"}}),
               ("18-footnote", "engine.execute", {"command": "references.footnote", "params": {}}),
+              ("19-about-english", "engine.execute", {"command": "ui.dialog", "params": {"name": "about"}}),
+              ("20-about-closed", "method:ui.dialog.cancel", {}),
+              ("21-switch-to-arabic-again", "engine.execute", {"command": "ui.language", "params": {"value": "ar"}}),
+              ("22-about-arabic", "engine.execute", {"command": "ui.dialog", "params": {"name": "about"}}),
+              ("23-about-closed-arabic", "method:ui.dialog.cancel", {}),
           ]
           for name, method, params in steps:
               if method is None:
