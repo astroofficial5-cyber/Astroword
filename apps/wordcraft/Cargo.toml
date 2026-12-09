@@ -4,8 +4,14 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-default-run = "wordcraft"
+default-run = "astroword"
 description = "Astroword desktop app"
+
+[[bin]]
+# The packaged program is astroword.exe; the package keeps its own name so `-p wordcraft` still
+# selects it and the path dependencies keep pointing here.
+name = "astroword"
+path = "src/main.rs"
 
 [lints]
 workspace = true

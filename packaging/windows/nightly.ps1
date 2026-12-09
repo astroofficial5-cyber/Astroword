@@ -17,7 +17,7 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
   return @{
     Archive = "wordcraft-$Version-windows-x86_64-nightly.zip"
     UnsignedArchive = "wordcraft-$Version-windows-x86_64-nightly.unsigned.zip"
-    Executables = @('wordcraft.exe')
+    Executables = @('astroword.exe')
     Channel = 'nightly-v1'
     AppId = 'ai.storyteller.wordcraft.nightly-v1'
   }
@@ -90,7 +90,7 @@ try {
 $Source = Get-NightlySourceState $Root
 try { Assert-NightlySource $Version $env:WORDCRAFT_BUILD_SHA $env:WORDCRAFT_BUILD_DATE $Source.Head $Source.Status }
 catch { throw "source changed during the build: $_" }
-$Exe = Join-Path $TargetDir "$Target\release\wordcraft.exe"
+$Exe = Join-Path $TargetDir "$Target\release\astroword.exe"
 $pe = [System.IO.File]::ReadAllBytes($Exe)
 if ($pe.Length -lt 64) { throw 'truncated nightly PE executable' }
 $offset = [BitConverter]::ToInt32($pe, 0x3C)
@@ -109,7 +109,7 @@ Assert-NightlyFlavor $ProductName $VersionOutput $Version
 $Stage = Join-Path $TargetDir 'windows-package\nightly-v1-x86_64'
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'wordcraft.exe')
+Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'astroword.exe')
 # Signing happens only in the separate trusted step, using sign.ps1 -Required.
 # The intermediate's filename cannot satisfy the feed-ready archive contract.
 Copy-NightlyNotices $Root $env:CRAFT_FONTS_DIR $Stage
@@ -123,7 +123,7 @@ Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $Zip
 $Archive = [System.IO.Compression.ZipFile]::OpenRead($Zip)
 try {
   $Names = @($Archive.Entries | ForEach-Object { $_.FullName })
-  if ('wordcraft.exe' -notin $Names -or 'wordcraft-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
+  if ('astroword.exe' -notin $Names -or 'wordcraft-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
     throw 'nightly ZIP payload violates the GUI-only profile contract'
   }
 } finally { $Archive.Dispose() }
