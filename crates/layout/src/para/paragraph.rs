@@ -765,7 +765,16 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
     let bt = BreakText::new(&p.text, skip);
     mark_break_opportunities(&mut sh.b.clusters, &bt, &rp);
     let label = list_label(&cx, &mut sh.b, mark_style);
-    let joined_cluster_starts = joined_cluster_starts(p, &sh.b.clusters);
+    let mut joined_cluster_starts = joined_cluster_starts(p, &sh.b.clusters);
+    // A note's mark belongs to the word it follows: it never opens a line on its own, and the word
+    // it belongs to goes with it when it does not fit.
+    for (ci, _) in &sh.notes {
+        if let Some(c) = sh.b.clusters.get(*ci) {
+            joined_cluster_starts.push(c.start);
+        }
+    }
+    joined_cluster_starts.sort_unstable();
+    joined_cluster_starts.dedup();
     let Shaped { b, has_page_fields, notes, drop_cap, drop_cap_w, maths, check_boxes, enclosures, rubies, displays, ptabs, left, runs, .. } = sh;
     let mut pl = ParaLayout {
         rp,
