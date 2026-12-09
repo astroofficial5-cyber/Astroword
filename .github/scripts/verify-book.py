@@ -1,0 +1,85 @@
+"""One page of an Arabic critical edition, end to end: 17 x 24 cm, mirrored margins with a
+gutter, an inserted verse, three note streams, the four indexes, and a PDF of the result.
+Every command's answer is written to /tmp/book/results.json, with a photo after each step."""
+import json, os, socket, subprocess, sys, time, pathlib
+
+shots = pathlib.Path(sys.argv[1]); out = pathlib.Path("/tmp/book"); out.mkdir(exist_ok=True)
+shots.mkdir(parents=True, exist_ok=True)
+port = int(os.environ["CONTROL_PORT"]); token = os.environ["CONTROL_TOKEN"]
+s = socket.create_connection(("127.0.0.1", port), timeout=90); f = s.makefile("rwb")
+rid = [0]; results = []
+
+def raw(method, params):
+    rid[0] += 1
+    f.write((json.dumps({"id": rid[0], "method": method, "params": params}) + "\n").encode()); f.flush()
+    return json.loads(f.readline().decode())
+
+raw("auth", {"token": token})
+
+def ex(cmd, params=None, note=""):
+    print("  >", cmd, json.dumps(params or {}, ensure_ascii=False), flush=True)
+    r = raw("engine.execute", {"command": cmd, "params": params or {}})
+    results.append({"cmd": cmd, "params": params or {}, "note": note, "resp": r})
+    print("    <-", json.dumps(r, ensure_ascii=False)[:400], flush=True)
+    return r
+
+def shot(name):
+    time.sleep(1.2)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-video_size", "1600x1000",
+                    "-i", ":99", "-frames:v", "1", str(shots / (name + ".png"))], check=False, timeout=40)
+
+MATN1 = ("قال المحقق: الحمد لله الذي أنزل القرآن هداية للناس، والصلاة والسلام على "
+         "خير خلقه محمد بن عبد الله، أما بعد فهذا متن مختصر في التوحيد، حررته على "
+         "ما ذكره أهل العلم، وجعلت له حواشي ثلاثا: شرحا للمحقق، وتخريجا للحديث، "
+         "وفروقا بين النسخ.")
+MATN2 = ("وقال المصنف رحمه الله: الإخلاص أصل الدين، وهو إفراد الله بالعبادة، "
+         "وقد أمر الله به في كتابه فقال:")
+MATN3 = ("فمن أتى به على وجهه دخل الجنة، وفي الحديث دليل على أن الأعمال "
+         "بالنية، وأن القول والعمل لا يصحان إلا بالإخلاص.")
+
+# 1. the book's trim size, from the preset the Size menu lists
+ex("layout.size", {"name": "17 × 24 cm"}, "page size: 17x24 preset")
+# 2. mirrored margins with a binding gutter
+ex("layout.margins", {"preset": "mirrored", "gutter": 28.35}, "mirrored margins + 1 cm gutter")
+shot("01-page-setup")
+
+# 3. the matn, then a verse inserted with one command
+ex("text.insert", {"text": MATN1, "paragraphs": True})
+ex("insert.quranVerse", {"ref": "2:255"}, "the verse, its citation and the ayat index entry")
+ex("text.insert", {"text": MATN2, "paragraphs": True})
+ex("insert.quranVerse", {"sura": 112, "ayah": 1}, "a second verse by sura/ayah")
+ex("text.insert", {"text": MATN3, "paragraphs": True})
+shot("02-matn-and-verses")
+
+# 4. three note streams: the checker's commentary, the hadith's takhrij, the copies' variants
+ex("references.footnote", {"text": "شرح المحقق: الإخلاص إفراد الله بالعبادة، وهو أول ما أمر به النبي صلى الله عليه وسلم."}, "stream 0 note")
+ex("text.insert", {"text": " "})
+ex("references.footnote", {"text": "تخريج الحديث: رواه البخاري في كتاب الإيمان، ومسلم في كتاب الإمارة."}, "note to move")
+ex("references.noteStream", {"stream": 1, "name": "تخريج الحديث"}, "move that note into stream 1")
+ex("text.insert", {"text": " "})
+ex("references.footnote", {"text": "فروق النسخ: في نسخة الحرمين: (بالنية)، وفي نسخة الصنعانية: (بالنية والقول)."}, "note to move")
+ex("references.noteStream", {"stream": 2, "name": "فروق النسخ"}, "move that note into stream 2")
+shot("03-note-streams")
+
+# 5. the four indexes
+ex("references.markEntry", {"entry": "الإخلاص", "kind": "topic"})
+ex("references.markEntry", {"entry": "البخاري", "kind": "hadith"})
+ex("references.markEntry", {"entry": "ابن حجر", "kind": "alam"})
+ex("text.pageBreak", {})
+for kind, label in (("ayah", "آيات"), ("hadith", "أحاديث"), ("alam", "أعلام"), ("topic", "موضوعات")):
+    ex("references.index", {"kind": kind, "headings": True}, "the " + label + " index")
+    ex("text.pageBreak", {})
+shot("04-indexes")
+
+# 6. the PDF of the book page
+ex("file.saveAs", {"path": "/tmp/book/book.docx"}, "the document")
+ex("file.exportPdf", {"path": "/tmp/book/book.pdf"}, "PDF at the page's own size")
+shot("05-exported")
+
+# 7. the same notes down the outer margin, as the Sunnah editions print the takhrij
+ex("layout.noteStyle", {"value": "margin"}, "notes of streams 1+ in the outer margin")
+shot("06-margin-notes")
+ex("file.exportPdf", {"path": "/tmp/book/book-margin.pdf"}, "PDF with margin notes")
+
+(out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
+print("done:", len(results), "commands")
