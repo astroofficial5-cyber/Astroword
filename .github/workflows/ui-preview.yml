@@ -129,6 +129,23 @@ jobs:
               ("21-switch-to-arabic-again", "engine.execute", {"command": "ui.language", "params": {"value": "ar"}}),
               ("22-about-arabic", "engine.execute", {"command": "ui.dialog", "params": {"name": "about"}}),
               ("23-about-closed-arabic", "method:ui.dialog.cancel", {}),
+              ("24-outcome-english", "engine.execute", {"command": "ui.language", "params": {"value": "en"}}),
+              ("25-outcome-new-document", "engine.execute", {"command": "file.new", "params": {}}),
+              ("26-outcome-type-matn", "engine.execute", {"command": "text.insert",
+                  "params": {"text": "\u0642\u0627\u0644 \u0627\u0644\u0645\u0635\u0646\u0641 \u0631\u062d\u0645\u0647 \u0627\u0644\u0644\u0647: \u0627\u0644\u062a\u0648\u062d\u064a\u062f \u0625\u0641\u0631\u0627\u062f \u0627\u0644\u0644\u0647 \u0628\u0627\u0644\u0639\u0628\u0627\u062f\u0629."}}),
+              ("27-outcome-footnote", "engine.execute", {"command": "references.footnote", "params": {}}),
+              ("28-outcome-notes-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "noteOptions"}}),
+              ("29-outcome-add-layer", "ui.clickText", {"text": "Add a layer"}),
+              ("30-outcome-layer-name", "ui.ime", {"commit": "Takhrij"}),
+              ("31-outcome-open-style", "ui.clickText", {"text": "Numbers at the foot of the page"}),
+              ("32-outcome-pick-margin", "ui.clickText", {"text": "A strip down the outer margin"}),
+              ("33-outcome-apply", "ui.clickText", {"text": "Apply"}),
+              ("34-outcome-document-after-margin", None, None),
+              ("35-outcome-inspect-margin", "document.inspect", {}),
+              ("36-outcome-verse-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "insertVerse"}}),
+              ("37-outcome-insert-verse", "ui.clickText", {"text": "Insert"}),
+              ("38-outcome-page-after-verse", None, None),
+              ("39-outcome-inspect-verse", "document.inspect", {}),
           ]
           for name, method, params in steps:
               if method is None:
@@ -141,10 +158,13 @@ jobs:
                       reply = call(f, "engine.execute", {"command": method, "params": params})
               except Exception as exc:  # a closed connection means the window went away
                   reply = {"ok": False, "error": f"connection lost: {exc}"}
-              results.append((name, method, reply.get("ok"), reply.get("error")))
+              body = reply.get("result")
+              results.append((name, method, reply.get("ok"), reply.get("error"),
+                              json.dumps(body, ensure_ascii=False)[:20000] if body is not None else None))
               print(name, "->", json.dumps(reply)[:400])
               shot(name)
           pathlib.Path("/tmp/ui-steps.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+          pathlib.Path("/tmp/ui-outcome.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
           failed = [r for r in results if not r[2]]
           print(f"{len(results) - len(failed)}/{len(results)} steps ok")
           PY
@@ -172,6 +192,7 @@ jobs:
           path: |
             ${{ runner.temp }}/ui-shots
             /tmp/ui-steps.json
+            /tmp/ui-outcome.json
             /tmp/app.log
           if-no-files-found: warn
           retention-days: 7
