@@ -78,3 +78,6 @@ Nothing in this file removes or replaces them.
   HarfBuzz repository, which `cargo vendor` does not copy. That `src/` is now in
   `vendor/harfbuzz-subset-sys/hb-src/` and `build.rs` points to it. Redo this after every
   `cargo vendor` run.
+- The vendored crate `xml` lives in `vendor/xml-1.4.0/`, not `vendor/xml/`: the `zbus-lockstep` macro
+  looks for D-Bus XML in `../xml` first, and a directory of that name inside `vendor/` made the Linux
+  build of `atspi-common` fail ("File has no extension"). Keep that name after every `cargo vendor` run.
