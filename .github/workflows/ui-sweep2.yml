@@ -85,7 +85,7 @@ jobs:
             >/tmp/app.log 2>&1 &
           APP=$!
           sleep 12
-          python3 .github/scripts/ui-sweep2.py "$SHOTS"
+          python3 .github/scripts/verify-book.py "$SHOTS"
           kill "$APP" 2>/dev/null || true
           tail -20 /tmp/app.log || true
       - name: Keep the sweep results
@@ -94,7 +94,7 @@ jobs:
         with:
           name: ui-sweep2
           path: |
-            /tmp/sweep2
+            /tmp/book
             ${{ runner.temp }}/ui-shots
           if-no-files-found: warn
           retention-days: 14
