@@ -16,6 +16,7 @@ use craft::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use wordcraft_doc::indexes::IndexKind;
 use wordcraft_doc::props::TabLeader;
 use wordcraft_engine::cmd::references::FieldCode;
 
@@ -28,6 +29,17 @@ pub(super) fn leaders() -> Vec<Entry<String>> {
     LEADERS.iter().map(|(v, l)| Entry::new(v.to_string(), Label::from(tl!(l).to_string()))).collect()
 }
 
+/// The indexes a mark or an index belongs to: the untyped one Word makes for entries that name no
+/// type, then the four an Arabic critical edition prints, in the words their fields already carry
+/// (`XE \\f "آيات"`), so a file opened in Word shows the same four.
+pub(super) fn categories() -> Vec<Entry<String>> {
+    let mut v = vec![Entry::new(String::new(), Label::from(tl!("No type").to_string()))];
+    for kind in IndexKind::ALL {
+        v.push(Entry::new(kind.as_str().to_string(), Label::from(tl!(kind.word_type()).to_string())));
+    }
+    v
+}
+
 // ---------------------------------------------------------------------------------------------
 // Index and Mark Index Entry
 
@@ -37,6 +49,8 @@ pub(super) fn leaders() -> Vec<Entry<String>> {
 pub struct IndexForm {
     /// `indented` or `runIn`.
     pub kind: String,
+    /// Which index this is: `ayah`, `hadith`, `alam` or `topic`; empty for the untyped one.
+    pub category: String,
     pub columns: u32,
     pub right_align: bool,
     pub leader: String,
@@ -59,6 +73,7 @@ impl IndexForm {
         match wordcraft_engine::cmd::index::index_settings(&mut app.session) {
             Some((f, leader)) => IndexForm {
                 kind: if f.has('r') { "runIn" } else { "indented" }.into(),
+                category: f.arg('f').and_then(IndexKind::from_word_type).map(|k| k.as_str().to_string()).unwrap_or_default(),
                 columns: f.arg('c').and_then(|c| c.trim().parse().ok()).unwrap_or(1).clamp(1, 4),
                 right_align: f.arg('e').is_some_and(|e| e.contains('\t')),
                 leader: match leader.unwrap_or(TabLeader::Dot) {
@@ -71,13 +86,17 @@ impl IndexForm {
                 .into(),
                 headings: f.has('h'),
             },
-            None => IndexForm { kind: "indented".into(), columns: 2, right_align: false, leader: "dot".into(), headings: true },
+            None => IndexForm { kind: "indented".into(), category: String::new(), columns: 2, right_align: false, leader: "dot".into(), headings: true },
         }
     }
 
     /// `references.index` parameters.
     pub fn params(&self) -> Value {
-        json!({"type": self.kind, "columns": self.columns, "rightAlign": self.right_align, "tabLeader": self.leader, "headings": self.headings})
+        let mut v = json!({"type": self.kind, "columns": self.columns, "rightAlign": self.right_align, "tabLeader": self.leader, "headings": self.headings});
+        if !self.category.is_empty() {
+            v["kind"] = json!(self.category);
+        }
+        v
     }
 
     /// The sample card's lines: (indent level, text, page or empty).
@@ -113,6 +132,17 @@ impl WordForm for IndexForm {
     fn body(&mut self, ui: &mut Ui, _cx: &mut FormCx<'_, '_>, asks: &mut Vec<Asks>) -> bool {
         let leader = wordcraft_engine::cmd::references::leader(&self.leader).char();
         sample_card(tl!("Preview"), self.sample_lines(), self.right_align, leader).show(ui);
+        let title = Label::from(tl!("Index:").to_string());
+        let entries = categories();
+        let picked = Field::new(title.clone())
+            .show(ui, |ui, _| {
+                Select::new(title.clone(), Bind::given(Mixed::Same(self.category.clone())), &entries).show(ui).value().cloned()
+            })
+            .inner
+            .flatten();
+        if let Some(v) = picked {
+            self.category = v;
+        }
         let kind = captioned(ui, Label::from(tl!("Type:").to_string()), |name, ui| {
             RadioGroup::new(name, Bind::given(self.kind.clone())).show(ui, |ui, _| {
                 Row::new().show(ui, |ui, _| {
@@ -163,6 +193,9 @@ impl WordForm for IndexForm {
 pub struct MarkForm {
     pub entry: String,
     pub subentry: String,
+    /// Which index the mark belongs to: `ayah`, `hadith`, `alam` or `topic`; empty for the untyped
+    /// one. `references.markEntry` writes it as the entry's own type (`XE \\f "آيات"`).
+    pub category: String,
     /// `page` (current page), `see` (cross-reference) or `range` (page range bookmark).
     pub option: String,
     pub see: String,
@@ -181,6 +214,7 @@ impl MarkForm {
         MarkForm {
             entry: app.session.selected_text().trim().to_string(),
             subentry: String::new(),
+            category: String::new(),
             option: "page".into(),
             see: format!("{} ", tl!("See")),
             bookmark: bookmarks.first().cloned().unwrap_or_default(),
@@ -195,6 +229,9 @@ impl MarkForm {
     /// `references.markEntry` parameters (`all` for Mark All).
     pub fn params(&self, all: bool) -> Value {
         let mut v = json!({"entry": self.entry.trim(), "subentry": self.subentry.trim(), "bold": self.bold, "italic": self.italic, "all": all});
+        if !self.category.is_empty() {
+            v["kind"] = json!(self.category);
+        }
         match self.option.as_str() {
             "see" => v["crossReference"] = json!(self.see.trim()),
             "range" => v["bookmark"] = json!(self.bookmark),
@@ -263,6 +300,17 @@ impl WordForm for MarkForm {
                 .flatten();
             if let Some(v) = typed {
                 self.subentry = v;
+            }
+            let title = Label::from(tl!("Index:").to_string());
+            let entries = categories();
+            let picked = Field::new(title.clone())
+                .show(ui, |ui, _| {
+                    Select::new(title.clone(), Bind::given(Mixed::Same(self.category.clone())), &entries).show(ui).value().cloned()
+                })
+                .inner
+                .flatten();
+            if let Some(v) = picked {
+                self.category = v;
             }
         });
         Section::fixed(Label::from(tl!("Options").to_string())).id_salt("options").show(ui, |ui, _| {
