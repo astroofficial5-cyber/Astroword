@@ -169,7 +169,7 @@ config works across the suite) keep the agent to the folders you give it:
   given once (`--flag <dir>` or `--flag=<dir>`).
 
 The flags confine the headless server. In the open window the agent folders confine agents the
-same way ([With the Astroword Launcher](#with-the-artcraft-launcher)). A control channel started
+same way ([With the Astroword Launcher](#with-the-astroword-launcher)). A control channel started
 with `wordcraft --control` has no such flags yet and is not confined (#3695, #5819).
 
 What the roots do not cover: commands that take no path (`text.insert`, `execute` of anything that
