@@ -737,6 +737,24 @@ struct ScrollFix {
     go_to: Option<(usize, f64)>,
 }
 
+/// Where the mark of the note the caret is in sits in the text: the caret geometry of that note's reference in the
+/// body. `None` when the caret is not in a footnote or an endnote, or its mark is not laid out.
+fn note_mark_caret(app: &WordApp, layout: &DocLayout) -> Option<wordcraft_layout::hit::Caret> {
+    let StoryRef::Part(id) = app.session.sel.focus.story else { return None };
+    if !matches!(app.session.doc.parts.get(&id).map(|p| p.kind), Some(PartKind::Footnote | PartKind::Endnote)) {
+        return None;
+    }
+    for path in app.session.doc.para_paths(StoryRef::Body) {
+        let Some(para) = app.session.doc.para(StoryRef::Body, &path) else { continue };
+        for off in para.object_offsets() {
+            if matches!(para.object_at(off), Some(wordcraft_doc::para::InlineObject::NoteRef { id: n, .. }) if *n == id) {
+                return layout.caret_on(&Pos { story: StoryRef::Body, path, off }, app.session.page_hint);
+            }
+        }
+    }
+    None
+}
+
 /// How far a caret rect `target` lies outside `view` on one axis: negative above/left, positive below/right.
 fn overshoot(target: (f32, f32), view: (f32, f32)) -> f64 {
     if target.0 < view.0 {
@@ -938,7 +956,14 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
                         Some(placed) => {
                             let s = placed.scale as f32;
                             let top_left = placed.to_screen(Point::new(f64::from(c.x), f64::from(c.top)));
-                            let r = Rect::from_min_size(top_left, vec2((c.width * s).max(2.0), c.height * s)).expand2(vec2(40.0, 60.0));
+                            let mut r = Rect::from_min_size(top_left, vec2((c.width * s).max(2.0), c.height * s)).expand2(vec2(40.0, 60.0));
+                            // A caret inside a note: the follow keeps the note's mark in the text in view as well, when
+                            // it lies on the same page (the page's body and its notes read together, as in Word).
+                            if let Some(m) = note_mark_caret(app, &fresh).filter(|m| m.page == c.page) {
+                                let mark = Point::new(f64::from(m.x), f64::from(m.top));
+                                let mt = placed.to_screen(mark);
+                                r = r.union(Rect::from_min_size(mt, vec2((m.width * s).max(2.0), m.height * s)).expand2(vec2(40.0, 60.0)));
+                            }
                             fix.delta = (
                                 overshoot((r.min.x, r.max.x), (body.rect.min.x, body.rect.max.x)),
                                 overshoot((r.min.y, r.max.y), (body.rect.min.y, body.rect.max.y)),
