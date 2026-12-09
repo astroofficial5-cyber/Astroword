@@ -80,7 +80,7 @@ jobs:
           # The launcher and the GUI it starts, the icon and the notices; the embedded fonts'
           # OFL-*.txt licences appear when the build has CRAFT_FONTS_DIR.
           core="$(tar -tzf "$archive" | sort | grep -Ev '^OFL-[A-Za-z0-9_.-]+\.txt$' | tr '\n' ' ')"
-          [ "$core" = "ATTRIBUTION.md LICENSE-APACHE LICENSE-MIT NOTICE README.md wordcraft wordcraft-bin wordcraft-nightly.png " ] \
+          [ "$core" = "ATTRIBUTION.md LICENSE-APACHE LICENSE-MIT MODIFICATIONS.md NOTICE README.md wordcraft wordcraft-bin wordcraft-nightly.png " ] \
             || { echo "unexpected members: $core"; exit 1; }
           tar -xzf "$archive" -C "$work"
           [ -x "$work/wordcraft" ] && [ ! -L "$work/wordcraft" ]

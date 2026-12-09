@@ -38,6 +38,7 @@ class ArchivePolicy(unittest.TestCase):
             "LICENSE-APACHE",
             "NOTICE",
             "ATTRIBUTION.md",
+            "MODIFICATIONS.md",
         }
         for name in self.required:
             (self.stage / name).write_bytes(b"generated fixture: " + name.encode())

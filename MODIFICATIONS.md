@@ -34,9 +34,9 @@ normalised (551 lines removed, 551 added, 0 mismatches), and the icon files
 were checked to be valid in their formats. The parts of the interface that
 were not compiled are listed in the commit message.
 
-Upstream licence and attribution notices are unchanged: see `LICENSE`,
-`ATTRIBUTION.md` and the per-directory notices. Nothing in this file removes or
-replaces them.
+Upstream licence and attribution notices are unchanged: see `LICENSE-MIT`,
+`LICENSE-APACHE`, `NOTICE`, `ATTRIBUTION.md` and the per-directory notices.
+Nothing in this file removes or replaces them.
 
 ## Index registry (automatic indexes, step 1)
 
