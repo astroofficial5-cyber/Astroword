@@ -22,6 +22,7 @@ pub(crate) mod linear;
 mod missing_glyphs;
 mod nbsp;
 mod nested_cant_split;
+mod note_rtl;
 mod numeral;
 mod pages;
 mod styleref;

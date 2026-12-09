@@ -91,9 +91,9 @@ jobs:
           out="$(env -i HOME="$work/home" PATH=/usr/bin:/bin "$work/wordcraft" --version 2>"$work/stderr")" \
             || { cat "$work/stderr"; exit 1; }
           [ ! -s "$work/stderr" ]
-          [ "$out" = "Astroword $WORDCRAFT_VERSION (nightly-v1)" ]
+          [ "$out" = "Astro Word $WORDCRAFT_VERSION (nightly-v1)" ]
           out="$(env -i HOME="$work/home" PATH=/usr/bin:/bin "$work/wordcraft" --launch-profile nightly-v1 --profile-root "$work/profile" --version)"
-          [ "$out" = "Astroword $WORDCRAFT_VERSION (nightly-v1)" ]
+          [ "$out" = "Astro Word $WORDCRAFT_VERSION (nightly-v1)" ]
           [ "$(head -c 2 "$work/wordcraft")" = '#!' ]
           echo "==> verified (unsigned): $out"
       - name: Keep the unsigned archive

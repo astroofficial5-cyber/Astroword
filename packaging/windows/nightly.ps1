@@ -45,7 +45,7 @@ function Get-NightlySourceState([string] $RepositoryRoot) {
 }
 
 function Assert-NightlyFlavor([string] $ProductName, [string] $VersionOutput, [string] $ExpectedVersion) {
-  if ($ProductName -ne 'Astro Word Nightly' -or $VersionOutput -cne "Astroword $ExpectedVersion (nightly-v1)") {
+  if ($ProductName -ne 'Astro Word Nightly' -or $VersionOutput -cne "Astro Word $ExpectedVersion (nightly-v1)") {
     throw 'the executable is not the compiled nightly-v1 flavor'
   }
 }

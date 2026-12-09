@@ -66,9 +66,9 @@ query() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die' "$APP/Contents/MacOS/Astroword" "$@" 2>"$WORK/stderr")" \
     || mac_nightly_die "the version query ($*) failed or did not finish within 15 s"
   [[ ! -s "$WORK/stderr" ]] || mac_nightly_die "the version query ($*) wrote to standard error: $(head -c 2000 "$WORK/stderr")"
-  [[ "$out" == "Astroword $VERSION (nightly-v1)" ]] || mac_nightly_die "the version query ($*) reports '$out', not Astroword $VERSION (nightly-v1)"
+  [[ "$out" == "Astro Word $VERSION (nightly-v1)" ]] || mac_nightly_die "the version query ($*) reports '$out', not Astro Word $VERSION (nightly-v1)"
 }
 mkdir -m 700 "$WORK/home" "$WORK/tmp" "$WORK/profile"
 query --version
 query --launch-profile nightly-v1 --profile-root "$WORK/profile" --version
-echo "==> verified ($EXPECT): Astroword $VERSION (nightly-v1), plain and in the Launcher's profile form"
+echo "==> verified ($EXPECT): Astro Word $VERSION (nightly-v1), plain and in the Launcher's profile form"

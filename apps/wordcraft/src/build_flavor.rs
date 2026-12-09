@@ -10,7 +10,7 @@ pub fn needs_native_error(flavor: BuildFlavor, desktop_session: bool) -> bool {
     desktop_session && flavor == BuildFlavor::NightlyV1
 }
 
-/// The Launcher's version line: `Astroword <version> (nightly-v1)` for a nightly build.
+/// The Launcher's version line: `Astro Word <version> (nightly-v1)` for a nightly build.
 pub fn version(flavor: BuildFlavor, stable: &str) -> String {
     match flavor {
         BuildFlavor::Stable => stable.to_owned(),
