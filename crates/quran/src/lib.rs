@@ -63,7 +63,7 @@ pub fn parse_reference(s: &str) -> Option<(u16, u16)> {
     let cleaned: String = s.chars().map(|c| if c.is_ascii_digit() { c } else { ' ' }).collect();
     let mut it = cleaned.split_whitespace().filter_map(|n| n.parse::<u16>().ok());
     let (sura, ayah) = (it.next()?, it.next()?);
-    (sura >= 1 && sura <= SURA_COUNT && ayah >= 1).then_some((sura, ayah))
+    ((1..=SURA_COUNT).contains(&sura) && ayah >= 1).then_some((sura, ayah))
 }
 
 /// `n` in the Arabic-Indic digits Arabic books number with (255 -> ٢٥٥).
