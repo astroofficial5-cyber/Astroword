@@ -756,19 +756,34 @@ impl PageFrame<'_> {
         self.number.is_multiple_of(2)
     }
 
+    /// Whether this page's inside (binding) edge is the left one: the odd pages of a
+    /// left-to-right section, the even pages of a right-to-left one. An Arabic book binds on the
+    /// right of its first page, so a section that runs right to left keeps the inside margin and
+    /// the gutter on the right of page 1 and moves them to the left on page 2.
+    pub(crate) fn inside_left(&self) -> bool {
+        self.even() == self.sect.rtl
+    }
+
+    /// Whether the inside margin is the right one on this page: the side a mirrored page starts
+    /// from the outside margin on.
+    pub(crate) fn inside_right(&self) -> bool {
+        !self.inside_left()
+    }
+
     /// The widths of the page's left and right margins (the gutter is on the inside), and how
     /// far [`mirror_even_pages`] moves what is laid out on it.
     pub(crate) fn sides(&self) -> (f32, f32, f32) {
         let (inside, outside) = (self.sect.margin_left + self.sect.gutter, self.sect.margin_right);
         let shift = outside - inside;
-        if self.mirror && self.even() && shift.is_finite() { (outside, inside, shift) } else { (inside, outside, 0.0) }
+        if self.mirror && self.inside_right() && shift.is_finite() { (outside, inside, shift) } else { (inside, outside, 0.0) }
     }
 
-    /// Alignment `a` across the page: inside and outside become right and left on an even page.
+    /// Alignment `a` across the page: inside and outside become right and left on the page whose
+    /// inside edge is the right one.
     pub(crate) fn h_align(frame: Option<&Self>, a: Option<FloatAlign>) -> Option<FloatAlign> {
         match a {
-            Some(FloatAlign::Inside) if frame.is_some_and(Self::even) => Some(FloatAlign::End),
-            Some(FloatAlign::Outside) if frame.is_some_and(Self::even) => Some(FloatAlign::Start),
+            Some(FloatAlign::Inside) if frame.is_some_and(Self::inside_right) => Some(FloatAlign::End),
+            Some(FloatAlign::Outside) if frame.is_some_and(Self::inside_right) => Some(FloatAlign::Start),
             a => a,
         }
     }

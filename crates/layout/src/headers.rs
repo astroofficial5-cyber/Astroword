@@ -565,8 +565,12 @@ pub(crate) fn headers_footers(ctx: &mut Ctx, pages: &mut [Page], sections: &[(us
 /// header, text, notes and footer move to start at the outside margin. Page borders, measured
 /// from the page edge, stay.
 pub(crate) fn mirror_even_pages(pages: &mut [Page], sections: &[(usize, &SectionProps)]) {
-    for page in pages.iter_mut().filter(|p| p.number % 2 == 0) {
+    for page in pages.iter_mut() {
         let Some((_, s)) = sections.get(page.section) else { continue };
+        // The inside edge is the left one on this page: nothing to move.
+        if (page.number % 2 == 0) == s.rtl {
+            continue;
+        }
         let dx = s.margin_right - s.margin_left - s.gutter;
         if dx.abs() < 0.001 || !dx.is_finite() {
             continue;

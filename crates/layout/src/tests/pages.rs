@@ -55,6 +55,28 @@ fn mirrored_margins_put_the_inside_margin_toward_the_binding() {
 }
 
 #[test]
+fn mirrored_margins_in_a_right_to_left_section_put_the_inside_margin_on_the_right_of_page_one() {
+    crate::test_fonts();
+    // An Arabic book binds on the right of its first (odd) page, so the inside margin and the
+    // gutter belong there and the even pages carry them on the left. Inside 108 plus a 10pt
+    // gutter, outside 36: page 1 starts at 36, page 2 at 118.
+    let mut d = Document::from_text(&"سطر من المتن\n".repeat(90));
+    d.last_section.rtl = true;
+    d.last_section.margin_left = 108.0;
+    d.last_section.margin_right = 36.0;
+    d.last_section.gutter = 10.0;
+    d.settings.mirror_margins = true;
+    let l = lay(&d);
+    let lefts = body_left(&l);
+    assert!(lefts.len() >= 2, "one page: {lefts:?}");
+    for (i, (x, p)) in lefts.iter().zip(&l.pages).enumerate() {
+        let want = if p.number % 2 == 1 { 36.0 } else { 118.0 };
+        assert!((x - want).abs() < 0.01, "page {i} (number {}): text at {x}, want {want}", p.number);
+        assert!((p.body.x - want).abs() < 0.01 && (p.body.w - d.last_section.text_width()).abs() < 0.01, "page {i}: {:?}", p.body);
+    }
+}
+
+#[test]
 fn inside_and_outside_floats_swap_sides_on_even_pages() {
     crate::test_fonts();
     // #1181: shapes Word places in the outside margin of a book (mirrored margins) all came out

@@ -68,7 +68,7 @@ pub(crate) fn float_rect(frame: Option<PageFrame>, col: (f32, f32), y0: f32, w: 
     // Each axis: the reference area's start and extent, in page coordinates. Across, as laid out
     // before an even page is mirrored (less the shift it then gets).
     let page_x = |f: &PageFrame| {
-        let (s, even) = (f.sect, f.even());
+        let (s, even) = (f.sect, f.inside_right());
         let (left, right, shift) = f.sides();
         let (start, extent) = match float.h_rel {
             Anchor::Page => (0.0, s.page_w),
