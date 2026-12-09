@@ -1,0 +1,162 @@
+# Linux UI preview: build the desktop app, run it on a virtual display, drive it through its own
+# control channel, record the screen, and keep the video and the stills. No signing, no publish.
+name: UI preview (Linux)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Record the window
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      DISPLAY: ":99"
+      WORDCRAFT_WAYLAND: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      CONTROL_PORT: "7981"
+      CONTROL_TOKEN: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the GUI libraries, Xvfb, ffmpeg and the software GPU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
+            libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            xvfb x11-utils xdotool ffmpeg mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
+        with:
+          toolchain: stable
+      - name: Build the app
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: cargo build --release --locked -p wordcraft
+      - name: Start Xvfb and the app, record, drive it
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+          XDG_CONFIG_HOME: /tmp/cfg
+          SHOTS: ${{ runner.temp }}/ui-shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS" /tmp/cfg
+          Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+          sleep 2
+          ./target/release/wordcraft --control "$CONTROL_PORT" --control-token "$CONTROL_TOKEN" \
+            >/tmp/app.log 2>&1 &
+          APP=$!
+          # Give the window time to open, then start recording the whole screen.
+          sleep 12
+          ffmpeg -y -f x11grab -framerate 12 -video_size 1600x1000 -i :99 \
+            -c:v libx264 -preset veryfast -pix_fmt yuv420p $RUNNER_TEMP/ui-preview.mp4 >/tmp/ffmpeg.log 2>&1 &
+          FF=$!
+          sleep 2
+          set +e
+          python3 - "$SHOTS" <<'PY'
+          import json, socket, subprocess, sys, time, pathlib
+          shots = pathlib.Path(sys.argv[1])
+          port = int(__import__("os").environ["CONTROL_PORT"])
+          token = __import__("os").environ["CONTROL_TOKEN"]
+          results = []
+
+          def connect():
+              s = socket.create_connection(("127.0.0.1", port), timeout=10)
+              f = s.makefile("rwb")
+              f.write((json.dumps({"id": 0, "method": "auth", "params": {"token": token}}) + "\n").encode())
+              f.flush()
+              return s, f, json.loads(f.readline().decode())
+
+          def call(f, method, params, rid=[0]):
+              rid[0] += 1
+              f.write((json.dumps({"id": rid[0], "method": method, "params": params}) + "\n").encode())
+              f.flush()
+              return json.loads(f.readline().decode())
+
+          def shot(name):
+              time.sleep(1.2)
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab",
+                              "-video_size", "1600x1000", "-i", ":99", "-frames:v", "1",
+                              str(shots / f"{name}.png")], check=False)
+
+          s, f, auth = connect()
+          print("auth:", auth)
+          steps = [
+              ("01-start-screen", None, None),
+              ("02-new-document", "file.new", {}),
+              ("03-tab-home", "engine.execute", {"command": "ui.tab", "params": {"tab": "Home"}}),
+              ("04-tab-insert", "engine.execute", {"command": "ui.tab", "params": {"tab": "Insert"}}),
+              ("05-tab-layout", "engine.execute", {"command": "ui.tab", "params": {"tab": "Layout"}}),
+              ("06-tab-references", "engine.execute", {"command": "ui.tab", "params": {"tab": "References"}}),
+              ("07-tab-design", "engine.execute", {"command": "ui.tab", "params": {"tab": "Design"}}),
+              ("08-typed-arabic", "engine.execute", {"command": "text.insert",
+                  "params": {"text": "بسم الله الرحمن الرحيم. قال المصنف رحمه الله: التوحيد إفراد الله بالعبادة."}}),
+              ("09-page-setup-dialog", "engine.execute", {"command": "ui.dialog", "params": {"name": "pageSetup"}}),
+              ("10-dialog-closed", "engine.execute", {"command": "ui.dialog.cancel", "params": {}}),
+              ("11-footnote", "engine.execute", {"command": "references.footnote", "params": {}}),
+              ("12-tab-references-again", "engine.execute", {"command": "ui.tab", "params": {"tab": "References"}}),
+          ]
+          for name, method, params in steps:
+              if method is None:
+                  shot(name)
+                  continue
+              try:
+                  reply = call(f, method, params)
+              except Exception as exc:  # a closed connection means the window went away
+                  reply = {"ok": False, "error": f"connection lost: {exc}"}
+              results.append((name, method, reply.get("ok"), reply.get("error")))
+              print(name, "->", json.dumps(reply)[:400])
+              shot(name)
+          pathlib.Path("/tmp/ui-steps.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+          failed = [r for r in results if not r[2]]
+          print(f"{len(results) - len(failed)}/{len(results)} steps ok")
+          PY
+          set -e
+          sleep 2
+          kill "$FF" 2>/dev/null || true
+          wait "$FF" 2>/dev/null || true
+          kill "$APP" 2>/dev/null || true
+          echo "== app log (tail) =="; tail -40 /tmp/app.log || true
+          echo "== steps =="; cat /tmp/ui-steps.json || true
+          ls -l "$SHOTS" $RUNNER_TEMP/ui-preview.mp4 || true
+      - name: Keep the video
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-preview-video
+          path: $RUNNER_TEMP/ui-preview.mp4
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Keep the stills and the step log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-preview-shots
+          path: |
+            ${{ runner.temp }}/ui-shots
+            /tmp/ui-steps.json
+            /tmp/app.log
+          if-no-files-found: warn
+          retention-days: 7
