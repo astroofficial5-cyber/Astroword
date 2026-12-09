@@ -1,0 +1,85 @@
+# Feature sweep: build the desktop app, run it on a virtual display, dump the runtime command
+# surface (engine.commands, ui.parity), photograph every ribbon tab, and execute each command
+# once to record what the engine actually answers. No signing, no publish.
+name: UI sweep 2 (Linux, with inputs)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-sweep2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Sweep every tab and command
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      DISPLAY: ":99"
+      WORDCRAFT_WAYLAND: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      CONTROL_PORT: "7982"
+      CONTROL_TOKEN: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the GUI libraries, Xvfb and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
+            libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            xvfb x11-utils ffmpeg mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
+        with:
+          toolchain: stable
+      - name: Build the app
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: cargo build --release --locked -p wordcraft
+      - name: Run the commands that needed input
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+          XDG_CONFIG_HOME: /tmp/cfg
+          SHOTS: ${{ runner.temp }}/ui-shots2
+        run: |
+          set -uo pipefail
+          mkdir -p "$SHOTS" /tmp/cfg /tmp/sweep2
+          Xvfb :99 -screen 0 1600x1000x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+          sleep 2
+          ./target/release/astroword --control "$CONTROL_PORT" --control-token "$CONTROL_TOKEN" \
+            >/tmp/app.log 2>&1 &
+          APP=$!
+          sleep 12
+          python3 .github/scripts/ui-sweep2.py "$SHOTS"
+          kill "$APP" 2>/dev/null || true
+          tail -20 /tmp/app.log || true
+      - name: Keep the sweep results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-sweep2
+          path: |
+            /tmp/sweep2
+            ${{ runner.temp }}/ui-shots
+          if-no-files-found: warn
+          retention-days: 14
