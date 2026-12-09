@@ -529,7 +529,7 @@ pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmod
             para.bidi = Some(source.last_section.rtl);
             sheet.styles.push(craft_wordmodel::Style {
                 id,
-                name: if stream.name.is_empty() { format!("Astroword note {k}") } else { stream.name.clone() },
+                name: if stream.name.is_empty() { format!("Astro Word note {k}") } else { stream.name.clone() },
                 kind: craft_wordmodel::StyleKind::Paragraph,
                 based_on: Some("FootnoteText".into()),
                 quick: true,

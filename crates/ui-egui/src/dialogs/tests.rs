@@ -2007,7 +2007,7 @@ fn modal_dialogs_block_the_window_behind_them() {
     // Every pick the app asks for is recorded, none answered.
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::held());
     let host =
-        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "Astroword", version: "0" }).files(files.clone()).build();
+        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "Astro Word", version: "0" }).files(files.clone()).build();
     let a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default()).with_host(std::sync::Arc::new(host));
     let mut h = app_harness(a);
     h.run_steps(6);

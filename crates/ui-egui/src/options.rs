@@ -185,7 +185,7 @@ impl Strings {
         let proofing_language = if crate::ribbon::caret_no_proof(app) {
             tl!("The text at the insertion point is marked Do not check spelling or grammar.").to_string()
         } else if !crate::ribbon::caret_language_proofed(app) {
-            crate::i18n::fmt(tl!("{language}: Astroword doesn't check spelling or grammar in this language yet."), &[("language", &lang)])
+            crate::i18n::fmt(tl!("{language}: Astro Word doesn't check spelling or grammar in this language yet."), &[("language", &lang)])
         } else {
             let unreadable = crate::ribbon::caret_unreadable_dictionary(app);
             crate::chrome::dictionary_problem(&lang, &unreadable, crate::ribbon::caret_missing_dictionary(app))
@@ -355,14 +355,14 @@ impl PreferencesModel for OptionsModel<'_> {
                             app.ui.font_download_notice,
                         ),
                         RowSpec::new("general.defaultApp", "", RowKind::CustomRows)
-                            .keywords(tl!("Make Astroword the default for Word documents…"))
+                            .keywords(tl!("Make Astro Word the default for Word documents…"))
                             .visible(can_default),
                     ],
                 ),
                 GroupSpec::new(
                     Some(tl!("Start-up")),
-                    vec![b("general.startScreen", tl!("Show the Start screen when Astroword starts"), app.ui.start_screen).help(tl!(
-                        "On: Astroword opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document."
+                    vec![b("general.startScreen", tl!("Show the Start screen when Astro Word starts"), app.ui.start_screen).help(tl!(
+                        "On: Astro Word opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document."
                     ))],
                 ),
                 GroupSpec::new(
@@ -457,7 +457,7 @@ impl PreferencesModel for OptionsModel<'_> {
                 GroupSpec::new(Some(tl!("Save documents")), {
                     // The browser can't write to the user's files, so AutoSave can't be turned on there (#176).
                     let autosaving = !browser && app.autosave && app.autosave_choice != Some(false);
-                    let row = b("save.autosave", tl!("AutoSave documents you have saved in Astroword"), autosaving).enabled(!browser);
+                    let row = b("save.autosave", tl!("AutoSave documents you have saved in Astro Word"), autosaving).enabled(!browser);
                     vec![row.help(if browser {
                         &s.autosave_reason
                     } else {
@@ -587,7 +587,7 @@ impl PreferencesModel for OptionsModel<'_> {
                         tl!("Display server:"),
                         RowKind::choice(app.ui.display_server.code(), entries(DisplayServer::ALL.iter().map(|d| (d.code(), name(d))))),
                     )
-                    .help(tl!("Applies the next time Astroword starts.")),
+                    .help(tl!("Applies the next time Astro Word starts.")),
                 ],
             ));
         }
@@ -958,18 +958,18 @@ fn language_name(lang: wordcraft_engine::proof::ProofLang) -> &'static str {
 fn default_app_row(app: &mut WordApp, ui: &mut Ui) -> bool {
     if app.services.make_default_app.is_some() {
         let hint = if cfg!(target_os = "windows") {
-            tl!("Opens Settings › Default apps, where you choose Astroword for .docx and the other document types.")
+            tl!("Opens Settings › Default apps, where you choose Astro Word for .docx and the other document types.")
         } else {
-            tl!("Opens .docx, .doc, .rtf and .odt files and Word templates with Astroword from now on.")
+            tl!("Opens .docx, .doc, .rtf and .odt files and Word templates with Astro Word from now on.")
         };
-        let clicked = Button::new(tl!("Make Astroword the default for Word documents…")).tooltip(hint).show(ui).clicked();
+        let clicked = Button::new(tl!("Make Astro Word the default for Word documents…")).tooltip(hint).show(ui).clicked();
         // Only a person's click changes system defaults: an automation client's pass does not.
         if clicked && !WindowHost::of(ui.ctx()).injected_pass() {
             let _ = app.make_default_app();
             return true;
         }
     } else if cfg!(target_os = "macos") {
-        Text::new(tl!("To open Word documents with Astroword by default: select one in Finder, choose File › Get Info, pick Astroword under Open with, then click Change All."))
+        Text::new(tl!("To open Word documents with Astro Word by default: select one in Finder, choose File › Get Info, pick Astro Word under Open with, then click Change All."))
             .role(TypeRole::Caption)
             .shade(Shade::Faint)
             .show(ui);

@@ -486,7 +486,7 @@ pub(crate) fn embedded_host(ctx: &egui::Context) {
 
 #[cfg(test)]
 fn install_test_host(ctx: &egui::Context, i18n: std::sync::Arc<I18n>, lang: craft::i18n::Lang) {
-    craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft", name: "Astroword", version: "0" }).i18n(i18n).lang(lang).install(ctx);
+    craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft", name: "Astro Word", version: "0" }).i18n(i18n).lang(lang).install(ctx);
 }
 
 /// For a test that needs the embedded catalogs: `false`, with a note, when none were embedded

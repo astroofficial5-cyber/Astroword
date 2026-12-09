@@ -944,7 +944,7 @@ impl WordApp {
             // MCP get an error.
             "ui.makeDefaultApp" => {
                 return Some(Err(
-                    "making Astroword the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
+                    "making Astro Word the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
                         .into(),
                 ));
             }
@@ -1063,15 +1063,15 @@ impl WordApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn make_default_app(&mut self) -> Result<Value, String> {
         let Some(hook) = self.services.make_default_app.as_ref() else {
-            return Err("Astroword can't change the default apps here; use your system's settings".into());
+            return Err("Astro Word can't change the default apps here; use your system's settings".into());
         };
         match hook() {
             Ok(DefaultApp::SettingsOpened) => {
-                self.status(tl!("In Default apps, choose Astroword for the document types you want it to open."));
+                self.status(tl!("In Default apps, choose Astro Word for the document types you want it to open."));
                 Ok(json!({"settingsOpened": true}))
             }
             Ok(DefaultApp::MadeDefault) => {
-                self.status(tl!("Astroword is now the default app for Word documents."));
+                self.status(tl!("Astro Word is now the default app for Word documents."));
                 Ok(json!({"default": true}))
             }
             Err(e) => {
@@ -1081,8 +1081,8 @@ impl WordApp {
                     _ => "",
                 };
                 let msg = match e.text() {
-                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "Astroword"), ("error", detail)]),
-                    None => i18n::fmt(tl!("Couldn't make Astroword the default: {error}"), &[("error", detail)]),
+                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "Astro Word"), ("error", detail)]),
+                    None => i18n::fmt(tl!("Couldn't make Astro Word the default: {error}"), &[("error", detail)]),
                 };
                 self.status(msg.clone());
                 Err(msg)

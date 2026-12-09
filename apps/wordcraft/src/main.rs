@@ -282,7 +282,7 @@ fn app_icon() -> Option<egui::IconData> {
 }
 
 const USAGE: &str = "\
-wordcraft — the Astroword desktop app
+wordcraft — the Astro Word desktop app
 
 USAGE:
   wordcraft [--sample] [--control PORT] [--control-token TOKEN | --control-token-file PATH] [FILE…]
@@ -420,7 +420,7 @@ fn report_launch_profile_error(error: &str) {
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title("Astroword Nightly")
+            .set_title("Astro Word Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -553,7 +553,7 @@ fn main() -> eframe::Result {
     // First, so the panic hook (set once, by this call; the later one only gives it the crash-log
     // folder) and every start-up warning are recorded.
     let logger = logs::install(LogNames::new("wordcraft"));
-    crash::install("Astroword", env!("CARGO_PKG_VERSION"), None);
+    crash::install("Astro Word", env!("CARGO_PKG_VERSION"), None);
     #[cfg(target_os = "linux")]
     if let Some(e) = start_over_failed {
         log::error!("couldn't start again without another program's AppImage variables, so the self-update is off in this window: {e}");
@@ -643,7 +643,7 @@ fn main() -> eframe::Result {
     // Nightly runs the Launcher's documents only: no control server, token file or automation
     // switch, and none inherited from a stable launch's environment.
     if launch_profile::current().is_nightly() && (control.port.is_some() || control.token.is_some() || control.token_file.is_some()) {
-        complain(format_args!("a Astroword Nightly window does not start a control server; open documents through Astroword Launcher"));
+        complain(format_args!("a Astro Word Nightly window does not start a control server; open documents through Astroword Launcher"));
         std::process::exit(2);
     }
     let nightly = launch_profile::current().is_nightly();
@@ -656,8 +656,8 @@ fn main() -> eframe::Result {
         match settings_dir.as_ref().filter(|_| prefs::enabled()).map(|d| d.join("logs")) {
             Some(dir) => match logger.attach_dir(&dir) {
                 Ok(path) => {
-                    crash::install("Astroword", env!("CARGO_PKG_VERSION"), Some(dir));
-                    log::info!("Astroword {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
+                    crash::install("Astro Word", env!("CARGO_PKG_VERSION"), Some(dir));
+                    log::info!("Astro Word {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
                 }
                 // Standard error only by now (`attach_dir` gave up on the file).
                 Err(e) => log::warn!("no log file: {e}"),
@@ -749,7 +749,7 @@ fn main() -> eframe::Result {
         }
     };
     let session_health_warning: Option<String> = health_unavailable.then(|| {
-        "Astroword Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+        "Astro Word Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
             .to_string()
     });
     let previous_nightly_unclean = nightly_record.as_ref().is_some_and(nightly_session::Session::previous_unclean);
@@ -886,7 +886,7 @@ fn main() -> eframe::Result {
                     control_server = Some(token_file);
                     craft::automation::agents::AgentLink::from_launch(listening)
                 }
-                None => craft::automation::agents::AgentLink::new(settings_dir, format!("Astroword {}", env!("CARGO_PKG_VERSION"))),
+                None => craft::automation::agents::AgentLink::new(settings_dir, format!("Astro Word {}", env!("CARGO_PKG_VERSION"))),
             };
             let switch = craft::automation::agents::AgentSwitch::watch(wordcraft_ui_egui::agents::LAUNCHER_APP_ID, {
                 let ctx = ctx.clone();
@@ -916,7 +916,7 @@ fn main() -> eframe::Result {
         }
         if previous_nightly_unclean {
             app.status_long(
-                    "The previous Astroword Nightly session did not finish normally. You can report a problem from Help › About. No diagnostics have been sent.",
+                    "The previous Astro Word Nightly session did not finish normally. You can report a problem from Help › About. No diagnostics have been sent.",
                 );
             noticed_in_window.store(true, std::sync::atomic::Ordering::Relaxed);
         }
@@ -1285,7 +1285,7 @@ mod smoke {
         run.settle();
         assert!(run.app.app.dialog_host_mut().shows_modal());
         let tree = run.frames.tree();
-        for label in ["Astroword", "Contributors", "Models", "Language data"] {
+        for label in ["Astro Word", "Contributors", "Models", "Language data"] {
             assert!(tree.keys().into_iter().any(|key| craft::ui::testing::access::name(&tree, key) == Some(label)), "About exposes {label}");
         }
         run.step(vec![egui::Event::Key {

@@ -253,18 +253,18 @@ fn recent_paths_inside_home_contract_and_expand() {
     // Round-trip through WordApp::prefs / apply_prefs using the process home directory.
     let real_home = super::home_dir();
     if let Some(real_home) = real_home {
-        let doc = real_home.join("AstrowordSyncTest").join("notes.docx");
+        let doc = real_home.join("Astro WordSyncTest").join("notes.docx");
         let doc_str = doc.to_string_lossy().into_owned();
         let mut a = app();
         a.ui.recent = vec![doc_str.clone(), "/tmp/outside.docx".into()];
         let saved = a.prefs();
-        assert_eq!(saved.recent, vec!["~/AstrowordSyncTest/notes.docx".to_string(), "/tmp/outside.docx".to_string()]);
+        assert_eq!(saved.recent, vec!["~/Astro WordSyncTest/notes.docx".to_string(), "/tmp/outside.docx".to_string()]);
 
         let mut loaded = saved;
         loaded.recent.push(doc_str.clone());
         a.apply_prefs(loaded);
         assert_eq!(a.ui.recent, vec![doc_str, "/tmp/outside.docx".to_string()]);
-        assert!(a.run("ui.recentRemove", json!({"path": "~/AstrowordSyncTest/notes.docx"})).is_ok());
+        assert!(a.run("ui.recentRemove", json!({"path": "~/Astro WordSyncTest/notes.docx"})).is_ok());
         assert_eq!(a.ui.recent, vec!["/tmp/outside.docx".to_string()]);
     }
 }

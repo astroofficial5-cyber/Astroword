@@ -112,7 +112,7 @@ impl Session {
             goal_x,
             page_hint,
             registry,
-            author: "Astroword User".into(),
+            author: "Astro Word User".into(),
             initials: String::new(),
             painter: None,
             copied_format: None,

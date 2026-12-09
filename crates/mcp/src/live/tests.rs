@@ -66,7 +66,7 @@ fn serve_window(settings: &std::path::Path) -> mpsc::Receiver<Value> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    write_connection(settings, &Connection::new(port, token_file, "Astroword test")).unwrap();
+    write_connection(settings, &Connection::new(port, token_file, "Astro Word test")).unwrap();
     let (first, frames) = mpsc::channel();
     std::thread::spawn(move || {
         for stream in listener.incoming() {

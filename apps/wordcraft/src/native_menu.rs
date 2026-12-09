@@ -4,9 +4,9 @@ use craft::menu::{CommandRef, Gate, Item, ItemRole, Layout, LayoutOptions, Menu,
 use serde_json::json;
 use wordcraft_ui_egui::{WordApp, i18n};
 
-const APP_NAME: &str = "Astroword";
-const ABOUT: &str = "About Astroword";
-const QUIT: &str = "Quit Astroword";
+const APP_NAME: &str = "Astro Word";
+const ABOUT: &str = "About Astro Word";
+const QUIT: &str = "Quit Astro Word";
 
 /// The application menu, with `tr` the translation of an English string.
 pub(super) fn layout(tr: &dyn Fn(&'static str) -> String) -> Layout {
@@ -47,7 +47,7 @@ pub(super) fn install(ctx: &egui::Context, app: &WordApp) -> Option<NativeMenu> 
     if let Some(menu) = &mut menu {
         menu.set_modal_rules(modal_rules());
     } else {
-        log::warn!("the Astroword application menu could not be installed");
+        log::warn!("the Astro Word application menu could not be installed");
     }
     menu
 }
@@ -97,10 +97,10 @@ mod tests {
     /// The catalogs translate "About Astroword" and have no "About {app}" row.
     #[test]
     fn about_shows_the_catalogs_translation() {
-        let translate = |s: &'static str| if s == "About Astroword" { "Über Astroword".to_owned() } else { s.to_owned() };
+        let translate = |s: &'static str| if s == "About Astro Word" { "Über Astro Word".to_owned() } else { s.to_owned() };
         let layout = layout(&translate);
         let about = layout.bar.items().into_iter().find(|item| item.role == Some(ItemRole::About)).unwrap();
-        assert_eq!(about.label, "Über Astroword");
+        assert_eq!(about.label, "Über Astro Word");
     }
 
     /// ⌘Q and the menu's Quit run `ui.quit`, which asks about unsaved documents; craft's built-in Quit only closes the root window (#8709).

@@ -1,6 +1,6 @@
 name: Nightly build check
 
-# Builds the unsigned Astroword Nightly the way the producer does (packaging/linux/nightly.sh,
+# Builds the unsigned Astro Word Nightly the way the producer does (packaging/linux/nightly.sh,
 # packaging/windows/package.ps1 -Nightly, packaging/macos/nightly.sh) and checks each archive as the
 # Launcher unpacks it. No secrets and no environment: the real Nightly is signed by the shared
 # release-ref signer (craft-common-actions), which calls packaging/macos/nightly-sign.sh and the

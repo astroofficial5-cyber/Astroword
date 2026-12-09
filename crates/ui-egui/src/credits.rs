@@ -75,6 +75,8 @@ pub fn about_info() -> AboutInfo {
 const APP_NAME: &str = "ASTRO WORD";
 /// Where a user writes for support; the About tab shows it as a mail link.
 const SUPPORT_EMAIL: &str = "astrosupporteam@gmail.com";
+/// The developer's own page.
+const DEVELOPER_URL: &str = "https://github.com/astroofficial5-cyber";
 /// This project's own page.
 const PROJECT_URL: &str = "https://github.com/astroofficial5-cyber/Astroword";
 
@@ -103,6 +105,7 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, commit: Option<&st
         .links([
             // Opens only after a click; nothing is collected or sent automatically.
             AboutLink::new(SUPPORT_EMAIL.to_string(), format!("mailto:{SUPPORT_EMAIL}")),
+            AboutLink::new("github.com/astroofficial5-cyber".to_string(), DEVELOPER_URL.to_string()),
             AboutLink::new("github.com/astroofficial5-cyber/Astroword".to_string(), PROJECT_URL.to_string()),
         ])
         .built_with("\u{a9} 2026 Astro \u{b7} Developer: Astro \u{b7} MIT OR Apache-2.0".to_string())

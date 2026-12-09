@@ -95,7 +95,7 @@ impl WordApp {
 /// for Updates shows.
 #[cfg(not(target_arch = "wasm32"))]
 fn refused_check() -> craft::update::updater::CheckSource {
-    let why = tl!("Updates are off in this window: Astroword was started with another program's AppImage settings. Start Astroword from its own menu entry to update it.")
+    let why = tl!("Updates are off in this window: Astro Word was started with another program's AppImage settings. Start Astro Word from its own menu entry to update it.")
         .to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }
@@ -103,7 +103,7 @@ fn refused_check() -> craft::update::updater::CheckSource {
 /// A check whose only answer is that the Launcher owns this build's updates.
 #[cfg(not(target_arch = "wasm32"))]
 fn launcher_check() -> craft::update::updater::CheckSource {
-    let why = "Updates for Astroword Nightly are managed by Astroword Launcher. Open Astroword Launcher to update it.".to_string();
+    let why = "Updates for Astro Word Nightly are managed by Astroword Launcher. Open Astroword Launcher to update it.".to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }
 

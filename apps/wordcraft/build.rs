@@ -48,10 +48,10 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly { "Astroword Nightly" } else { "Astroword" })
-        .set("FileDescription", if nightly { "Astroword Nightly word processor" } else { "Astroword word processor" })
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the Astroword authors. MIT OR Apache-2.0.")
+        .set("ProductName", if nightly { "Astro Word Nightly" } else { "Astro Word" })
+        .set("FileDescription", if nightly { "Astro Word Nightly word processor" } else { "Astro Word word processor" })
+        .set("CompanyName", "Astro")
+        .set("LegalCopyright", "Copyright (c) 2026 Astro. MIT OR Apache-2.0.")
         .set("OriginalFilename", "wordcraft.exe")
         .set("InternalName", "wordcraft");
     if nightly {

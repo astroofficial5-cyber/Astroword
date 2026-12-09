@@ -33,7 +33,7 @@ switch is on:
   A session that went headless stays headless, so documents don't move under the agent.
 
 Without the suite's `AI-MCP` flag (`Astroword/flags.toml`) the launcher's switch means nothing and
-`mcp` works as below. A Astroword Nightly window takes no agents.
+`mcp` works as below. A Astro Word Nightly window takes no agents.
 
 ## Headless
 

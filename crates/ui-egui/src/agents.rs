@@ -29,7 +29,7 @@ use crate::{WordApp, i18n};
 /// The id the Astroword Launcher's app list names Astroword by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
 /// Astroword's name in its default agent folder, `Documents/Astroword/Agents/Astroword`.
-pub const AGENT_APP_NAME: &str = "Astroword";
+pub const AGENT_APP_NAME: &str = "Astro Word";
 /// The settings section and Options page the agent settings live in.
 pub const PAGE: &str = "integrations";
 
