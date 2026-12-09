@@ -949,7 +949,7 @@ impl WordApp {
                 ));
             }
             "ui.discord" => {
-                self.canvas.open_url = Some("https://discord.gg/artcraft".into());
+                self.canvas.open_url = Some("https://github.com/astroofficial5-cyber/Astroword".into());
                 json!({})
             }
             "ui.caretAnimation" => {
