@@ -36,6 +36,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("geom", Class::Layer(0)),
     ("control-key", Class::Standalone),
     ("validate", Class::Standalone),
+    ("quran", Class::Standalone),
+    ("bookkit", Class::Standalone),
     ("doc", Class::Layer(1)),
     ("fonts", Class::Layer(1)),
     ("layout", Class::Layer(2)),
@@ -54,6 +56,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("cli", Class::Exempt),
     ("web", Class::Exempt),
     ("xtask", Class::Exempt),
+    ("astroword-min", Class::Exempt),
 ];
 
 /// Explicit orderings *within* a layer (earlier may be used by later):
