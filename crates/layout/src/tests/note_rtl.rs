@@ -25,7 +25,7 @@ fn a_footnote_keeps_the_body_on_the_page() {
         }
         let note = Paragraph::with_text("١ التخريج", Default::default());
         let id = d.add_part(PartKind::Footnote, vec![para_block(note)]);
-        d.insert_object(&Pos::body(0, 3), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
+        d.insert_object(&Pos::body(0, 2), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
             .unwrap();
         let l = lay(&d);
         let counts = body_lines(&l);
