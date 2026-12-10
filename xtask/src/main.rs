@@ -195,10 +195,6 @@ fn cmd_wasm() -> Result<(), String> {
     Ok(())
 }
 
-/// Test targets for the test build. Examples are left out so they aren't
-/// linked; clippy `--all-targets` still compiles them.
-const TEST_TARGETS: [&str; 4] = ["--workspace", "--lib", "--bins", "--tests"];
-
 fn nextest_available() -> bool {
     cargo().args(["nextest", "--version"]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
 }
@@ -227,18 +223,27 @@ fn cmd_i18n_report() -> Result<(), String> {
     test_run(&["-E", I18N_AUDIT_FILTER, "--no-capture"], &["--exact", I18N_AUDIT, "--nocapture"])
 }
 
-/// A test run over `TEST_TARGETS`, with nextest arguments or, without nextest, libtest arguments.
-/// Every run builds the same targets, so a second run reuses the first one's build.
+/// A test run over one package at a time (see `cmd_clippy`: `--workspace` unifies features across
+/// packages, which builds a dependency two ways and fails with E0050). `nextest` and `libtest`
+/// are the same filter arguments for every package.
 fn test_run(nextest: &[&str], libtest: &[&str]) -> Result<(), String> {
-    let mut c = cargo();
-    if nextest_available() {
-        c.args(["nextest", "run"]).args(TEST_TARGETS).args(nextest);
-        run(c, &format!("cargo nextest run {} {}", TEST_TARGETS.join(" "), nextest.join(" ")))
-    } else {
+    let packages = workspace_packages()?;
+    let use_nextest = nextest_available();
+    if !use_nextest {
         eprintln!("note: cargo-nextest is not installed, running cargo test (cargo install cargo-nextest --locked)");
-        c.arg("test").args(TEST_TARGETS).arg("--").args(libtest);
-        run(c, &format!("cargo test {} -- {}", TEST_TARGETS.join(" "), libtest.join(" ")))
     }
+    for (i, pkg) in packages.iter().enumerate() {
+        let mut c = cargo();
+        let label = format!("({}/{}) {pkg}", i + 1, packages.len());
+        if use_nextest {
+            c.args(["nextest", "run", "-p", pkg, "--lib", "--bins", "--tests"]).args(nextest);
+            run(c, &format!("cargo nextest run -p {pkg} {label}"))?;
+        } else {
+            c.args(["test", "-p", pkg, "--lib", "--bins", "--tests", "--"]).args(libtest);
+            run(c, &format!("cargo test -p {pkg} {label}"))?;
+        }
+    }
+    Ok(())
 }
 
 /// nextest does not run doctests.
