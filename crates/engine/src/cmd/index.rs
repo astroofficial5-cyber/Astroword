@@ -1103,7 +1103,7 @@ End.",
 ",
             );
         assert!(text.contains("Kilns are hot."), "the text before the index survives: {text:?}");
-        assert!(text.contains("Kilns, 1"), "Update Index generated an entry: {text:?}");
+        assert!(text.contains("Kilns\t1"), "Update Index generated an entry: {text:?}");
     }
 
     #[test]

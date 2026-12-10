@@ -153,7 +153,7 @@ fn index_and_figures() {
     s.run("text.newParagraph", &json!({})).unwrap();
     s.run("references.index", &json!({})).unwrap();
     let t = s.doc.plain_text(StoryRef::Body);
-    assert!(t.contains("Kilns, 1") && t.contains("Presses, 1"), "{t}");
+    assert!(t.contains("Kilns\t1") && t.contains("Presses\t1"), "{t}");
     s.run("caret.docStart", &json!({})).unwrap();
     s.run("references.caption", &json!({"label": "Figure", "text": "The kiln"})).unwrap();
     s.run("caret.docEnd", &json!({})).unwrap();
