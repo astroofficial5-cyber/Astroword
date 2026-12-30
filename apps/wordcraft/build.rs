@@ -1,4 +1,4 @@
-//! Windows only: embed the app icon and version info (VERSIONINFO) into `wordcraft.exe`, so it
+//! Windows only: embed the app icon and version info (VERSIONINFO) into `astroword.exe`, so it
 //! shows in Explorer, the taskbar, the Start menu and Alt-Tab.
 //!
 //! The build channel (`WORDCRAFT_BUILD_CHANNEL`) is decided here, before any code is compiled: a
@@ -48,11 +48,11 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly { "Astro Word Nightly" } else { "Astro Word" })
-        .set("FileDescription", if nightly { "Astro Word Nightly word processor" } else { "Astro Word word processor" })
+        .set("ProductName", if nightly { "Astroword Nightly" } else { "Astroword" })
+        .set("FileDescription", if nightly { "Astroword Nightly word processor" } else { "Astroword word processor" })
         .set("CompanyName", "Astro")
         .set("LegalCopyright", "Copyright (c) 2026 Astro. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "wordcraft.exe")
+        .set("OriginalFilename", "astroword.exe")
         .set("InternalName", "wordcraft");
     if nightly {
         // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
@@ -63,6 +63,6 @@ fn main() {
             eprintln!("embedding Windows resources failed: {e}");
             std::process::exit(1);
         }
-        println!("cargo:warning=wordcraft.exe built without icon/version resources: {e}");
+        println!("cargo:warning=astroword.exe built without icon/version resources: {e}");
     }
 }

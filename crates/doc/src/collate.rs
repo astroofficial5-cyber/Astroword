@@ -356,6 +356,25 @@ fn weight(c: char, rank: u32) -> u32 {
     ((c as u32) << 4).saturating_add(rank)
 }
 
+/// Arabic vocalization and Quranic combining marks do not take part in letter ordering.
+fn is_arabic_diacritic(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0610}'..='\u{061A}'
+            | '\u{064B}'..='\u{065F}'
+            | '\u{0670}'
+            | '\u{06D6}'..='\u{06DC}'
+            | '\u{06DF}'..='\u{06E4}'
+            | '\u{06E7}'..='\u{06E8}'
+            | '\u{06EA}'..='\u{06ED}'
+            | '\u{0898}'..='\u{089F}'
+            | '\u{08CA}'..='\u{08D2}'
+            | '\u{08D3}'..='\u{08E1}'
+            | '\u{08E3}'..='\u{08FF}'
+            | '\u{10EFD}'..='\u{10EFF}'
+    )
+}
+
 /// One collation element: primary weight, secondary weight, the text it covers.
 struct Elem<'a> {
     primary: Vec<u32>,
@@ -376,6 +395,10 @@ fn next_elem<'a>(rest: &'a str, rules: &[Tailor]) -> Option<(Elem<'a>, usize)> {
     let text = rest.get(..n)?;
     if let Some((_, base, mark)) = DECOMP.iter().find(|(x, _, _)| *x == c) {
         return Some((Elem { primary: base.chars().map(|b| weight(b, 0)).collect(), sec: *mark, text, own: false }, n));
+    }
+    // Arabic marks affect pronunciation or recitation, not the order of the base letters.
+    if is_arabic_diacritic(c) {
+        return Some((Elem { primary: Vec::new(), sec: 0, text, own: false }, n));
     }
     // A combining mark adds a secondary difference to the letter before it.
     if ('\u{300}'..='\u{36f}').contains(&c) {
@@ -530,6 +553,19 @@ mod tests {
         assert_eq!(heading_letter("Äpfel", Some("de")).as_deref(), Some("A"));
         assert_eq!(heading_letter("Äpple", Some("sv")).as_deref(), Some("Ä"));
         assert_eq!(heading_letter("", Some("sv")), None);
+    }
+
+    #[test]
+    fn arabic_vocalization_marks_do_not_sort_as_letters() {
+        assert_eq!(collate("سَا", "سَب", Some("ar")), Ordering::Less);
+        assert_eq!(collate("س\u{08F0}ا", "سَب", Some("ar")), Ordering::Less);
+        assert_eq!(collate("س\u{0611}ا", "سَب", Some("ar")), Ordering::Less);
+        let plain = sort_key("سا", Some("ar"));
+        for mark in ['\u{08CA}', '\u{08D2}'] {
+            let vocalized = sort_key(&format!("س{mark}ا"), Some("ar"));
+            assert_eq!(vocalized.primary, plain.primary);
+            assert_eq!(vocalized.secondary, plain.secondary);
+        }
     }
 
     #[test]

@@ -21,7 +21,7 @@ pub const TABS: [&str; 13] =
 pub const CONTEXTUAL_TABS: [&str; 7] =
     ["Table Design", "Table Layout", "Picture Format", "Shape Format", "Equation", "Chart Design", "SmartArt Design"];
 /// The Quick Access Toolbar's commands until the user changes them.
-pub const DEFAULT_QAT: [&str; 3] = ["file.save", "edit.undo", "edit.redo"];
+pub const DEFAULT_QAT: [&str; 4] = ["file.save", "file.exportPdf", "edit.undo", "edit.redo"];
 
 /// Limits on what a (possibly hand-edited) saved layout can hold.
 const MAX_TABS: usize = 64;
@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(tabs[0]["name"], "Writing");
         assert_eq!(tabs[0]["groups"][0]["commands"], json!(["format.bold"]));
         assert!(tabs.iter().any(|t| t["name"] == "Draw" && t["hidden"] == true));
-        assert_eq!(r["qat"], json!(["edit.undo", "edit.redo", "format.bold"]));
+        assert_eq!(r["qat"], json!(["file.exportPdf", "edit.undo", "edit.redo", "format.bold"]));
         // Built-in tabs keep their names and can only be hidden; reserved and unknown names fail.
         assert!(run(json!({"rename": {"tab": "Home", "to": "Start"}})).is_err());
         assert!(run(json!({"remove": {"tab": "Home"}})).is_err());

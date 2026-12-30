@@ -72,7 +72,7 @@ pub fn about_info() -> AboutInfo {
 }
 
 /// The program's name, as the About tab's title.
-const APP_NAME: &str = "ASTRO WORD";
+const APP_NAME: &str = "Astroword";
 /// Where a user writes for support; the About tab shows it as a mail link.
 const SUPPORT_EMAIL: &str = "astrosupporteam@gmail.com";
 /// The developer's own page.
@@ -108,7 +108,10 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, commit: Option<&st
             AboutLink::new("github.com/astroofficial5-cyber".to_string(), DEVELOPER_URL.to_string()),
             AboutLink::new("github.com/astroofficial5-cyber/Astroword".to_string(), PROJECT_URL.to_string()),
         ])
-        .built_with("\u{a9} 2026 Astro \u{b7} Developer: Astro \u{b7} MIT OR Apache-2.0".to_string())
+        .built_with(crate::i18n::fmt(
+            tl!("© {year} {name} · Developer: {name} · {license}"),
+            &[("year", "2026"), ("name", "Astro"), ("license", "MIT OR Apache-2.0")],
+        ))
 }
 
 /// The About dialog opened on `tab`, with the Language data tab after Models (`AboutTab::App(0)`). The name
@@ -129,7 +132,7 @@ mod nightly_about_tests {
     #[test]
     fn nightly_about_names_the_channel_and_keeps_the_full_version_and_commit() {
         let (name, blurb, version) = super::about_text(LaunchIdentity::NightlyV1, Some(COMMIT));
-        assert_eq!(name, "ASTRO WORD");
+        assert_eq!(name, "Astroword");
         assert!(blurb.contains("stays with you"), "the privacy line: {blurb}");
         let package = option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
         assert_eq!(version, format!("{package}\nBuild: {COMMIT}"));
@@ -150,7 +153,7 @@ mod nightly_about_tests {
             assert!(info.links.iter().any(|link| link.url == "mailto:astrosupporteam@gmail.com"), "the support address");
             assert!(info.links.iter().any(|link| link.url == "https://github.com/astroofficial5-cyber/Astroword"), "the project page");
             let (name, _, _) = super::about_text(identity, Some(COMMIT));
-            assert_eq!(name, "ASTRO WORD");
+            assert_eq!(name, "Astroword");
         }
     }
 }

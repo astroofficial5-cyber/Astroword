@@ -854,6 +854,24 @@ mod tests {
     }
 
     #[test]
+    fn quranic_combining_marks_stay_with_arabic_words() {
+        for mark in '\u{0898}'..='\u{089F}' {
+            let text = format!("ب{mark}ت");
+            let p = Paragraph::with_text(&text, CharProps::default());
+            assert_eq!(p.word_at(2), (0, text.len()), "double-click selection includes {mark:?}");
+            assert_eq!(p.word_end(0), text.len(), "Ctrl+Right crosses {mark:?}");
+            assert_eq!(p.word_start(text.len()), 0, "Ctrl+Left crosses {mark:?}");
+        }
+        for mark in '\u{08CA}'..='\u{08D2}' {
+            let text = format!("ب{mark}ت");
+            let p = Paragraph::with_text(&text, CharProps::default());
+            assert_eq!(p.word_at(2), (0, text.len()), "double-click selection includes {mark:?}");
+            assert_eq!(p.word_end(0), text.len(), "Ctrl+Right crosses {mark:?}");
+            assert_eq!(p.word_start(text.len()), 0, "Ctrl+Left crosses {mark:?}");
+        }
+    }
+
+    #[test]
     fn word_at_takes_a_typographic_apostrophe_like_a_straight_one() {
         // Byte offsets: `’` is three bytes. Word: `don’t ` (#6517).
         let p = Paragraph::with_text("don’t stop", CharProps::default());

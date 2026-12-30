@@ -331,7 +331,7 @@ impl Numbering {
         let first = want.first()?;
         self.nums
             .iter()
-            .find(|n| self.abstract_of(n.id).and_then(|a| a.levels.first()).is_some_and(|l| l.format == first.format && l.text == first.text))
+            .find(|n| self.abstract_of(n.id).and_then(|a| n.level(Some(a), 0)).is_some_and(|l| l.format == first.format && l.text == first.text))
             .map(|n| n.id)
     }
 }
@@ -912,6 +912,20 @@ mod tests {
         let b = n.add_list(ListKind::Bullet);
         assert_eq!(c.next_label(&n, b, 0).unwrap().0, "•");
         assert_eq!(n.find_kind(ListKind::Bullet), Some(b));
+    }
+
+    #[test]
+    fn find_kind_uses_the_list_instances_first_level_override() {
+        let mut n = Numbering::default();
+        let custom = n.add_list(ListKind::Bullet);
+        let custom_level = levels_for(ListKind::BulletChar('+')).remove(0);
+        n.nums.iter_mut().find(|num| num.id == custom).unwrap().level_overrides = vec![(0, custom_level)];
+
+        assert_eq!(n.find_kind(ListKind::Bullet), None);
+        assert_eq!(n.find_kind(ListKind::BulletChar('+')), Some(custom));
+
+        let standard = n.add_list(ListKind::Bullet);
+        assert_eq!(n.find_kind(ListKind::Bullet), Some(standard));
     }
 
     #[test]

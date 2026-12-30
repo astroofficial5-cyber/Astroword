@@ -1,6 +1,7 @@
 mod comment_ids;
 mod content_controls;
 mod date_fields;
+mod hadith_docx;
 mod macro_packages;
 mod odt_charts;
 mod odt_fields;
@@ -10,11 +11,13 @@ mod odt_password;
 #[cfg(not(target_arch = "wasm32"))]
 mod odt_sections;
 mod odt_toc;
+mod quran_docx;
 mod recovery_format;
 #[cfg(not(target_arch = "wasm32"))]
 mod rtf_sections;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_save;
 mod three_column_headers;
+mod typed_indexes_docx;
 
 mod ref_paragraph_numbers;

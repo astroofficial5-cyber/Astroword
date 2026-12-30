@@ -21,5 +21,9 @@ pub fn parse(text: &str) -> craft_flow::Flow {
 }
 
 pub fn export(doc: &Document) -> Result<String, String> {
-    Ok(craft_latex::export(&to_shared(doc)?))
+    let tex = craft_latex::export(&to_shared(doc)?);
+    let Some((header, rest)) = tex.split_once('\n') else {
+        return Ok(tex);
+    };
+    if header.starts_with("% Written by ") { Ok(format!("% Written by Astroword\n{rest}")) } else { Ok(tex) }
 }

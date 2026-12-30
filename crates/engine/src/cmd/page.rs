@@ -646,11 +646,8 @@ const BOOK_GUTTER: f32 = 28.35;
 /// Change paper size of the selected section(s) to the given dimensions or preset name.
 fn size(s: &mut Session, v: &Value) -> CmdResult {
     let (w, h) = if let Some(n) = p::str(v, "name") {
-        let (_, w, h) = wordcraft_geom::PAPER_SIZES
-            .iter()
-            .find(|(name, _, _)| name.eq_ignore_ascii_case(n))
-            .ok_or_else(|| CmdError::Params(format!("unknown paper `{n}`")))?;
-        (*w, *h)
+        let (_, w, h) = wordcraft_geom::paper_by_name(n).ok_or_else(|| CmdError::Params(format!("unknown paper `{n}`")))?;
+        (w, h)
     } else {
         (p::req_f32(v, "width")?, p::req_f32(v, "height")?)
     };
@@ -661,17 +658,17 @@ fn size(s: &mut Session, v: &Value) -> CmdResult {
     if s.sel.focus.story != wordcraft_doc::StoryRef::Body {
         let _ = s.layout();
     }
+    let preset = p::str(v, "name").and_then(wordcraft_geom::paper_by_name).is_some_and(|(n, _, _)| n == BOOK_PAPER);
     let sections = s.doc.sections();
     let fits = |block: usize| {
-        sections
-            .iter()
-            .find(|(e, _)| *e == block)
-            .is_none_or(|(_, x)| margins_fit(oriented(x), (x.margin_top.abs(), x.margin_bottom.abs(), x.margin_left, x.margin_right), x.gutter))
+        sections.iter().find(|(e, _)| *e == block).is_none_or(|(_, x)| {
+            let gutter = if preset && x.gutter == 0.0 { BOOK_GUTTER } else { x.gutter };
+            margins_fit(oriented(x), (x.margin_top.abs(), x.margin_bottom.abs(), x.margin_left, x.margin_right), gutter)
+        })
     };
     if !selected_section_ends(s).into_iter().all(fits) {
         return Err(CmdError::Params(MARGINS_DONT_FIT.into()));
     }
-    let preset = p::str(v, "name").and_then(wordcraft_geom::paper_by_name).is_some_and(|(n, _, _)| n == BOOK_PAPER);
     let out = with_sect(s, |x| (x.page_w, x.page_h) = oriented(x));
     // A bound book at this size wants an inside gutter; only a section that has none yet gets
     // the default, so a gutter the author set is never overwritten.

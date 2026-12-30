@@ -155,14 +155,17 @@ fn math_menu_button(ui: &mut Ui, picture: &str, label: &str, body: impl FnMut(&m
     let _ = menu_button(ui, face, tl!(label).to_string(), None, body);
 }
 
-/// The size a symbol is set at. The strip's tiles are 24 pt wide and the picture is fitted to them, so it reads at
+/// The shared size for symbol tiles. The strip's tiles are 24 pt wide and the picture is fitted to them, so it reads at
 /// about 16 pt (11 pt drew a speck).
 const SYMBOL_PT: f32 = 22.0;
+/// `=` is unusually narrow at the shared size, so give only that glyph the small increase needed to read in its tile.
+const EQUALS_SYMBOL_PT: f32 = 24.0;
 
 /// The picture source of one symbol, as a literal run.
 pub(crate) fn symbol_source(c: char, ink: Color32) -> MathSource {
     let nodes = vec![MNode::Run(MRun { text: c.to_string(), lit: true, ..Default::default() })];
-    MathSource::new(nodes, false, SYMBOL_PT, [1, 1], ink).fitted()
+    let pt = if c == '=' { EQUALS_SYMBOL_PT } else { SYMBOL_PT };
+    MathSource::new(nodes, false, pt, [1, 1], ink).fitted()
 }
 
 /// A grid of rendered math tiles, `(name, picture key)` each over its own source, shaped as the sources are;

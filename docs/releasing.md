@@ -10,10 +10,10 @@
 |---|---|---|
 | macOS | universal `Astroword.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
 | Windows | x64, x86 and arm64 `.msi` (one dual-scope package: per-user by default, needs no admin rights; "Everyone on this computer" installs per machine) + portable `.zip` | Azure Trusted Signing (`AZURE_*` secrets) |
-| Linux | x86_64 and aarch64 `.AppImage` (+ `.zsync` for AppImageUpdate), `.flatpak` bundle, `.deb`, `.rpm`, `.tar.gz`; Flathub manifest | checksums |
+| Linux | x86_64 and aarch64 `.AppImage` (+ `.zsync` for AppImageUpdate, including a `wordcraft-...AppImage.zsync` compatibility sidecar for older installs), `.flatpak` bundle, `.deb`, `.rpm`, `.tar.gz`; Flathub manifest | checksums |
 | Linux riscv64 | `.tar.gz` (cross-compiled on `ubuntu-24.04`, glibc >= 2.39; CLI smoke-tested under QEMU) | checksums |
 | FreeBSD 15.1+ | x86_64 and aarch64 `.tar.gz` | checksums |
-| Web | `wordcraft-web-<version>.zip` (static site: `index.html`, wasm, glue) | none |
+| Web | `astroword-web-<version>.zip` (static site: `index.html`, wasm, glue) | none |
 
 3. The run drafts a GitHub Release `Astroword v<version>` with `SHA256SUMS.txt`; review and publish it.
 
@@ -44,7 +44,7 @@ policy is installed; it is not the release dry run above.
 What the channel is:
 
 - A build channel: `WORDCRAFT_BUILD_CHANNEL=nightly-v1` (with `WORDCRAFT_VERSION`, `WORDCRAFT_BUILD_SHA`
-  and `WORDCRAFT_BUILD_DATE`) compiles a `Astro Word Nightly` build with its own version line,
+  and `WORDCRAFT_BUILD_DATE`) compiles an `Astroword Nightly` build with its own version line,
   Windows identity and icon. Unset or `stable` stays the ordinary build.
 - The Launcher protocol: `--launch-profile nightly-v1 --profile-root <abs> -- files`, with
   `--version` answered in both plain and profile form before any state is read. A Nightly build

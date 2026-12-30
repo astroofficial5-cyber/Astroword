@@ -80,9 +80,10 @@ fn grouped_digits(int: &str, groups: &[char]) -> Option<String> {
 /// separator is the language's; group separators are spaces (and `.` or `'` where the decimal
 /// separator is a comma, `,` or `'` where it is a point) between groups of three digits. A
 /// currency sign or short currency word is ignored, and so is a trailing `%` (`12 %` is 12, as
-/// table sort reads it). In comma languages a lone `.` that cannot be a group separator (`1.5`)
-/// is read as a decimal point. A trailing separator with no digits after it (`1.`, an ordinal
-/// in a numbered column) is the whole number. A minus may be `-`, `−` or an en dash.
+/// table sort reads it). Arabic and Persian digits and their decimal/group separators are accepted.
+/// In comma languages a lone `.` that cannot be a group separator (`1.5`) is read as a decimal
+/// point. A trailing separator with no digits after it (`1.`, an ordinal in a numbered column) is
+/// the whole number. A minus may be `-`, `−` or an en dash.
 pub fn parse_number(s: &str, lang: Option<&str>) -> Option<f64> {
     let dec = decimal_separator(lang);
     let s = s.trim();
@@ -98,6 +99,8 @@ pub fn parse_number(s: &str, lang: Option<&str>) -> Option<f64> {
     if body.is_empty() || body.len() > 400 {
         return None;
     }
+    let normalized = normalize_arabic_number(body, dec);
+    let body = normalized.as_str();
     let mut groups: Vec<char> = SPACES.to_vec();
     groups.extend(['\'', '\u{2019}']);
     groups.push(if dec == ',' { '.' } else { ',' });
@@ -125,6 +128,19 @@ pub fn parse_number(s: &str, lang: Option<&str>) -> Option<f64> {
         return None;
     }
     Some(if neg { -v } else { v })
+}
+
+fn normalize_arabic_number(s: &str, decimal: char) -> String {
+    let grouping = if decimal == ',' { '.' } else { ',' };
+    s.chars()
+        .map(|c| match c {
+            '\u{0660}'..='\u{0669}' => char::from(b'0' + (c as u32 - 0x0660) as u8),
+            '\u{06f0}'..='\u{06f9}' => char::from(b'0' + (c as u32 - 0x06f0) as u8),
+            '\u{066b}' => decimal,
+            '\u{066c}' => grouping,
+            _ => c,
+        })
+        .collect()
 }
 
 /// Write `v` the way language `lang` writes a formula result: whole numbers without decimals,
@@ -239,6 +255,15 @@ mod tests {
         assert_eq!(format_number(-0.0, None), "0");
         assert_eq!(decimal_separator(Some("de-CH")), '.');
         assert_eq!(decimal_separator(Some("de-DE")), ',');
+    }
+
+    #[test]
+    fn arabic_and_persian_digits_use_localized_separators() {
+        let ar = Some("ar-EG");
+        assert_eq!(parse_number("١٬٢٣٤٫٥٠", ar), Some(1234.5));
+        assert_eq!(parse_number("−١٢٫٥", ar), Some(-12.5));
+        assert_eq!(parse_number("۱۲٬۳۴۵٫۶۷", ar), Some(12345.67));
+        assert_eq!(parse_number("١٢.٥", ar), Some(12.5));
     }
 
     #[test]

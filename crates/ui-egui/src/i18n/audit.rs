@@ -166,8 +166,7 @@ fn fresh_app(ctx: &egui::Context) -> WordApp {
     // Read Aloud holds each sentence instead of starting the system's speech engine: no sound on
     // machines that have one, and no worker thread failing at its own pace on machines that don't.
     app.session.read_aloud.backend = wordcraft_engine::speech::Backend::Hold;
-    // Help › Check for Updates answers "up to date" instead of asking GitHub, whose rate limit
-    // would otherwise put the updater's error text on screen.
+    // Update checks are stubbed in tests, so an accidental check stays offline.
     #[cfg(not(target_arch = "wasm32"))]
     app.stub_update_check();
     // Fonts install over the first frames.
@@ -266,6 +265,9 @@ impl<'a> Exempt<'a> {
         for m in crate::credits::MODELS {
             names.extend([m.company, m.model, m.version].map(str::to_string));
         }
+        // About-tab link labels are addresses and project identifiers, not interface wording.
+        let about = crate::credits::about_info();
+        names.extend(about.links.into_iter().map(|link| link.label.as_str().to_owned()));
         // The spelling/grammar suggestions popup (#3340): dictionary and grammar-rule words, not
         // interface text.
         if let Some(sugg) = app.canvas.context_issue.as_ref().and_then(|i| i.get("suggestions")).and_then(Value::as_array) {
@@ -327,7 +329,7 @@ impl<'a> Exempt<'a> {
             || plain.starts_with('@') // contributor handles
             || plain.starts_with("Style") || plain.starts_with("Table Style ") // a new style's default name
             || plain.contains('┬') || plain.contains('\u{2061}') // equation input (UnicodeMath), drawn as math
-            || matches!(plain, "Astro Word" | "Astro Word User" | "Discord" | "https://" | "auto" | "I. II. III." | "i. ii. iii." | "I, II, III, …" | "i, ii, iii, …")
+            || matches!(plain, "Astroword" | "Astroword User" | "Discord" | "https://" | "auto" | "I. II. III." | "i. ii. iii." | "I, II, III, …" | "i, ii, iii, …")
             || plain == "CONFIDENTIAL" // the watermark dialog's text: document content, kept as typed
             || plain == "Figure 1" // the caption dialog's sample: the label goes into the document as is
             || clock_text(plain) // the Date and Time preview: formatted from the clock
@@ -377,7 +379,7 @@ fn egui_debug_warnings_are_not_interface_text() {
 }
 
 /// Runtime data is exempt (links, the clock's dates and times), wording is not (#7463), and
-/// Check for Updates never reaches the network.
+/// Check for Updates stays inert in this application.
 #[test]
 fn runtime_data_is_exempt_and_wording_is_not() {
     let ctx = crate::test_harness::context();
@@ -396,21 +398,9 @@ fn runtime_data_is_exempt_and_wording_is_not() {
     assert!(!exempt.allows(&app, "Performance warnings should be translated"));
     assert!(!exempt.allows(&app, "See https://example.com now"), "a sentence with a link is not a link");
     assert!(!exempt.allows(&app, "11/22/1999 5:28:50 PM"), "a time before the audit began is not the preview");
-    // A stubbed check finds no update and puts no updater error on screen.
-    app.run("help.checkForUpdates", json!({})).expect("Check for Updates runs");
     let calls = app.updates_rt.stub_calls.clone();
-    // The check runs on a worker thread: draw at least 30 frames, then until it has run (a loaded
-    // runner can be slow to start the thread, so the cap is wall-clock time, not a frame count).
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    for n in 0.. {
-        let drawn = frame(&ctx, &mut app);
-        assert!(drawn.iter().all(|t| !t.contains("request limit")), "{drawn:?}");
-        if n >= 30 && (calls.load(std::sync::atomic::Ordering::SeqCst) > 0 || std::time::Instant::now() > deadline) {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1, "the check went through the stub, not GitHub");
+    assert_eq!(app.run("help.checkForUpdates", json!({})).unwrap(), Value::Null, "the disabled command is inert");
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0, "the updater was not started");
 }
 
 /// Fails on interface text drawn without going through the catalog, listed per UI state, and

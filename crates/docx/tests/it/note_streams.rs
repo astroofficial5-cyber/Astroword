@@ -42,15 +42,36 @@ fn an_undefined_stream_is_normalized_to_zero() {
 #[test]
 fn a_stream_keeps_its_layer_through_a_round_trip() {
     use wordcraft_doc::para::NoteKind;
-    use wordcraft_doc::{InlineObject, NoteStream, PartKind, Pos};
+    use wordcraft_doc::section::{NoteProps, NoteRestart, NumFormat};
+    use wordcraft_doc::{InlineObject, NoteSeparators, NoteStream, PartKind, Pos};
     let mut doc = wordcraft_doc::Document::from_text("Alpha");
     doc.last_section.rtl = true;
+    let mut continuation = wordcraft_doc::Paragraph::new();
+    continuation.insert_object(0, InlineObject::note_separator(true), &Default::default()).expect("insert continuation rule");
     let id =
         doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("تخريج الحديث", Default::default()))]);
     if let Some(part) = doc.parts.get_mut(&id) {
         part.stream = 1;
     }
-    doc.note_streams.insert(1, NoteStream { name: "تخريج الحديث".into(), order: 1, ..Default::default() });
+    doc.note_streams.insert(
+        1,
+        NoteStream {
+            name: "تخريج الحديث".into(),
+            order: 1,
+            props: NoteProps {
+                num_fmt: Some(NumFormat::UpperRoman),
+                num_start: Some(7),
+                num_restart: Some(NoteRestart::EachPage),
+                ..Default::default()
+            },
+            separators: NoteSeparators {
+                separator: Some(vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("Layer separator", Default::default()))]),
+                continuation_separator: Some(vec![wordcraft_doc::para_block(continuation)]),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
     doc.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
         .expect("insert the reference");
 
@@ -58,6 +79,14 @@ fn a_stream_keeps_its_layer_through_a_round_trip() {
     let back = wordcraft_docx::read(&bytes).expect("read");
     assert_eq!(back.note_stream_of(id), 1, "the note is still in stream 1");
     assert_eq!(back.note_streams.get(&1).map(|s| s.name.as_str()), Some("تخريج الحديث"), "the definition came back with it");
+    assert_eq!(back.note_streams[&1].props.num_fmt, Some(NumFormat::UpperRoman));
+    assert_eq!(back.note_streams[&1].props.num_start, Some(7));
+    assert_eq!(back.note_streams[&1].props.num_restart, Some(NoteRestart::EachPage));
+    assert_eq!(back.note_streams[&1].separators.separator.as_ref().unwrap()[0].as_para().unwrap().plain_text(), "Layer separator");
+    assert_eq!(
+        back.note_streams[&1].separators.continuation_separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(),
+        Some(true)
+    );
     assert_eq!(back.parts.get(&id).map(|p| p.blocks.len()), Some(1), "and its text");
 
     // The style the note names is defined in the document, not left dangling, and it carries the

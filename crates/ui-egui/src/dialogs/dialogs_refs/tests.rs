@@ -295,6 +295,79 @@ fn index_and_mark_entry_dialogs_write_switches() {
     assert_eq!(IndexForm::read(&mut a), f, "the dialog shows the index's settings");
 }
 
+/// Authors can mark entries and build each typed index from the References ribbon. The clicks
+/// exercise both category pickers and the dialogs' real dispatch path, not just engine parameters.
+#[test]
+fn all_four_typed_indexes_are_marked_and_inserted_from_the_references_ribbon() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::Queryable;
+    use wordcraft_doc::indexes::IndexKind;
+
+    let kinds = [
+        ("Verse", "Quranic verses", IndexKind::Ayah),
+        ("Hadith", "Hadith", IndexKind::Hadith),
+        ("Person", "People", IndexKind::Alam),
+        ("Topic", "Topics", IndexKind::Topic),
+    ];
+    let mut a = app("Verse Hadith Person Topic");
+    a.run("ui.tab", json!({"tab": "References"})).unwrap();
+    let mut h = crate::test_harness::builder().with_size(vec2(2560.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+
+    for (entry, category_label, index_kind) in kinds {
+        h.state_mut().run("select.text", json!({"text": entry})).unwrap();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::Button, "Mark Entry").click();
+        h.run_steps(3);
+        assert!(is_open::<MarkForm>(h.state()), "Mark Entry must open its form from the ribbon");
+        h.get_by_role_and_label(Role::ComboBox, "Index category:").click();
+        h.step();
+        h.get_by_role_and_label(Role::ListBoxOption, category_label).click();
+        h.run_steps(2);
+        let mark = form::<MarkForm>(h.state());
+        assert_eq!((mark.entry.as_str(), mark.index_category.as_str()), (entry, index_kind.as_str()));
+        h.get_by_role_and_label(Role::Button, "Mark").click();
+        h.run_steps(3);
+        let mark_field = format!(r#"XE "{entry}" \f "{}""#, index_kind.word_type());
+        assert!(instrs(h.state()).contains(&mark_field), "missing marked entry {mark_field:?}: {:?}", instrs(h.state()));
+        h.get_all_by_role_and_label(Role::Button, "Close").last().unwrap().click();
+        h.run_steps(3);
+
+        h.state_mut().run("caret.docEnd", json!({})).unwrap();
+        h.state_mut().run("text.newParagraph", json!({})).unwrap();
+        h.get_by_role_and_label(Role::Button, "Insert Index").click();
+        h.run_steps(3);
+        assert!(is_open::<IndexForm>(h.state()), "Insert Index must open its form from the ribbon");
+        h.get_by_role_and_label(Role::ComboBox, "Index category:").click();
+        h.step();
+        h.get_by_role_and_label(Role::ListBoxOption, category_label).click();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::Button, "OK").click();
+        h.run_steps(4);
+    }
+
+    let fields = instrs(h.state());
+    let index_fields: Vec<_> = fields.iter().filter(|field| field.starts_with("INDEX ")).collect();
+    assert_eq!(index_fields.len(), IndexKind::ALL.len(), "one INDEX field per kind: {index_fields:?}");
+    for kind in IndexKind::ALL {
+        let marker = format!(r#"\f "{}""#, kind.word_type());
+        assert!(index_fields.iter().any(|field| field.contains(&marker)), "missing {kind:?} INDEX field: {index_fields:?}");
+    }
+    let entries: Vec<String> = h
+        .state()
+        .session
+        .doc
+        .body
+        .iter()
+        .filter_map(|block| block.as_para())
+        .filter(|para| para.props.style.as_deref() == Some("ListEntry"))
+        .map(|para| para.plain_text())
+        .collect();
+    for (entry, _, _) in kinds {
+        assert_eq!(entries.iter().filter(|line| line.starts_with(entry)).count(), 1, "missing or duplicated {entry:?}: {entries:?}");
+    }
+}
+
 #[test]
 fn index_dialog_keeps_range_field_settings_when_confirmed_without_edits() {
     use std::sync::Arc;

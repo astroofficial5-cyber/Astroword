@@ -134,3 +134,56 @@ pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option
     }
     Some(open_form(app, parent, form))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::accesskit::Role;
+    use egui::vec2;
+    use egui_kittest::kittest::Queryable;
+    use serde_json::json;
+    use wordcraft_doc::StoryRef;
+    use wordcraft_doc::indexes::IndexKind;
+    use wordcraft_engine::Session;
+
+    fn app() -> WordApp {
+        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        app.ui.language = "en".into();
+        app
+    }
+
+    /// Selecting a non-default sura and ayah in the real form inserts that embedded verse and its index mark.
+    #[test]
+    fn dialog_inserts_the_selected_sura_and_ayah() {
+        let mut app = app();
+        app.run("ui.tab", json!({"tab": "Insert"})).unwrap();
+        let mut h = crate::test_harness::builder().allow_missing_glyphs().with_size(vec2(1440.0, 900.0)).build_eframe(|_| app);
+        h.run_steps(4);
+
+        h.get_by_role_and_label(Role::Button, "Verse").click();
+        h.run_steps(4);
+        h.get_by_role_and_label(Role::ComboBox, "Sura").click();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::ListBoxOption, "2. البقرة").click();
+        h.run_steps(2);
+
+        h.get_by_role_and_label(Role::SpinButton, "Ayah").click();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::SpinButton, "Ayah").type_text("2");
+        h.run_steps(3);
+
+        let form =
+            h.state().dialog_host.get::<crate::dialogs::host::FormHost<VerseForm>>().expect("the Verse form remains open before insertion").form();
+        assert_eq!((form.sura, form.ayah), (2, 2));
+        h.get_by_role_and_label(Role::Button, "Insert").click();
+        h.run_steps(5);
+
+        let doc = &h.state().session.doc;
+        let verse = wordcraft_quran::verse(2, 2).expect("the selected embedded verse exists");
+        let expected_text = format!("{} \u{FD3F}{}: \u{0662}\u{FD3E}", verse.text, verse.sura_name);
+        assert_eq!(doc.plain_text(StoryRef::Body), expected_text, "the selected verse and its citation are inserted");
+        let ayah = doc.indexes.entries().iter().find(|entry| entry.kind == IndexKind::Ayah).expect("the selected verse has an index mark");
+        assert_eq!(ayah.text, "البقرة \u{0662}");
+        assert!(!h.state().dialog_host.open_dialogs().iter().any(|dialog| dialog.key.as_deref() == Some("insertVerse")));
+    }
+}

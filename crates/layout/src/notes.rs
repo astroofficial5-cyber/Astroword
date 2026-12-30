@@ -172,10 +172,18 @@ pub(crate) fn stream_rank(streams: &std::collections::BTreeMap<u8, StreamArea>, 
     if stream == 0 { (0, 0) } else { streams.get(&stream).map_or((0, 0), |a| a.rank) }
 }
 
-/// Every extra stream's area, laid out for `width`: its own separators, or stream 0's when it
-/// defines none (the inherited default is deliberate: a stream that never says otherwise looks
-/// like the ordinary footnotes).
-pub(crate) fn stream_areas(ctx: &mut Ctx, doc: &Document, width: f32) -> std::collections::BTreeMap<u8, StreamArea> {
+fn effective_stream_separators(base: &wordcraft_doc::NoteSeparators, own: &wordcraft_doc::NoteSeparators) -> wordcraft_doc::NoteSeparators {
+    wordcraft_doc::NoteSeparators {
+        separator: own.separator.clone().or_else(|| base.separator.clone()),
+        continuation_separator: own.continuation_separator.clone().or_else(|| base.continuation_separator.clone()),
+        continuation_notice: own.continuation_notice.clone().or_else(|| base.continuation_notice.clone()),
+    }
+}
+
+/// Every extra stream's area, laid out for `width`: each separator inherits stream 0's counterpart
+/// unless the layer defines its own (a layer that never says otherwise looks like the ordinary
+/// footnotes).
+pub(crate) fn stream_areas(ctx: &mut Ctx, doc: &Document, width: f32, rtl: bool) -> std::collections::BTreeMap<u8, StreamArea> {
     let defs: Vec<(u8, wordcraft_doc::NoteStream)> = doc.note_streams.iter().map(|(k, v)| (*k, v.clone())).collect();
     let base = doc.footnote_separators.clone();
     let mut map = std::collections::BTreeMap::new();
@@ -183,8 +191,8 @@ pub(crate) fn stream_areas(ctx: &mut Ctx, doc: &Document, width: f32) -> std::co
         if id == 0 {
             continue;
         }
-        let own = if def.separators.is_empty() { &base } else { &def.separators };
-        let seps = NoteSeps::new(ctx, own, width);
+        let own = effective_stream_separators(&base, &def.separators);
+        let seps = NoteSeps::new(ctx, &own, width);
         // An edition titles its apparatus: the layer's name stands above its block. A layer with
         // no name, or one that turned its heading off, opens straight at the rule.
         let heading = if def.name.trim().is_empty() || def.heading == Some(false) {
@@ -193,7 +201,6 @@ pub(crate) fn stream_areas(ctx: &mut Ctx, doc: &Document, width: f32) -> std::co
             let mut p = Paragraph::new().styled("FootnoteText");
             let props = wordcraft_doc::CharProps { bold: Some(true), ..Default::default() };
             // The heading follows the section's direction, as the notes themselves do.
-            let rtl = doc.sections().first().is_some_and(|(_, sec)| sec.rtl);
             match p.insert_text(0, def.name.trim(), &props) {
                 Ok(_) => Some(sep_box(ctx, &note_blocks(&vec![wordcraft_doc::para_block(p)], rtl), width)),
                 Err(_) => None,
@@ -567,4 +574,25 @@ pub(crate) fn table_notes(ctx: &mut Ctx, pb: &mut PageBuilder, items: &[Placed])
         pb.push_note(NoteBox { id, stream, items, h, cont: false });
     }
     pb.bottom -= pb.notes_h() - before;
+}
+
+#[cfg(test)]
+mod stream_separator_tests {
+    use super::effective_stream_separators;
+    use wordcraft_doc::{NoteSeparators, Paragraph, para_block};
+
+    #[test]
+    fn a_layer_override_does_not_discard_other_inherited_separators() {
+        let base = NoteSeparators {
+            separator: Some(vec![para_block(Paragraph::with_text("ordinary separator", Default::default()))]),
+            continuation_separator: Some(vec![para_block(Paragraph::with_text("ordinary continuation", Default::default()))]),
+            continuation_notice: Some(vec![para_block(Paragraph::with_text("ordinary notice", Default::default()))]),
+        };
+        let own = NoteSeparators { separator: Some(Vec::new()), ..Default::default() };
+
+        let merged = effective_stream_separators(&base, &own);
+        assert!(merged.separator.as_ref().unwrap().is_empty(), "an explicit empty separator stays empty");
+        assert_eq!(merged.continuation_separator.as_ref().unwrap()[0].as_para().unwrap().plain_text(), "ordinary continuation");
+        assert_eq!(merged.continuation_notice.as_ref().unwrap()[0].as_para().unwrap().plain_text(), "ordinary notice");
+    }
 }

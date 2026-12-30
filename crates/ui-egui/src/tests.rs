@@ -2133,7 +2133,7 @@ fn title_and_account_buttons_work() {
         (Role::Button, "Undo History"),
         (Role::Button, "Customize Quick Access Toolbar"),
         (Role::Button, "Document1 \u{2014} Not saved"),
-        (Role::Button, "Astro Word User"),
+        (Role::Button, "Astroword User"),
     ] {
         assert!(h.query_by_role_and_label(role, label).is_some(), "title bar missing {role:?} {label:?}");
     }
@@ -2181,7 +2181,7 @@ fn title_and_account_buttons_work() {
     assert!(h.state().dialog_host.open_dialogs().is_empty());
     assert_eq!(h.state().title_stem(), long_name.trim());
 
-    h.get_by_role_and_label(Role::Button, "Astro Word User").click();
+    h.get_by_role_and_label(Role::Button, "Astroword User").click();
     h.run_steps(2);
     assert!(h.state().ui.backstage);
     assert_eq!(h.state().ui.backstage_page, "options");
@@ -2302,8 +2302,8 @@ fn programmatic_calls_cannot_change_the_default_apps() {
 /// the button runs the host's hook.
 #[test]
 fn the_default_app_button_shows_only_with_the_hosts_hook() {
-    use egui_kittest::kittest::Queryable;
-    const LABEL: &str = "Make Astro Word the default for Word documents…";
+    use egui_kittest::kittest::{NodeT, Queryable};
+    const LABEL: &str = "Make Astroword the default for Word documents…";
     for hook in [false, true] {
         let calls = std::rc::Rc::new(std::cell::Cell::new(0));
         let mut a = app();
@@ -2317,7 +2317,11 @@ fn the_default_app_button_shows_only_with_the_hosts_hook() {
         a.run("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
         h.run_steps(4);
-        assert!(h.query_by_label("Show the community button in the title bar").is_some(), "hook {hook}: the Options page rendered");
+        assert_eq!(
+            h.query_all_by_label("Options").filter(|node| node.accesskit_node().role() == egui::accesskit::Role::Label).count(),
+            1,
+            "hook {hook}: the Options page title rendered"
+        );
         assert_eq!(h.query_all_by_label_contains(LABEL).count(), hook as usize, "hook {hook}: one caption on the button");
         if hook {
             h.get_by_role_and_label(egui::accesskit::Role::Button, LABEL).click();
@@ -4686,4 +4690,65 @@ fn autosave_leaves_a_file_another_program_changed() {
     assert!(!a.autosaves(), "AutoSave stops for the file");
     assert!(a.session.dirty);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn app_with_possible_static_topic_index() -> WordApp {
+    let mut session = Session::new(wordcraft_doc::Document::from_text("Document body."));
+    session.run("references.markEntry", &json!({"entry": "مدخل اختباري", "kind": "topic"})).unwrap();
+    session.doc.body.push(wordcraft_doc::para_block(
+        wordcraft_doc::Paragraph::with_text("موضوعات", wordcraft_doc::props::CharProps::default()).styled("Heading1"),
+    ));
+    session.doc.body.push(wordcraft_doc::para_block(wordcraft_doc::Paragraph::new().styled("Heading1")));
+    session.doc.body.push(wordcraft_doc::para_block(
+        wordcraft_doc::Paragraph::with_text("مدخل اختباري\t1", wordcraft_doc::props::CharProps::default()).styled("ListEntry"),
+    ));
+    app_over(session, Arc::new(ScriptedFiles::new()))
+}
+
+#[test]
+fn index_prevention_and_update_warning_reach_the_status_bar_without_changing_the_document() {
+    let mut insert_app = app_with_possible_static_topic_index();
+    let before_insert = insert_app.session.doc.clone();
+    let error = insert_app.run("references.index", json!({"kind": "topic"})).unwrap_err();
+    assert!(error.contains("possible text-only index"), "the command reports why insertion stopped: {error}");
+    assert_eq!(
+        status_text(&insert_app),
+        Some("Possible text-only index detected. Its existing text was left unchanged. Review it manually before inserting another index.")
+    );
+    assert_eq!(insert_app.session.doc, before_insert, "blocked insertion leaves every document paragraph untouched");
+
+    let mut update_app = app_with_possible_static_topic_index();
+    let before_update = update_app.session.doc.clone();
+    let result = update_app.run("references.updateIndex", json!({})).unwrap();
+    assert!(
+        result["warnings"].as_array().is_some_and(|warnings| !warnings.is_empty()),
+        "the command result retains the warning for scripts: {result}"
+    );
+    assert_eq!(
+        status_text(&update_app),
+        Some("Possible text-only index detected. Update Index left its existing text unchanged. Review it manually.")
+    );
+    assert_eq!(update_app.session.doc, before_update, "the warning-only update leaves document content untouched");
+}
+
+#[test]
+fn index_feedback_catalog_contains_arabic_messages() {
+    const ARABIC: &str = include_str!("../../../locales/ar/astroword.tsv");
+    let translation = |source: &str| {
+        ARABIC.lines().find_map(|line| {
+            let mut columns = line.split('\t');
+            let _context = columns.next()?;
+            let key = columns.next()?;
+            let value = columns.next()?;
+            (key == source).then_some(value)
+        })
+    };
+    assert_eq!(
+        translation("Possible text-only index detected. Its existing text was left unchanged. Review it manually before inserting another index."),
+        Some("اكتُشف فهرس نصّي محتمل. تُرك النص الموجود دون تغيير. راجعه يدويًا قبل إدراج فهرس آخر.")
+    );
+    assert_eq!(
+        translation("Possible text-only index detected. Update Index left its existing text unchanged. Review it manually."),
+        Some("اكتُشف فهرس نصّي محتمل. ترك «تحديث الفهرس» النص الموجود دون تغيير. راجعه يدويًا.")
+    );
 }

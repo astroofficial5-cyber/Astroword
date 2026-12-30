@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" rx="225" fill="#123c30"/>
-  <path d="M512 880 L164 690 L164 512 L512 660 Z" fill="#ffffff" opacity="0.92"/>
-  <path d="M512 880 L860 690 L860 512 L512 660 Z" fill="#ffffff" opacity="0.70"/>
-  <line x1="512" y1="700" x2="512" y2="820" stroke="#123c30" stroke-width="14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#3b5bdb"/>
+
+  <!-- A ruled page with a folded corner. -->
+  <path d="M112 72h196l84 84v284H112z" fill="#efe9dc"/>
+  <path d="M308 72v84h84z" fill="#3b5bdb"/>
+  <path d="M308 72v84h84" fill="none" stroke="#0b0b0c" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Writing lines. -->
+  <path d="M151 190h158M151 230h158M151 270h132M151 310h110" fill="none" stroke="#0b0b0c" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Fountain pen laid across the lower-right of the page. -->
+  <path d="M266 390 385 271" fill="none" stroke="#0b0b0c" stroke-width="25" stroke-linecap="round"/>
+  <path d="m368 254 30-30-10 42-25 25-18-18z" fill="#0b0b0c"/>
+  <path d="m366 273 15 15" fill="none" stroke="#efe9dc" stroke-width="5" stroke-linecap="round"/>
+  <path d="m266 390 4-24 20 20z" fill="#0b0b0c"/>
 </svg>

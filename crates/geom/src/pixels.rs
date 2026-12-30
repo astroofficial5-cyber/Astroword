@@ -28,7 +28,10 @@ pub fn decode_fits(w: u32, h: u32, budget: u64) -> bool {
 /// float RGBA): its buffer lives alongside the RGBA8 conversion, then the conversion alongside its
 /// premultiplied copy, so the peak is the larger of `native + 4` and `8` bytes a pixel.
 pub fn decode_peak_fits(w: u32, h: u32, native: u64, budget: u64) -> bool {
-    let per_pixel = native.saturating_add(4).max(8);
+    let Some(per_pixel) = native.checked_add(4) else {
+        return false;
+    };
+    let per_pixel = per_pixel.max(8);
     w > 0 && h > 0 && u64::from(w).checked_mul(u64::from(h)).and_then(|p| p.checked_mul(per_pixel)).is_some_and(|b| b <= budget)
 }
 
@@ -84,6 +87,9 @@ mod tests {
         assert!(decode_peak_fits(16, 8, 8, 1536));
         assert!(!decode_peak_fits(16, 8, 16, 2559), "RGBA32F: 20 bytes a pixel");
         assert!(!decode_peak_fits(u32::MAX, u32::MAX, u64::MAX, u64::MAX), "overflow is refused");
+        assert!(decode_peak_fits(1, 1, u64::MAX - 4, u64::MAX), "the largest representable peak fits exactly");
+        assert!(!decode_peak_fits(1, 1, u64::MAX - 3, u64::MAX), "an overflowing peak cannot fit even the largest budget");
+        assert!(!decode_peak_fits(1, 1, u64::MAX, u64::MAX), "an overflowing peak cannot fit even the largest budget");
     }
 
     #[test]

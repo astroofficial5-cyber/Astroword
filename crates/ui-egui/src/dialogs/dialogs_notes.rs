@@ -53,11 +53,38 @@ pub struct StreamRow {
     pub heading: bool,
     /// Print the layer in the matn, in brackets, instead of at the foot of the page.
     pub inline: bool,
+    /// Number format, or `default` to follow ordinary footnotes.
+    pub fmt: String,
+    /// First number in this layer's sequence.
+    pub start: u32,
+    /// The saved override, if any; `None` follows the ordinary footnotes.
+    pub start_override: Option<u32>,
+    /// Where this layer's sequence starts again.
+    pub restart: String,
+    /// The saved override, if any; `None` follows the ordinary footnotes.
+    pub restart_override: Option<String>,
+    /// How the layer's block opens; custom document content is left untouched.
+    pub separator: String,
+    /// How a continued note in this layer opens on the next page.
+    pub continuation_separator: String,
 }
 
 impl Default for StreamRow {
     fn default() -> Self {
-        StreamRow { stream: 1, name: String::new(), order: 1, heading: true, inline: false }
+        StreamRow {
+            stream: 1,
+            name: String::new(),
+            order: 1,
+            heading: true,
+            inline: false,
+            fmt: "default".into(),
+            start: 1,
+            start_override: None,
+            restart: "continuous".into(),
+            restart_override: None,
+            separator: "inherit".into(),
+            continuation_separator: "inherit".into(),
+        }
     }
 }
 
@@ -80,6 +107,10 @@ pub struct NoteForm {
     pub style: String,
     /// The document's layers of apparatus.
     pub streams: Vec<StreamRow>,
+    /// The layer for a newly inserted footnote; 0 is the ordinary footnote stream.
+    pub insert_stream: u8,
+    /// Layers removed in this dialog; their notes are returned to ordinary footnotes on Apply.
+    pub removed_streams: Vec<u8>,
 }
 
 impl Default for NoteForm {
@@ -95,6 +126,8 @@ impl Default for NoteForm {
             whole: true,
             style: "numbered".into(),
             streams: Vec::new(),
+            insert_stream: 0,
+            removed_streams: Vec::new(),
         }
     }
 }
@@ -115,6 +148,8 @@ impl NoteForm {
             whole: true,
             style: if matches!(app.session.doc.settings.note_style, wordcraft_doc::NoteStyle::Margin) { "margin" } else { "numbered" }.into(),
             streams: read_streams(app),
+            insert_stream: 0,
+            removed_streams: Vec::new(),
         }
     }
 
@@ -138,22 +173,43 @@ impl NoteForm {
     fn settings_commands(&self) -> Vec<(String, Value)> {
         let mut out =
             vec![("references.noteOptions".to_string(), self.params()), ("layout.noteStyle".to_string(), json!({ "value": self.style.as_str() }))];
+        for stream in &self.removed_streams {
+            out.push(("references.noteStream".to_string(), json!({ "stream": stream, "remove": true })));
+        }
         for row in &self.streams {
             if row.stream == 0 {
                 continue;
             }
-            out.push((
-                "references.noteStream".to_string(),
-                json!({
-                    "stream": row.stream,
-                    "name": row.name.trim(),
-                    "order": row.order,
-                    "inline": row.inline,
-                    "heading": row.heading,
-                }),
-            ));
+            let mut params = json!({
+                "stream": row.stream,
+                "id": null,
+                "name": row.name.trim(),
+                "order": row.order,
+                "inline": row.inline,
+                "heading": row.heading,
+                "numFmt": if row.fmt == "default" { Value::Null } else { json!(row.fmt) },
+                "numStart": if row.start_override.is_none() && row.start == 1 { Value::Null } else { json!(row.start) },
+                "numRestart": if row.restart_override.is_none() && row.restart == "continuous" { Value::Null } else { json!(row.restart) },
+            });
+            if row.separator != "custom" {
+                params["separator"] = json!(row.separator.as_str());
+            }
+            if row.continuation_separator != "custom" {
+                params["continuationSeparator"] = json!(row.continuation_separator.as_str());
+            }
+            out.push(("references.noteStream".to_string(), params));
         }
         out
+    }
+
+    fn remove_stream(&mut self, index: usize) {
+        let stream = self.streams.remove(index).stream;
+        if self.insert_stream == stream {
+            self.insert_stream = 0;
+        }
+        if !self.removed_streams.contains(&stream) {
+            self.removed_streams.push(stream);
+        }
     }
 }
 
@@ -172,10 +228,30 @@ fn read_streams(app: &mut WordApp) -> Vec<StreamRow> {
                     order: r.get("order").and_then(Value::as_i64).unwrap_or(1) as i32,
                     heading: r.get("heading").and_then(Value::as_bool).unwrap_or(true),
                     inline: r.get("inline").and_then(Value::as_bool).unwrap_or(false),
+                    fmt: r.get("numFmt").and_then(Value::as_str).unwrap_or("default").to_string(),
+                    start: r.get("numStart").and_then(Value::as_u64).unwrap_or(1).clamp(1, 32_767) as u32,
+                    start_override: r.get("numStartOverride").and_then(Value::as_u64).map(|n| n.clamp(1, 32_767) as u32),
+                    restart: r.get("numRestart").and_then(Value::as_str).unwrap_or("continuous").to_string(),
+                    restart_override: r.get("numRestartOverride").and_then(Value::as_str).map(str::to_string),
+                    separator: r.get("separator").and_then(Value::as_str).unwrap_or("inherit").to_string(),
+                    continuation_separator: r.get("continuationSeparator").and_then(Value::as_str).unwrap_or("inherit").to_string(),
                 })
                 .collect()
         })
         .unwrap_or_default()
+}
+
+fn separator_modes(current: &str) -> Vec<Entry<String>> {
+    let mut entries = vec![
+        Entry::new("inherit".to_string(), Label::from(tl!("Follow ordinary footnotes").to_string())),
+        Entry::new("shortLine".to_string(), Label::from(tl!("Short rule").to_string())),
+        Entry::new("longLine".to_string(), Label::from(tl!("Full-width rule").to_string())),
+        Entry::new("none".to_string(), Label::from(tl!("No separator").to_string())),
+    ];
+    if current == "custom" {
+        entries.push(Entry::new("custom".to_string(), Label::from(tl!("Custom separator (kept unchanged)").to_string())));
+    }
+    entries
 }
 
 /// Opens Footnote and Endnote for the options in effect at the caret.
@@ -288,7 +364,20 @@ impl WordForm for NoteForm {
                 });
             });
             GroupBox::new(Label::from(tl!("Layers of apparatus").to_string()), None).show(ui, |ui, _| {
-                for row in self.streams.iter_mut() {
+                Field::new(Label::from(tl!("Insert footnote in:").to_string())).show(ui, |ui, _| {
+                    let mut entries = vec![Entry::new(0_u8, Label::from(tl!("Ordinary footnotes").to_string()))];
+                    entries.extend(self.streams.iter().map(|row| {
+                        let label =
+                            if row.name.is_empty() { format!("{} {}", tl!("Layer"), row.stream) } else { format!("{} ({})", row.name, row.stream) };
+                        Entry::new(row.stream, Label::from(label))
+                    }));
+                    Select::new(Label::from(tl!("Insert footnote in:").to_string()), Bind::bound(&mut self.insert_stream), &entries)
+                        .enabled(!endnote)
+                        .show(ui);
+                });
+                ui.label(tl!("Removing a layer keeps its notes as ordinary footnotes.").to_string());
+                let mut removed = Vec::new();
+                for (index, row) in self.streams.iter_mut().enumerate() {
                     Row::new().show(ui, |ui, _| {
                         TextField::new(Label::from(tl!("Layer name").to_string()), Bind::bound(&mut row.name)).limit(Some(64)).show(ui);
                         let out = NumberField::new(Label::from(tl!("Order").to_string()), Bind::given(Some(f64::from(row.order))))
@@ -300,9 +389,40 @@ impl WordForm for NoteForm {
                         Checkbox::new(Bind::bound(&mut row.heading)).label(Label::from(tl!("Layer heading").to_string())).show(ui);
                         Checkbox::new(Bind::bound(&mut row.inline)).label(Label::from(tl!("In brackets in the text").to_string())).show(ui);
                     });
+                    Field::new(Label::from(format!("{} {}", tl!("Layer numbering"), row.stream))).show(ui, |ui, _| {
+                        let mut formats = vec![Entry::new("default".to_string(), Label::from(tl!("Follow ordinary footnotes").to_string()))];
+                        formats.extend(FORMATS.iter().map(|(v, l)| Entry::new(v.to_string(), l.to_string())));
+                        Select::new(Label::from(tl!("Number format").to_string()), Bind::bound(&mut row.fmt), &formats).show(ui);
+                        let out = NumberField::new(Label::from(tl!("Start at:").to_string()), Bind::given(Some(f64::from(row.start))))
+                            .range(1.0..=MAX_START)
+                            .show(ui);
+                        if let Some(Some(n)) = out.value().copied() {
+                            row.start = n.round().clamp(1.0, MAX_START) as u32;
+                        }
+                        let restarts = [
+                            Entry::new("continuous".to_string(), Label::from(tl!("Continuous numbering").to_string())),
+                            Entry::new("eachSect".to_string(), Label::from(tl!("Restart Each Section").to_string())),
+                            Entry::new("eachPage".to_string(), Label::from(tl!("Restart Each Page").to_string())),
+                        ];
+                        Select::new(Label::from(tl!("Numbering").to_string()), Bind::bound(&mut row.restart), &restarts).show(ui);
+                    });
+                    Field::new(Label::from(format!("{} {}", tl!("Layer separators"), row.stream))).show(ui, |ui, _| {
+                        let modes = separator_modes(&row.separator);
+                        Select::new(Label::from(tl!("Separator").to_string()), Bind::bound(&mut row.separator), &modes).show(ui);
+                        let modes = separator_modes(&row.continuation_separator);
+                        Select::new(Label::from(tl!("Continuation separator").to_string()), Bind::bound(&mut row.continuation_separator), &modes)
+                            .show(ui);
+                    });
+                    if Button::new(Label::from(format!("{} {}", tl!("Remove layer"), row.stream))).show(ui).clicked() {
+                        removed.push(index);
+                    }
                 }
-                if Button::new(Label::from(tl!("Add a layer").to_string())).show(ui).clicked() {
-                    let next = self.streams.iter().map(|r| r.stream).max().unwrap_or(0).saturating_add(1).max(1);
+                for index in removed.into_iter().rev() {
+                    self.remove_stream(index);
+                }
+                let max_stream = self.streams.iter().map(|row| row.stream).chain(self.removed_streams.iter().copied()).max().unwrap_or(0);
+                if Button::new(Label::from(tl!("Add a layer").to_string())).enabled(max_stream < u8::MAX).show(ui).clicked() {
+                    let next = max_stream.saturating_add(1).max(1);
                     self.streams.push(StreamRow { stream: next, order: i32::from(next), ..Default::default() });
                 }
             });
@@ -317,6 +437,9 @@ impl WordForm for NoteForm {
         // defining it.
         let mut out = self.settings_commands();
         out.push((insert.to_string(), json!({ "mark": self.mark.trim() })));
+        if !self.endnote && self.insert_stream != 0 && self.streams.iter().any(|row| row.stream == self.insert_stream) {
+            out.push(("references.noteStream".to_string(), json!({ "stream": self.insert_stream })));
+        }
         out
     }
 
@@ -336,7 +459,7 @@ mod tests {
     use wordcraft_engine::Session;
 
     use super::NoteForm;
-    use crate::dialogs::host::FormHost;
+    use crate::dialogs::host::{FormHost, WordForm};
     use crate::{Services, WordApp};
 
     /// #385: the Footnotes group's launcher opens Footnote and Endnote; its settings apply to the
@@ -359,5 +482,113 @@ mod tests {
         assert!(a.session.doc.settings.footnote_pr.is_empty(), "this section only");
         let got = a.execute("references.noteOptions", json!({})).unwrap();
         assert_eq!(got["footnote"]["numRestart"], "eachPage");
+    }
+
+    #[test]
+    fn removing_a_layer_from_the_dialog_keeps_its_note_text() {
+        use wordcraft_doc::{NoteStream, Paragraph, PartKind};
+
+        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Body")), Services::default());
+        let id = a.session.doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(Paragraph::with_text("note text", Default::default()))]);
+        a.session.doc.parts.get_mut(&id).unwrap().stream = 4;
+        a.session.doc.note_streams.insert(4, NoteStream { name: "تخريج".into(), ..Default::default() });
+        let mut form = NoteForm::read(&mut a);
+        assert_eq!(form.streams.iter().map(|row| row.stream).collect::<Vec<_>>(), [4]);
+        form.streams.clear();
+        form.removed_streams.push(4);
+
+        for (command, params) in form.settings_commands() {
+            a.session.run(&command, &params).unwrap();
+        }
+
+        assert_eq!(a.session.doc.parts[&id].stream, 0);
+        assert_eq!(a.session.doc.parts[&id].blocks[0].as_para().unwrap().plain_text(), "note text");
+        assert!(!a.session.doc.note_streams.contains_key(&4));
+    }
+
+    #[test]
+    fn applying_unchanged_layer_settings_keeps_inherited_numbering() {
+        use wordcraft_doc::NoteStream;
+
+        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Body")), Services::default());
+        app.session.doc.note_streams.insert(4, NoteStream { name: "تخريج".into(), ..Default::default() });
+
+        let form = NoteForm::read(&mut app);
+        assert_eq!(form.streams[0].start, 1);
+        assert_eq!(form.streams[0].restart, "continuous");
+        let commands = form.settings_commands();
+        let (_, params) = commands.iter().find(|(command, params)| command == "references.noteStream" && params["stream"] == 4).unwrap();
+        assert_eq!(params["numStart"], serde_json::Value::Null);
+        assert_eq!(params["numRestart"], serde_json::Value::Null);
+
+        for (command, params) in commands {
+            app.session.run(&command, &params).unwrap();
+        }
+        assert!(app.session.doc.note_streams[&4].props.num_start.is_none());
+        assert!(app.session.doc.note_streams[&4].props.num_restart.is_none());
+    }
+
+    #[test]
+    fn insertion_assigns_the_new_footnote_to_the_chosen_layer() {
+        use super::StreamRow;
+
+        let form = NoteForm {
+            streams: vec![StreamRow {
+                stream: 4,
+                name: "تخريج الحديث".into(),
+                fmt: "upperRoman".into(),
+                start: 7,
+                restart: "eachPage".into(),
+                separator: "longLine".into(),
+                continuation_separator: "shortLine".into(),
+                ..Default::default()
+            }],
+            insert_stream: 4,
+            ..Default::default()
+        };
+        let commands = form.commands();
+        assert_eq!(commands[commands.len() - 2].0, "references.footnote");
+        assert_eq!(commands.last().unwrap(), &("references.noteStream".into(), json!({"stream": 4})));
+
+        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Body")), Services::default());
+        crate::dialogs::host::run_as_one_step(&mut app, commands).unwrap();
+        assert!(app.session.doc.parts.values().any(|part| part.kind == wordcraft_doc::PartKind::Footnote && part.stream == 4));
+        assert_eq!(app.session.doc.note_streams[&4].name, "تخريج الحديث");
+        assert_eq!(app.session.doc.note_streams[&4].props.num_fmt, Some(wordcraft_doc::section::NumFormat::UpperRoman));
+        assert_eq!(app.session.doc.note_streams[&4].props.num_start, Some(7));
+        assert_eq!(app.session.doc.note_streams[&4].props.num_restart, Some(wordcraft_doc::section::NoteRestart::EachPage));
+        assert_eq!(
+            app.session.doc.note_streams[&4].separators.separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(),
+            Some(true)
+        );
+        assert_eq!(
+            app.session.doc.note_streams[&4].separators.continuation_separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(),
+            Some(false)
+        );
+        app.run("edit.undo", json!({})).unwrap();
+        assert!(!app.session.doc.parts.values().any(|part| part.kind == wordcraft_doc::PartKind::Footnote));
+        assert!(!app.session.doc.note_streams.contains_key(&4), "one undo restores both the stream and inserted note");
+
+        let endnote = NoteForm { endnote: true, insert_stream: 4, ..form };
+        let commands = endnote.commands();
+        let insert = commands.iter().position(|(command, _)| command == "references.endnote").unwrap();
+        assert!(!commands[insert + 1..].iter().any(|(command, _)| command == "references.noteStream"), "endnotes are not moved into footnote layers");
+    }
+
+    #[test]
+    fn removing_the_selected_layer_resets_new_footnotes_to_the_ordinary_stream() {
+        use super::StreamRow;
+
+        let mut form = NoteForm {
+            streams: vec![StreamRow { stream: 4, name: "تخريج الحديث".into(), ..Default::default() }],
+            insert_stream: 4,
+            ..Default::default()
+        };
+        form.remove_stream(0);
+        assert_eq!(form.insert_stream, 0);
+        assert_eq!(form.removed_streams, [4]);
+        let commands = form.commands();
+        let insert = commands.iter().position(|(command, _)| command == "references.footnote").unwrap();
+        assert!(!commands[insert + 1..].iter().any(|(command, _)| command == "references.noteStream"), "a removed layer must not be recreated");
     }
 }

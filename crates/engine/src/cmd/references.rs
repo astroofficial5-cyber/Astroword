@@ -24,8 +24,14 @@ pub use fields::{
     update_seq,
 };
 pub(crate) use fields::{page_at, page_formats, page_label, page_text};
-pub(super) use notes::note_options;
+pub(crate) use notes::note_options;
 use notes::{note, note_refs};
+
+/// Insert a footnote inside a compound command so the caller's text and citation share one undo step.
+pub(crate) fn insert_footnote(s: &mut Session, text: &str) -> CmdResult {
+    note(s, &json!({"text": text}), NoteKind::Footnote)
+}
+
 pub use properties::{bookmark_text, date_picture};
 #[cfg(test)]
 use toc::cached_toc_tabs;
@@ -56,13 +62,13 @@ pub fn specs() -> Vec<CommandSpec> {
         .params(r#"{"level": 0 (do not show) | 1-9}"#),
         CommandSpec::new("references.footnote", "Insert Footnote", "References › Footnotes", |s, v| note(s, v, NoteKind::Footnote))
             .key("Mod+Alt+F")
-            .params(r#"{"text"?: string, "mark"?: string (a custom mark instead of the number)}"#),
+            .params(r#"{"text"?: string, "mark"?: string (a custom mark instead of the number), "stream"?: 0-255 (an already defined footnote layer; 0 is ordinary footnotes)}"#),
         CommandSpec::new("references.endnote", "Insert Endnote", "References › Footnotes", |s, v| note(s, v, NoteKind::Endnote))
             // macOS takes ⌘⌥D to show and hide the Dock; Word for Mac uses ⌘⌥E.
             .key(super::mac_or("Mod+Alt+E", "Mod+Alt+D"))
             .params(r#"{"text"?: string, "mark"?: string (a custom mark instead of the number)}"#),
         CommandSpec::new("references.noteStream", "Note Stream", "References › Footnotes", notes::note_stream).params(
-            r#"{"stream": 0-255, "id"?: note part id, "name"?: string, "order"?: n} (put the note at the caret, or the note `id`, in a footnote stream: its own numbering, its own separator, its own block on the page)"#,
+            r#"{"stream"?: 0-255, "id"?: note part id | null (omit to move the note at the caret; null to define only), "name"?: string, "order"?: n, "inline"?: bool, "heading"?: bool, "numFmt"?: OOXML number format | "default" | null, "numStart"?: 1-32767 | null, "numRestart"?: "continuous|eachSect|eachPage" | null, "separator"?: "inherit|shortLine|longLine|none" | null, "continuationSeparator"?: "inherit|shortLine|longLine|none" | null, "remove"?: true} (omit `stream` to list layers; removing a nonzero stream returns its notes to ordinary footnotes without deleting text)"#,
         ),
         CommandSpec::new("references.convertNotes", "Convert Notes", "References › Footnotes", |s, v| {
             let (foot, end) = match p::req_str(v, "to")? {

@@ -36,22 +36,55 @@ fn body_left(l: &DocLayout) -> Vec<f32> {
 #[test]
 fn mirrored_margins_put_the_inside_margin_toward_the_binding() {
     crate::test_fonts();
-    // #452: inside 108 (plus a 10pt gutter), outside 36. Odd pages: inside on the left; even
-    // pages: on the right.
+    // #452: a 17 × 24 cm book, inside 72 (plus its 28.35pt gutter), outside 36. Odd pages:
+    // inside on the left; even pages: on the right.
     let mut d = Document::from_text(&"Body line\n".repeat(90));
-    d.last_section.margin_left = 108.0;
+    d.last_section.page_w = 481.89;
+    d.last_section.page_h = 680.31;
+    d.last_section.margin_left = 72.0;
     d.last_section.margin_right = 36.0;
-    d.last_section.gutter = 10.0;
+    d.last_section.gutter = 28.35;
     let plain = body_left(&lay(&d));
-    assert!(plain.len() >= 2 && plain.iter().all(|x| (x - 118.0).abs() < 0.01), "not mirrored: {plain:?}");
+    assert!(plain.len() >= 2 && plain.iter().all(|x| (x - 100.35).abs() < 0.01), "not mirrored: {plain:?}");
     d.settings.mirror_margins = true;
     let l = lay(&d);
     let lefts = body_left(&l);
     for (i, (x, p)) in lefts.iter().zip(&l.pages).enumerate() {
-        let want = if p.number % 2 == 1 { 118.0 } else { 36.0 };
+        let (want, right) = if p.number % 2 == 1 { (100.35, 481.89 - 36.0) } else { (36.0, 481.89 - 100.35) };
         assert!((x - want).abs() < 0.01, "page {i} (number {}): text at {x}, want {want}", p.number);
-        assert!((p.body.x - want).abs() < 0.01 && (p.body.w - d.last_section.text_width()).abs() < 0.01, "page {i}: {:?}", p.body);
+        assert!(
+            (p.body.x - want).abs() < 0.01 && (p.body.right() - right).abs() < 0.01 && (p.body.w - d.last_section.text_width()).abs() < 0.01,
+            "page {i}: {:?}, expected left {want} and right {right}",
+            p.body
+        );
     }
+}
+
+#[test]
+fn top_gutter_moves_to_the_top_margin_in_layout() {
+    crate::test_fonts();
+    let mut d = Document::from_text("First section\nSecond section");
+    let mut first_section = d.last_section.clone();
+    first_section.gutter = 12.0;
+    if let Block::Para(first) = Arc::make_mut(&mut d.body[0]) {
+        first.section = Some(Box::new(first_section));
+    }
+    d.last_section.gutter = 24.0;
+    let side_gutter = lay(&d);
+    d.settings.gutter_at_top = true;
+    let top_gutter = lay(&d);
+
+    assert_eq!(side_gutter.pages.len(), 2);
+    assert_eq!(top_gutter.pages.len(), 2);
+    for (page, gutter) in [12.0, 24.0].into_iter().enumerate() {
+        let side = side_gutter.pages[page].body;
+        let top = top_gutter.pages[page].body;
+        assert!((top.y - side.y - gutter).abs() < 0.01, "section {page}: top gutter should move the body down by its width");
+        assert!(top.x < side.x, "section {page}: top gutter should no longer push the text in from the left");
+        assert!(top.w > side.w, "section {page}: top gutter should no longer reduce the text width");
+        assert!(top.h < side.h, "section {page}: top gutter should reduce the page's vertical text area");
+    }
+    assert_eq!(d.last_section.gutter, 24.0, "laying out a document must not mutate its stored page setup");
 }
 
 #[test]
@@ -1405,4 +1438,136 @@ fn note_blocks_keep_their_stream_order_when_notes_arrive_reversed() {
     println!("rule x: ltr [{lx0}, {lx1}] rtl [{rx0}, {rx1}] block {rbx} w {rbw}");
     assert!((rx1 - rx0 - 144.0).abs() < 0.01, "RTL rule length {} vs 144", rx1 - rx0);
     assert!((rx1 - (rbx + rbw)).abs() < 0.01, "RTL rule ends at the text block's right edge: {rx1} vs {}", rbx + rbw);
+}
+
+#[test]
+fn three_long_note_layers_continue_with_their_own_separators_and_numbers() {
+    crate::test_fonts();
+    use wordcraft_doc::section::{NoteProps, NumFormat};
+
+    let mut d = Document::from_text("Body.");
+    let separator = |continued| {
+        let mut p = Paragraph::new();
+        p.props.space_after = Some(0.0);
+        p.insert_object(0, InlineObject::note_separator(continued), &Default::default()).unwrap();
+        para_block(p)
+    };
+    let mut notice = Paragraph::with_text("(continued)", Default::default());
+    notice.props.space_after = Some(0.0);
+    d.footnote_separators = wordcraft_doc::NoteSeparators {
+        separator: Some(vec![separator(false)]),
+        continuation_separator: Some(vec![separator(true)]),
+        continuation_notice: Some(vec![para_block(notice)]),
+    };
+    d.note_streams.insert(
+        1,
+        wordcraft_doc::NoteStream {
+            name: "Apparatus one".into(),
+            order: 1,
+            props: NoteProps { num_fmt: Some(NumFormat::UpperRoman), num_start: Some(7), ..Default::default() },
+            ..Default::default()
+        },
+    );
+    d.note_streams.insert(
+        2,
+        wordcraft_doc::NoteStream {
+            name: "Apparatus two".into(),
+            order: 2,
+            props: NoteProps { num_fmt: Some(NumFormat::LowerLetter), num_start: Some(11), ..Default::default() },
+            // This layer has two rules on its first page; its continuation separator and notice
+            // inherit the ordinary footnote definitions independently.
+            separators: wordcraft_doc::NoteSeparators { separator: Some(vec![separator(false), separator(false)]), ..Default::default() },
+            ..Default::default()
+        },
+    );
+
+    let mut ids = Vec::new();
+    for stream in 0..3u8 {
+        let text = format!("Layer {stream} long note text. ").repeat(180);
+        let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text(&text, Default::default()))]);
+        if let Some(part) = d.parts.get_mut(&id) {
+            part.stream = stream;
+        }
+        let at = d.para(StoryRef::Body, &Path::top(0)).unwrap().len();
+        d.insert_object(&Pos::body(0, at), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
+            .unwrap();
+        ids.push(id);
+    }
+
+    let numbers = crate::notes::note_info(&d, HideDeleted::default(), &std::collections::HashMap::new());
+    assert_eq!((numbers[&ids[0]].n, numbers[&ids[0]].fmt), (1, NumFormat::Decimal));
+    assert_eq!((numbers[&ids[1]].n, numbers[&ids[1]].fmt), (7, NumFormat::UpperRoman));
+    assert_eq!((numbers[&ids[2]].n, numbers[&ids[2]].fmt), (11, NumFormat::LowerLetter));
+
+    let l = lay(&d);
+    let mut pieces_by_id = Vec::new();
+    for id in &ids {
+        let mut pieces = Vec::new();
+        let mut total_lines = 0;
+        for (pi, page) in l.pages.iter().enumerate() {
+            for item in &page.items {
+                if let Placed::Lines { story: StoryRef::Part(found), para, l0, l1, y, .. } = item
+                    && found == id
+                {
+                    total_lines = total_lines.max(para.lines.len());
+                    pieces.push((pi, *l0, *l1, item_bottom(*y, para, *l0, *l1).unwrap()));
+                }
+            }
+        }
+        pieces.sort_by_key(|(pi, l0, _, _)| (*pi, *l0));
+        assert!(pieces.iter().map(|p| p.0).collect::<std::collections::BTreeSet<_>>().len() >= 2, "note {id} must continue across pages: {pieces:?}");
+        let mut next = 0;
+        for (_, l0, l1, _) in &pieces {
+            assert_eq!(*l0, next, "note {id} has a gap or duplicate at line {next}: {pieces:?}");
+            next = *l1;
+        }
+        assert_eq!(next, total_lines, "note {id} must be laid out exactly once: {pieces:?}");
+        pieces_by_id.push(pieces);
+    }
+
+    // Note text, headings, separators and continuation notices stay within the printable page
+    // bottom even when several long layers continue across successive pages.
+    for (pi, page) in l.pages.iter().enumerate() {
+        for item in &page.items {
+            if let Placed::Lines { story, para, l0, l1, y, .. } = item
+                && (*story == crate::notes::DECOR_STORY || ids.iter().any(|id| *story == StoryRef::Part(*id)))
+            {
+                let bottom = item_bottom(*y, para, *l0, *l1).unwrap();
+                assert!(
+                    bottom <= page.body.bottom() + 0.05,
+                    "page {pi} story {story:?} lines {l0}..{l1} at y {y} end at {bottom}, past the bottom margin {}",
+                    page.body.bottom()
+                );
+            }
+        }
+
+        let mut normal_rules = 0;
+        let mut continuation_rules = 0;
+        for (i, pieces) in pieces_by_id.iter().enumerate() {
+            let pages: Vec<_> = pieces.iter().map(|p| p.0).collect();
+            if pages.contains(&pi) {
+                let first_page = pages[0];
+                if pi == first_page {
+                    normal_rules += if i == 2 { 2 } else { 1 };
+                } else {
+                    // All continued streams inherit the ordinary continuation separator; the
+                    // second layer's two-rule override applies only to its opening separator.
+                    continuation_rules += 1;
+                }
+            }
+        }
+        let widths: Vec<f32> = page
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Placed::Rule { x0, y0, x1, y1, .. } if (y0 - y1).abs() < 0.01 => Some(x1 - x0),
+                _ => None,
+            })
+            .collect();
+        let actual_normal = widths.iter().filter(|w| (**w - 144.0).abs() < 0.1).count();
+        let actual_continuation = widths.iter().filter(|w| (**w - page.body.w).abs() < 0.1).count();
+        assert_eq!(actual_normal, normal_rules, "page {pi}: normal separators {widths:?}");
+        assert_eq!(actual_continuation, continuation_rules, "page {pi}: continuation separators {widths:?}");
+        assert_eq!(widths.len(), normal_rules + continuation_rules, "page {pi}: unexpected rule {widths:?}");
+    }
 }

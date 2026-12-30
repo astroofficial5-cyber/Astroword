@@ -439,6 +439,7 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
         ("view.marks", "pilcrow"),
         ("edit.repeat", "redo"),
         ("file.new", "blankPage"),
+        ("file.exportPdf", "export"),
         ("tools.customizeRibbon", "more"),
     ];
     let name: Cow<'static, str> = match ICONS.iter().find(|(c, _)| *c == id) {

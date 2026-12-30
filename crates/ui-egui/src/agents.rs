@@ -28,8 +28,8 @@ use crate::{WordApp, i18n};
 
 /// The id the Astroword Launcher's app list names Astroword by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
-/// Astroword's name in its default agent folder, `Documents/Astroword/Agents/Astroword`.
-pub const AGENT_APP_NAME: &str = "Astro Word";
+/// The product name used for the default agent folder in both the app and MCP.
+pub const AGENT_APP_NAME: &str = wordcraft_control_key::PRODUCT_NAME;
 /// The settings section and Options page the agent settings live in.
 pub const PAGE: &str = "integrations";
 
@@ -78,12 +78,24 @@ impl Agents {
 /// ([`AgentSettings::folders_with`]). Folders that can't be used grant nothing, with the reason,
 /// so agents are refused rather than left unconfined.
 fn roots_for(settings: &AgentSettings, default: Option<&Path>) -> (Arc<AutomationRoots>, Option<String>) {
-    let folders = settings.folders_with(default);
+    let folders = folders_with_legacy_read(settings, default);
     match AutomationRoots::new(folders.read.as_deref(), folders.write.as_deref()) {
         Ok(Some(roots)) => (roots, None),
         Ok(None) => (AutomationRoots::none(), Some(tl!("Agents can't open or save files: there is no agent folder. Choose one below.").to_string())),
         Err(error) => (AutomationRoots::none(), Some(i18n::fmt(tl!("Agents can't open or save files: {error}"), &[("error", &error)]))),
     }
+}
+
+/// Keep existing files in the old sibling folder available for opening without redirecting new
+/// saves away from the unified `Astroword` folder. Explicit read-folder settings still win.
+fn folders_with_legacy_read(settings: &AgentSettings, default: Option<&Path>) -> craft::control::agents::AgentFolders {
+    let mut folders = settings.folders_with(default);
+    if settings.read_folder().is_none()
+        && let Some(legacy) = default.map(wordcraft_control_key::legacy_agent_folder).filter(|path| path.is_dir())
+    {
+        folders.read = Some(legacy);
+    }
+    folders
 }
 
 impl WordApp {

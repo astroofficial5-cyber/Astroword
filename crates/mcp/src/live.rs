@@ -32,7 +32,7 @@ pub use craft::automation::agents::WhenAppClosed;
 /// The id the Astroword Launcher's app list names Astroword by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
 /// The app's name in messages and in its default agent folder.
-pub const APP_NAME: &str = "Astroword";
+pub const APP_NAME: &str = wordcraft_control_key::PRODUCT_NAME;
 /// The desktop app's file name beside the CLI (without `.exe`).
 const APP_EXE: &str = "wordcraft";
 
@@ -85,7 +85,7 @@ pub struct LiveConfig {
     pub launch_timeout: Duration,
     /// Whether the person lets agents use the app now ([`agents_allowed_now`]); tests replace it.
     pub allowed: fn() -> bool,
-    /// The folder agents use when the person chose none: `Documents/Astroword/Agents/Astroword`;
+    /// The folder agents use when the person chose none: `Documents/ArtCraft/Agents/Astroword`;
     /// tests replace it.
     pub default_folder: Option<PathBuf>,
 }
@@ -142,12 +142,36 @@ fn headless(folders: &HeadlessFolders, author: Option<&str>) -> Result<Arc<Mutex
     Ok(Arc::new(Mutex::new(session)))
 }
 
+/// Use an existing legacy folder only for default reads; the current default remains the write
+/// destination. Explicit read-folder settings take precedence.
+fn folders_with_legacy_read(settings: &AgentSettings, default: Option<&Path>) -> craft::control::agents::AgentFolders {
+    let mut folders = settings.folders_with(default);
+    if settings.read_folder().is_none()
+        && let Some(legacy) = default.map(wordcraft_control_key::legacy_agent_folder).filter(|path| path.is_dir())
+    {
+        folders.read = Some(legacy);
+    }
+    folders
+}
+
 impl Live {
     pub fn new(cfg: LiveConfig) -> Self {
         let LiveConfig { config_dir, when_closed, read_root, write_root, author, launch, launch_timeout, allowed, default_folder } = cfg;
         let consent = move |dir: &Path| Consent::new(allowed(), read_agent_settings(dir));
         let connect = |w: &Window| Ok(Arc::new(Mutex::new(Remote::window(&w.addr(), w.token.clone()))));
-        let make_headless = move |folders: &HeadlessFolders| headless(folders, author.as_deref());
+        let headless_config_dir = config_dir.clone();
+        let headless_read_root = read_root.clone();
+        let headless_default_folder = default_folder.clone();
+        let make_headless = move |folders: &HeadlessFolders| {
+            let mut folders = folders.clone();
+            if headless_read_root.is_none()
+                && read_agent_settings(&headless_config_dir).read_folder().is_none()
+                && let Some(legacy) = headless_default_folder.as_deref().map(wordcraft_control_key::legacy_agent_folder).filter(|path| path.is_dir())
+            {
+                folders.read = vec![legacy];
+            }
+            headless(&folders, author.as_deref())
+        };
         let mut shared = agents::LiveConfig::new(APP_NAME, config_dir.clone(), consent, connect, make_headless);
         shared.when_closed = when_closed;
         shared.read_roots = read_root.clone().into_iter().collect();
@@ -192,7 +216,9 @@ impl Backend for Live {
         let answer = |folders: &craft::control::agents::AgentFolders| Ok(craft::control::agents::folders_answer(folders));
         match self.shared.current() {
             Some(Route::Headless(session)) => return session.lock().unwrap_or_else(PoisonError::into_inner).agent_folders(),
-            Some(Route::Window(_)) => return answer(&read_agent_settings(&self.config_dir).folders_with(self.default_folder.as_deref())),
+            Some(Route::Window(_)) => {
+                return answer(&folders_with_legacy_read(&read_agent_settings(&self.config_dir), self.default_folder.as_deref()));
+            }
             None => {}
         }
         let settings = read_agent_settings(&self.config_dir);
@@ -200,7 +226,7 @@ impl Backend for Live {
         let allowed = (self.allowed)() && settings.allow_agent_control;
         let headless = !window && (!allowed || self.when_closed.unwrap_or(settings.when_app_closed) == WhenAppClosed::Headless);
         if !headless {
-            return answer(&settings.folders_with(self.default_folder.as_deref()));
+            return answer(&folders_with_legacy_read(&settings, self.default_folder.as_deref()));
         }
         let (read, write) = (self.read_root.clone(), self.write_root.clone());
         if !allowed {
@@ -209,7 +235,8 @@ impl Backend for Live {
             return answer(&folders);
         }
         // Only looked up (and the default made) when the command leaves a direction open, as `Live` does.
-        let mut folders = if read.is_some() && write.is_some() { Default::default() } else { settings.folders_with(self.default_folder.as_deref()) };
+        let mut folders =
+            if read.is_some() && write.is_some() { Default::default() } else { folders_with_legacy_read(&settings, self.default_folder.as_deref()) };
         folders.read = read.or(folders.read);
         folders.write = write.or(folders.write);
         answer(&folders)

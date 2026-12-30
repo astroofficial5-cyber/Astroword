@@ -51,6 +51,7 @@ pub(crate) fn parse_iso(s: &str) -> Option<Civil> {
     if !(1..=12).contains(&mo) || !(1..=31).contains(&d) {
         return None;
     }
+    chrono::NaiveDate::from_ymd_opt(i32::try_from(y).ok()?, mo as u32, d as u32)?;
     let h = n(11, 13).unwrap_or(0).clamp(0, 23);
     let mi = n(14, 16).unwrap_or(0).clamp(0, 59);
     let sec = n(17, 19).unwrap_or(0).clamp(0, 59);

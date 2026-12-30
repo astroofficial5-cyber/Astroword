@@ -111,7 +111,7 @@ pub(super) fn open(ui: &mut Ui, app: &mut WordApp) {
     if clicked(
         &Button::new(label("Browse in Astro Word…"))
             .id_salt("open-browse-own")
-            .tooltip(tl!("Open a file with Astro Word's own browser when the system file dialog doesn't appear.").to_owned())
+            .tooltip(crate::i18n::branded(tl!("Open a file with Astro Word's own browser when the system file dialog doesn't appear.")))
             .show(ui),
     ) {
         let _ = app.run("ui.fileBrowser", json!({}));

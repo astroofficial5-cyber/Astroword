@@ -1021,6 +1021,17 @@ mod tests {
     }
 
     #[test]
+    fn arabic_list_formats_use_alpha_and_abjad_sequences() {
+        let alpha = (1..=28).map(|n| NumFormat::ArabicAlpha.format(n)).collect::<Vec<_>>().join(" ");
+        assert_eq!(alpha, "أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي");
+
+        let abjad = (1..=28).map(|n| NumFormat::ArabicAbjad.format(n)).collect::<Vec<_>>().join(" ");
+        assert_eq!(abjad, "أ ب ج د ه و ز ح ط ي ك ل م ن س ع ف ص ق ر ش ت ث خ ذ ض ظ غ");
+        assert_eq!(NumFormat::ArabicAlpha.format(29), "أأ");
+        assert_eq!(NumFormat::ArabicAbjad.format(29), "أأ");
+    }
+
+    #[test]
     fn hex_and_large_number_text() {
         assert_eq!(NumFormat::Hex.format(10), "A");
         assert_eq!(NumFormat::Hex.format(15), "F");

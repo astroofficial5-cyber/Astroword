@@ -323,7 +323,7 @@ fn begin_section_state<'p>(
         pb.seps = NoteSeps::new(ctx, &doc.footnote_separators, sect.text_width());
     }
     if !web && !doc.note_streams.is_empty() {
-        pb.streams = stream_areas(ctx, doc, sect.text_width());
+        pb.streams = stream_areas(ctx, doc, sect.text_width(), sect.rtl);
     }
     ctx.fields.section = u32::try_from(si).unwrap_or(u32::MAX).saturating_add(1);
     ctx.fields.section_pages = totals.section(si);

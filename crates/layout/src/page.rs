@@ -140,13 +140,14 @@ impl PageBuilder<'_> {
     pub(crate) fn notes_h(&self) -> f32 {
         self.stack_h(&self.notes)
     }
-    /// The height of a page's note area holding `notes`, with one separator per run of notes of
-    /// the same stream (a stream's block opens with its own separator).
-    fn stack_h(&self, notes: &[NoteBox]) -> f32 {
+    /// The height of a page's note area holding `notes`, with one separator and heading per run
+    /// of notes of the same stream.
+    pub(crate) fn stack_h<'a>(&self, notes: impl IntoIterator<Item = &'a NoteBox>) -> f32 {
         let (mut h, mut open) = (0.0f32, None);
         for n in notes {
             if open != Some(n.stream) {
                 h += self.seps_for(n.stream).sep_h(n.cont);
+                h += self.streams.get(&n.stream).and_then(|area| area.heading.as_ref()).map_or(0.0, |(_, height)| *height);
                 open = Some(n.stream);
             }
             h += n.h;
@@ -156,12 +157,6 @@ impl PageBuilder<'_> {
     /// The separators a stream's block opens with.
     pub(crate) fn seps_for(&self, stream: u8) -> &NoteSeps {
         stream_seps(&self.seps, &self.streams, stream)
-    }
-    /// The room a stream's block takes before its first note: the rule it opens with and the
-    /// layer's name above it.
-    pub(crate) fn open_h(&self, stream: u8) -> f32 {
-        let head = self.streams.get(&stream).and_then(|a| a.heading.as_ref()).map_or(0.0, |(_, h)| *h);
-        self.seps_for(stream).sep_h(false) + head
     }
     /// Where a stream's block sits among the page's blocks: its document order, then its id.
     pub(crate) fn rank(&self, stream: u8) -> (i32, u8) {

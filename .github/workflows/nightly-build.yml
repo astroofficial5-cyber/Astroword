@@ -1,6 +1,6 @@
 name: Nightly build check
 
-# Builds the unsigned Astro Word Nightly the way the producer does (packaging/linux/nightly.sh,
+# Builds the unsigned Astroword Nightly the way the producer does (packaging/linux/nightly.sh,
 # packaging/windows/package.ps1 -Nightly, packaging/macos/nightly.sh) and checks each archive as the
 # Launcher unpacks it. No secrets and no environment: the real Nightly is signed by the shared
 # release-ref signer (craft-common-actions), which calls packaging/macos/nightly-sign.sh and the
@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/nightly-check"
           mkdir -p "$work"
-          archive="$DIST/wordcraft-$WORDCRAFT_VERSION-linux-x86_64-nightly.tar.gz"
+          archive="$DIST/astroword-$WORDCRAFT_VERSION-linux-x86_64-nightly.tar.gz"
           # The launcher and the GUI it starts, the icon and the notices; the embedded fonts'
           # OFL-*.txt licences appear when the build has CRAFT_FONTS_DIR.
           core="$(tar -tzf "$archive" | sort | grep -Ev '^OFL-[A-Za-z0-9_.-]+\.txt$' | tr '\n' ' ')"
@@ -91,16 +91,16 @@ jobs:
           out="$(env -i HOME="$work/home" PATH=/usr/bin:/bin "$work/wordcraft" --version 2>"$work/stderr")" \
             || { cat "$work/stderr"; exit 1; }
           [ ! -s "$work/stderr" ]
-          [ "$out" = "Astro Word $WORDCRAFT_VERSION (nightly-v1)" ]
+          [ "$out" = "Astroword $WORDCRAFT_VERSION (nightly-v1)" ]
           out="$(env -i HOME="$work/home" PATH=/usr/bin:/bin "$work/wordcraft" --launch-profile nightly-v1 --profile-root "$work/profile" --version)"
-          [ "$out" = "Astro Word $WORDCRAFT_VERSION (nightly-v1)" ]
+          [ "$out" = "Astroword $WORDCRAFT_VERSION (nightly-v1)" ]
           [ "$(head -c 2 "$work/wordcraft")" = '#!' ]
           echo "==> verified (unsigned): $out"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wordcraft-nightly-linux-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/wordcraft-${{ env.WORDCRAFT_VERSION }}-linux-x86_64-nightly.tar.gz
+          name: astroword-nightly-linux-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/astroword-${{ env.WORDCRAFT_VERSION }}-linux-x86_64-nightly.tar.gz
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -162,8 +162,8 @@ jobs:
       - name: Keep the unsigned intermediate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wordcraft-nightly-windows-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/wordcraft-${{ env.WORDCRAFT_VERSION }}-windows-x86_64-nightly.unsigned.zip
+          name: astroword-nightly-windows-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/astroword-${{ env.WORDCRAFT_VERSION }}-windows-x86_64-nightly.unsigned.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -216,12 +216,12 @@ jobs:
       - name: Build the unsigned Nightly bundle
         run: bash packaging/macos/nightly.sh --arch aarch64
       - name: Check the archive and the bundle version
-        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$DIST/wordcraft-$WORDCRAFT_VERSION-macos-aarch64-nightly.zip"
+        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$DIST/astroword-$WORDCRAFT_VERSION-macos-aarch64-nightly.zip"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wordcraft-nightly-macos-aarch64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/wordcraft-${{ env.WORDCRAFT_VERSION }}-macos-aarch64-nightly.zip
+          name: astroword-nightly-macos-aarch64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/astroword-${{ env.WORDCRAFT_VERSION }}-macos-aarch64-nightly.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

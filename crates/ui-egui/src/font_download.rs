@@ -165,15 +165,19 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
 }
 
 /// How to install a downloaded font on this system, after the files are unpacked.
-fn system_install_steps() -> &'static str {
+fn system_install_steps() -> String {
     if cfg!(target_arch = "wasm32") {
-        ""
+        String::new()
     } else if cfg!(target_os = "windows") {
-        tl!("Or install it for every app: select the font files, right-click and choose Install, then restart Astro Word.")
+        crate::i18n::branded(tl!("Or install it for every app: select the font files, right-click and choose Install, then restart Astro Word."))
     } else if cfg!(target_os = "macos") {
-        tl!("Or install it for every app: double-click each font file and choose Install in Font Book, then restart Astro Word.")
+        crate::i18n::branded(tl!(
+            "Or install it for every app: double-click each font file and choose Install in Font Book, then restart Astro Word."
+        ))
     } else {
-        tl!("Or install it for every app: copy the font files to the .local/share/fonts folder in your home folder, then restart Astro Word.")
+        crate::i18n::branded(tl!(
+            "Or install it for every app: copy the font files to the .local/share/fonts folder in your home folder, then restart Astro Word."
+        ))
     }
 }
 
@@ -300,7 +304,7 @@ impl StackDialog for FontBox {
                 Text::new(tl!("Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you."))
                     .shade(Shade::Faint)
                     .show(ui);
-                Text::new(tl!("Then add it to Astro Word")).show(ui);
+                Text::new(crate::i18n::branded(tl!("Then add it to Astro Word"))).show(ui);
                 Line::new().show(ui, |ui, _| {
                     Badge::count(1).show(ui);
                     Text::new(tl!("Download the font. If it comes as a .zip file, unpack it.")).show(ui);

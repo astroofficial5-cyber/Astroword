@@ -34,6 +34,16 @@ pub(crate) fn builder<S>() -> HarnessBuilder<S> {
     builder_with(install_spec)
 }
 
+/// Like [`builder`], with stand-ins for native-script language names in the Options picker.
+pub(crate) fn builder_with_language_name_stand_ins<S>() -> HarnessBuilder<S> {
+    egui_kittest::Harness::builder().with_context_setup(move |ctx| {
+        cjk_stand_in(ctx);
+        language_name_stand_in(ctx);
+        craft::ui::shell::embed::install(ctx, install_spec(), &crate::ui_fonts(Lang::EN))
+            .expect("the craft runtime installs on a fresh test context");
+    })
+}
+
 /// Like [`builder`], with the install spec `spec` makes (called when the context is set up).
 pub(crate) fn builder_with<S>(spec: impl FnOnce() -> InstallSpec + 'static) -> HarnessBuilder<S> {
     egui_kittest::Harness::builder().with_context_setup(move |ctx| {
@@ -145,6 +155,33 @@ pub(crate) fn cjk_stand_in(ctx: &egui::Context) {
     }
     ctx.add_glyph_rasterizer(egui::GlyphRasterizer::new("wordcraft::test_harness::cjk", |req| {
         let wanted = !req.cluster.is_empty() && req.cluster.chars().all(cjk);
+        wanted.then(|| egui::RasterizedGlyph {
+            bitmap: egui::GlyphBitmap {
+                image: egui::ColorImage::new([1, 1], vec![egui::Color32::WHITE]),
+                offset_px: egui::vec2(0.0, 0.0),
+                is_color: false,
+            },
+            advance_px: req.font_size_px.max(1.0),
+        })
+    }));
+}
+
+/// Draws one-pixel stand-ins for the scripts used by native language names. The focused Options
+/// test is about folder settings, not whether the host has fonts for every language in the picker.
+fn language_name_stand_in(ctx: &egui::Context) {
+    fn language_name(c: char) -> bool {
+        matches!(
+            u32::from(c),
+            0x0370..=0x1FFF
+                | 0x2C00..=0x2DFF
+                | 0xA000..=0xABFF
+                | 0xFB00..=0xFDFF
+                | 0xFE70..=0xFEFF
+                | 0x10000..=0x1EFFF
+        )
+    }
+    ctx.add_glyph_rasterizer(egui::GlyphRasterizer::new("wordcraft::test_harness::language_names", |req| {
+        let wanted = !req.cluster.is_empty() && req.cluster.chars().all(language_name);
         wanted.then(|| egui::RasterizedGlyph {
             bitmap: egui::GlyphBitmap {
                 image: egui::ColorImage::new([1, 1], vec![egui::Color32::WHITE]),

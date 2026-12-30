@@ -231,8 +231,8 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
         source.passthrough.remove(&key);
     }
 
-    // The note stream definitions ride in our own part; the style on a note's first paragraph is
-    // what survives when Word drops it.
+    // The private part is primary; a standard settings docVar backs it up when an editor drops
+    // custom XML. The style on a note's first paragraph also identifies its stream.
     let mut note_streams = std::collections::BTreeMap::new();
     let streams_key = source.passthrough.keys().find(|k| k.eq_ignore_ascii_case(crate::streams::PART)).cloned();
     if let Some(key) = streams_key
@@ -241,6 +241,12 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
     {
         note_streams = defs;
         source.passthrough.remove(&key);
+    }
+    let settings_streams = source.passthrough.get("wordcraft:settings.orig").and_then(|xml_bytes| crate::streams::read_from_settings(xml_bytes));
+    if note_streams.is_empty()
+        && let Some(defs) = settings_streams
+    {
+        note_streams = defs;
     }
 
     let craft_wordmodel::Document {
@@ -288,22 +294,37 @@ pub fn from_shared_model(mut source: craft_wordmodel::Document) -> Result<wordcr
     document.missing_pictures = missing_pictures_from_shared(missing_pictures)?;
     document.fit_state = fit_state;
     document.indexes = indexes;
-    // Each footnote's stream comes from the style of its first paragraph. A stream the private
-    // part does not define (Word dropped it) is rebuilt with default numbering, so its notes keep
-    // their layer instead of falling into stream 0; a note whose style Word changed or removed is
-    // an ordinary footnote again, and its text is never lost.
+    // Each footnote's stream comes from the style of its first paragraph. If neither the private
+    // part nor settings backup defines a stream, it is rebuilt with default numbering. If
+    // LibreOffice renames our style id, the settings docVar lets us recover it only from a unique
+    // custom style with the saved layer name and FootnoteText base; an ordinary custom footnote
+    // style is not guessed to be a separate stream.
     let sheet = &document.styles;
     for part in document.parts.values_mut() {
         if part.kind != wordcraft_doc::PartKind::Footnote {
             continue;
         }
         let Some(style) = part.blocks.first().and_then(|b| b.as_para()).and_then(|p| p.props.style.as_deref()) else { continue };
-        let Some(k) = crate::streams::stream_of_style(style) else { continue };
+        let style_info = sheet.styles.iter().find(|candidate| candidate.id == style);
+        let Some(k) = crate::streams::stream_of_style(style).or_else(|| {
+            style_info.and_then(|candidate| {
+                crate::streams::stream_of_renamed_style(
+                    style,
+                    &candidate.name,
+                    candidate.based_on.as_deref(),
+                    candidate.kind == wordcraft_doc::StyleKind::Paragraph,
+                    candidate.builtin,
+                    &note_streams,
+                )
+            })
+        }) else {
+            continue;
+        };
         part.stream = k;
         // The style's own name is the layer's name, so a stream the private part does not define
         // keeps its name too, as long as the style survived (Word keeps styles it can see).
         note_streams.entry(k).or_insert_with(|| {
-            let name = sheet.styles.iter().find(|s| s.id == style).map(|s| s.name.clone()).unwrap_or_else(|| format!("layer {k}"));
+            let name = style_info.map(|s| s.name.clone()).unwrap_or_else(|| format!("layer {k}"));
             wordcraft_doc::NoteStream { name, order: i32::from(k), ..Default::default() }
         });
     }
@@ -517,6 +538,7 @@ pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmod
     document.endnote_separators = convert_ref(&source.endnote_separators)?;
     document.media = source.media.clone();
     document.passthrough = source.passthrough.clone();
+    crate::streams::update_settings_docvar(&mut document.passthrough, &source.note_streams)?;
     document.glossary = source.glossary.iter().map(glossary_value_to_shared).collect::<Result<_, _>>()?;
     document.missing_pictures = missing_pictures_to_shared(&source.missing_pictures)?;
 
@@ -525,36 +547,84 @@ pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmod
     // typographer can restyle it in Word's gallery.
     if !source.note_streams.is_empty() {
         let mut sheet = (*document.styles).clone();
+        let mut stream_style_ids = std::collections::BTreeMap::new();
         for (k, stream) in &source.note_streams {
             let id = crate::streams::style_id(*k);
             if sheet.styles.iter().any(|s| s.id == id) {
+                stream_style_ids.insert(*k, id);
                 continue;
             }
+            let name = crate::streams::style_name(*k, stream);
+            let folded_name = name.trim().to_lowercase();
+            let same_named_styles: Vec<_> = sheet.styles.iter().filter(|s| s.name.trim().to_lowercase() == folded_name).collect();
+            let same_named_streams = source
+                .note_streams
+                .iter()
+                .filter(|(other_k, other)| crate::streams::style_name(**other_k, other).trim().to_lowercase() == folded_name)
+                .count();
+            let reusable = if same_named_styles.len() == 1 && same_named_streams == 1 {
+                same_named_styles.first().filter(|style| {
+                    style.kind == craft_wordmodel::StyleKind::Paragraph
+                        && !style.builtin
+                        && style.based_on.as_deref().is_some_and(|base| base.eq_ignore_ascii_case("FootnoteText"))
+                })
+            } else {
+                None
+            };
+            if let Some(style) = reusable {
+                stream_style_ids.insert(*k, style.id.clone());
+                continue;
+            }
+
+            // Do not create another primary name if the source already has an ambiguous or
+            // unrelated style with the layer's name. A unique gallery name keeps the stable id
+            // authoritative without renaming any user style.
+            let output_name = if same_named_styles.is_empty() && same_named_streams == 1 {
+                name
+            } else {
+                let stem = format!("Astroword note {k}");
+                let mut candidate = stem.clone();
+                let mut suffix = 2usize;
+                loop {
+                    let folded_candidate = candidate.trim().to_lowercase();
+                    let style_name_taken = sheet.styles.iter().any(|style| style.name.trim().to_lowercase() == folded_candidate);
+                    let stream_name_taken = source
+                        .note_streams
+                        .iter()
+                        .any(|(other_k, other)| crate::streams::style_name(*other_k, other).trim().to_lowercase() == folded_candidate);
+                    if !style_name_taken && !stream_name_taken {
+                        break candidate;
+                    }
+                    candidate = format!("{stem} ({suffix})");
+                    suffix += 1;
+                }
+            };
             let para = craft_wordmodel::props::ParaProps { bidi: Some(source.last_section.rtl), ..Default::default() };
             sheet.styles.push(craft_wordmodel::Style {
-                id,
-                name: if stream.name.is_empty() { format!("Astro Word note {k}") } else { stream.name.clone() },
+                id: id.clone(),
+                name: output_name,
                 kind: craft_wordmodel::StyleKind::Paragraph,
                 based_on: Some("FootnoteText".into()),
                 quick: true,
                 para,
                 ..Default::default()
             });
+            stream_style_ids.insert(*k, id);
         }
         document.styles = Arc::new(sheet);
-    }
 
-    // A note's stream rides on the style of its first paragraph: Word has no per-note attribute we
-    // could use, but it keeps a paragraph style id and shows the layer's name in its gallery.
-    for (&id, part) in &source.parts {
-        let k = source.note_stream_of(id);
-        if k == 0 || part.kind != wordcraft_doc::PartKind::Footnote {
-            continue;
-        }
-        let Some(shared) = document.parts.get_mut(&id) else { continue };
-        let Some(first) = shared.blocks.first_mut() else { continue };
-        if let craft_wordmodel::Block::Para(p) = std::sync::Arc::make_mut(first) {
-            p.props.style = Some(crate::streams::style_id(k));
+        // LibreOffice may replace our stable style ids but keep the unique layer style. Keep
+        // notes attached to that surviving style instead of adding a twin on the next save.
+        for (&id, part) in &source.parts {
+            let k = source.note_stream_of(id);
+            if k == 0 || part.kind != wordcraft_doc::PartKind::Footnote {
+                continue;
+            }
+            let Some(shared) = document.parts.get_mut(&id) else { continue };
+            let Some(first) = shared.blocks.first_mut() else { continue };
+            if let craft_wordmodel::Block::Para(p) = std::sync::Arc::make_mut(first) {
+                p.props.style = Some(stream_style_ids.get(&k).cloned().unwrap_or_else(|| crate::streams::style_id(k)));
+            }
         }
     }
     if !source.note_streams.is_empty() {
@@ -792,5 +862,106 @@ mod note_stream_ladder_tests {
         let lost = from_shared_model(no_style).expect("from shared");
         assert_eq!(lost.note_stream_of(id), 0, "style stripped: an ordinary footnote again");
         assert_eq!(lost.parts.get(&id).map(|p| p.blocks.len()), Some(1), "style stripped: the text is intact");
+    }
+
+    #[test]
+    fn a_renamed_libreoffice_style_recovers_from_the_settings_docvar() {
+        let (doc, id) = layered_document();
+        let mut shared = to_shared_model(&doc).expect("to shared");
+        shared.passthrough.remove(crate::streams::PART);
+        let custom_style =
+            Arc::make_mut(&mut shared.styles).styles.iter_mut().find(|style| style.id == crate::streams::style_id(1)).expect("layer style");
+        custom_style.id = "Style5".into();
+        let note_para = shared
+            .parts
+            .get_mut(&id)
+            .and_then(|part| part.blocks.first_mut())
+            .and_then(|block| match Arc::make_mut(block) {
+                craft_wordmodel::Block::Para(para) => Some(para),
+                _ => None,
+            })
+            .expect("note paragraph");
+        note_para.props.style = Some("Style5".into());
+
+        let reopened = from_shared_model(shared).expect("from shared");
+        assert_eq!(reopened.note_stream_of(id), 1);
+        assert_eq!(reopened.note_streams.get(&1).map(|stream| stream.name.as_str()), Some("تخريج الحديث"));
+        assert_eq!(reopened.parts.get(&id).map(|part| part.blocks.len()), Some(1));
+    }
+
+    #[test]
+    fn renamed_libreoffice_layer_styles_are_reused_without_duplicate_names() {
+        use wordcraft_doc::para::NoteKind;
+        use wordcraft_doc::{InlineObject, NoteStream, PartKind, Pos};
+
+        let mut doc = wordcraft_doc::Document::from_text("Alpha");
+        let layers = [(1u8, "شرح المحقق"), (2, "تخريج الحديث"), (3, "فروق النسخ")];
+        let mut notes = Vec::new();
+        for (stream, name) in layers {
+            let id = doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(name, Default::default()))]);
+            doc.parts.get_mut(&id).expect("note part").stream = stream;
+            doc.note_streams.insert(stream, NoteStream { name: name.into(), order: i32::from(stream), ..Default::default() });
+            doc.insert_object(&Pos::body(0, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &Default::default())
+                .expect("insert note reference");
+            notes.push((stream, id, name));
+        }
+
+        // Model LibreOffice: drop our private part and replace the stable style ids with its own,
+        // while retaining the unique paragraph style names and FootnoteText bases.
+        let mut shared = to_shared_model(&doc).expect("to shared");
+        shared.passthrough.remove(crate::streams::PART);
+        for (stream, id, _) in &notes {
+            let renamed_id = format!("Style{}", u16::from(*stream) + 4);
+            let style =
+                Arc::make_mut(&mut shared.styles).styles.iter_mut().find(|style| style.id == crate::streams::style_id(*stream)).expect("layer style");
+            style.id = renamed_id.clone();
+            let note_para = shared
+                .parts
+                .get_mut(id)
+                .and_then(|part| part.blocks.first_mut())
+                .and_then(|block| match Arc::make_mut(block) {
+                    craft_wordmodel::Block::Para(para) => Some(para),
+                    _ => None,
+                })
+                .expect("note paragraph");
+            note_para.props.style = Some(renamed_id);
+        }
+
+        let reopened = from_shared_model(shared).expect("reopen renamed styles");
+        let resaved = to_shared_model(&reopened).expect("resave without duplicate styles");
+        for (stream, id, name) in &notes {
+            assert_eq!(reopened.note_stream_of(*id), *stream);
+            assert_eq!(reopened.note_streams.get(stream).map(|stream| stream.name.as_str()), Some(*name));
+            let named_styles = resaved.styles.styles.iter().filter(|style| style.name == *name).collect::<Vec<_>>();
+            assert_eq!(named_styles.len(), 1, "the layer's primary style name appears once: {name}");
+            assert_eq!(named_styles[0].id, format!("Style{}", u16::from(*stream) + 4));
+            let note_style = resaved
+                .parts
+                .get(id)
+                .and_then(|part| part.blocks.first())
+                .and_then(|block| block.as_para())
+                .and_then(|para| para.props.style.as_deref());
+            assert_eq!(note_style, Some(format!("Style{}", u16::from(*stream) + 4).as_str()));
+        }
+
+        let bytes = crate::write(&reopened).expect("write DOCX");
+        let mut archive = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("open DOCX");
+        let xml = String::from_utf8(archive.read("word/styles.xml", 16 << 20).expect("read styles").expect("styles part")).expect("styles UTF-8");
+        for (_, _, name) in &notes {
+            assert_eq!(xml.matches(&format!("<w:name w:val=\"{name}\"")).count(), 1, "serialized style name is unique: {name}");
+        }
+        let round_trip = crate::read(&bytes).expect("read resaved DOCX");
+        for (stream, _, name) in notes {
+            assert_eq!(round_trip.note_streams.get(&stream).map(|stream| stream.name.as_str()), Some(name));
+            assert!(
+                round_trip.parts.iter().any(|(&id, part)| {
+                    part.kind == wordcraft_doc::PartKind::Footnote
+                        && round_trip.note_stream_of(id) == stream
+                        && part.blocks.iter().filter_map(|block| block.as_para()).map(wordcraft_doc::Paragraph::plain_text).collect::<String>()
+                            == name
+                }),
+                "the note text remains in its layer: {name}"
+            );
+        }
     }
 }

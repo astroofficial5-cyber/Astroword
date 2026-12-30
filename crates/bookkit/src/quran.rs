@@ -39,6 +39,9 @@ impl Quran {
             let (Some(sura), Some(ayah), Some(text)) = (parts.next(), parts.next(), parts.next()) else {
                 return Err(QuranError::Format { line: i + 1 });
             };
+            if text.trim().is_empty() {
+                return Err(QuranError::Format { line: i + 1 });
+            }
             let (Ok(sura), Ok(ayah)) = (sura.trim().parse::<usize>(), ayah.trim().parse::<usize>()) else {
                 return Err(QuranError::Format { line: i + 1 });
             };
@@ -133,6 +136,14 @@ mod tests {
         assert_eq!(Quran::parse("1|1|بسم الله\nnonsense\n"), Err(QuranError::Format { line: 2 }));
         assert_eq!(Quran::parse("2|1|بسم الله\n"), Err(QuranError::Order { line: 1 }));
         assert!(matches!(Quran::parse(""), Err(QuranError::SurahCount { .. })));
+    }
+
+    #[test]
+    fn an_empty_ayah_text_is_rejected() {
+        let mut lines = TEXT.lines().collect::<Vec<_>>();
+        lines[0] = "1|1|  ";
+        let src = lines.join("\n");
+        assert_eq!(Quran::parse(&src), Err(QuranError::Format { line: 1 }));
     }
 
     #[test]

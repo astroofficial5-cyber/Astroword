@@ -59,7 +59,7 @@ tempfile = "3"
 craft = { workspace = true, features = ["ui-testing"] }
 
 [build-dependencies]
-# Icon + VERSIONINFO for wordcraft.exe; build.rs only uses it when the target is Windows.
+# Icon + VERSIONINFO for astroword.exe; build.rs only uses it when the target is Windows.
 winresource = "0.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -2,8 +2,8 @@
 # Trusted signing step for the Apple-silicon Nightly, the stable release's macOS signing route
 # (import-cert.sh, then package.sh's codesign, notarytool and stapler steps):
 #
-#   nightly-sign.sh --arch aarch64 --input /abs/wordcraft-<version>-macos-aarch64-nightly.zip \
-#                   --output /abs/<dir>/wordcraft-<version>-macos-aarch64-nightly.zip
+#   nightly-sign.sh --arch aarch64 --input /abs/astroword-<version>-macos-aarch64-nightly.zip \
+#                   --output /abs/<dir>/astroword-<version>-macos-aarch64-nightly.zip
 #
 # Input: the unsigned archive nightly.sh made. Output: the same bundle signed with the Developer ID and
 # hardened runtime, notarized, with the ticket stapled into the bundle, zipped without extended
@@ -66,7 +66,7 @@ MACOS_KEYCHAIN="$(sed -n 's/^MACOS_KEYCHAIN=//p' <<<"$imported")"
   || mac_nightly_die 'import-cert.sh did not make its keychain inside this run private directory'
 mac_nightly_identity_is_team "$(security find-identity -v -p codesigning "$MACOS_KEYCHAIN" | grep -F " $IDENTITY " || true)" "$IDENTITY" "$APPLE_TEAM_ID" \
   || mac_nightly_die "the imported identity is not a Developer ID Application of team $APPLE_TEAM_ID"
-echo "==> Astro Word Nightly $VERSION for macOS (aarch64), identity: $IDENTITY"
+echo "==> Astroword Nightly $VERSION for macOS (aarch64), identity: $IDENTITY"
 
 # ---- the unsigned bundle ---------------------------------------------------------------------------
 mac_nightly_check_zip_entries "$INPUT"

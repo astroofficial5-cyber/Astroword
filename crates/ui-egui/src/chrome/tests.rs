@@ -449,6 +449,65 @@ fn hide_quick_access_toolbar_takes_the_toolbar_out_of_the_title_bar() {
 }
 
 #[test]
+fn export_pdf_is_a_one_click_quick_access_action() {
+    use craft::host::{AppInfo, PickKind, ScriptedFiles};
+    use egui::accesskit::Role;
+    use std::sync::Arc;
+
+    let files = Arc::new(ScriptedFiles::held());
+    let host = craft::host::Host::builder(AppInfo { id: "wordcraft-test", name: "Astroword", version: "0" }).files(files.clone()).build();
+    let mut h = harness(new_app().with_host(Arc::new(host)));
+
+    h.get_by_role_and_label(Role::Button, "Export PDF").click();
+    crate::test_harness::frames(&mut h, 3);
+
+    assert_eq!(h.state().session.ribbon.qat(), ["file.save", "file.exportPdf", "edit.undo", "edit.redo"]);
+    assert!(!h.state().ui.backstage, "export starts without leaving the editing window");
+    let request = files.requests().pop().expect("the PDF button opens the save picker");
+    assert_eq!(request.kind, PickKind::Save);
+    assert_eq!(request.purpose, "export");
+    assert!(request.filters.iter().any(|filter| filter.extensions.iter().any(|ext| ext == "pdf")), "PDF is the selected file type: {request:?}");
+}
+
+#[test]
+fn quick_access_export_pdf_writes_an_arabic_book_page_with_an_index_and_footnote() {
+    use craft::host::{AppInfo, Picked, ScriptedFiles};
+    use std::sync::Arc;
+
+    let path = std::env::temp_dir().join(format!("astroword-editor-pdf-ui-{}.pdf", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+    session.run("layout.size", &json!({"name": "17 × 24 cm"})).unwrap();
+    session.run("text.insert", &json!({"text": "يتناول هذا الفصل توثيق المراجع والتحقيق العلمي في النص العربي."})).unwrap();
+    session.run("references.footnote", &json!({"text": "حاشية اصطناعية للتحقق من تصدير الكتاب."})).unwrap();
+    let marked = session.run("references.markEntry", &json!({"entry": "المراجع", "text": "المراجع", "kind": "topic", "all": true})).unwrap();
+    assert_eq!(marked["marked"], 1, "the temporary document has a generated-index entry");
+    session.sel = wordcraft_engine::Selection::caret(session.doc.end_of(wordcraft_doc::StoryRef::Body));
+    session.run("text.newParagraph", &json!({})).unwrap();
+    session.run("references.index", &json!({"kind": "topic", "headings": false})).unwrap();
+
+    let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![path.clone()])]));
+    let host = craft::host::Host::builder(AppInfo { id: "wordcraft-test", name: "Astroword", version: "0" }).files(files.clone()).build();
+    let mut h = harness(WordApp::new(session, crate::Services::default()).with_host(Arc::new(host)));
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Export PDF").click();
+    crate::test_harness::frames(&mut h, 6);
+
+    assert!(!h.state().ui.backstage, "the editor stays open while the quick-access export runs");
+    let request = files.requests().pop().expect("the editor button opens a PDF save picker");
+    assert_eq!(request.purpose, "export");
+    assert!(request.filters.iter().any(|filter| filter.extensions.iter().any(|ext| ext == "pdf")), "the picker is for PDF: {request:?}");
+    let bytes = std::fs::read(&path).expect("the selected temporary path contains the exported PDF");
+    assert!(bytes.starts_with(b"%PDF-"), "the export is a PDF");
+    let raw = String::from_utf8_lossy(&bytes);
+    let media_box = raw.split("/MediaBox").nth(1).and_then(|tail| tail.split(']').next()).expect("the PDF page has a MediaBox");
+    let dimensions: Vec<f64> = media_box.split(|c: char| c == '[' || c.is_whitespace()).filter_map(|value| value.parse().ok()).collect();
+    assert_eq!(dimensions.len(), 4, "MediaBox coordinates are parseable: {media_box:?}");
+    assert!((dimensions[2] - 481.89).abs() < 0.02, "17 cm page width in points: {dimensions:?}");
+    assert!((dimensions[3] - 680.31).abs() < 0.02, "24 cm page height in points: {dimensions:?}");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
 fn the_font_box_warns_where_the_status_bar_does_and_before_typing() {
     let mut a = new_app();
     let missing = "Wordcraft Nowhere Face";

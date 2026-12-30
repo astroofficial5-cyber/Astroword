@@ -10,19 +10,21 @@ pub struct VerseRef {
 /// Parses a string like `2:255` or `٢:٢٥٥` into a `VerseRef`.
 /// Returns `None` if the format is invalid.
 pub fn parse_ref(s: &str) -> Option<VerseRef> {
-    // split exactly once on ':'
-    let (surah_part, ayah_part) = s.split_once(':')?;
+    // split exactly once on ':'; surrounding spaces are common in typed references.
+    let (surah_part, ayah_part) = s.trim().split_once(':')?;
+    let (surah_part, ayah_part) = (surah_part.trim(), ayah_part.trim());
     if surah_part.is_empty() || ayah_part.is_empty() {
         return None;
     }
 
-    // helper to parse a digit string (Arabic‑Indic or ASCII) into u16
+    // helper to parse a digit string (Arabic-Indic, Persian, or ASCII) into u16
     fn parse_number(num_str: &str) -> Option<u16> {
         let mut value: u16 = 0;
         for ch in num_str.chars() {
             let digit = match ch {
                 '0'..='9' => (ch as u8 - b'0') as u16,
                 '٠'..='٩' => (ch as u32 - 0x660) as u16, // Arabic‑Indic digits
+                '۰'..='۹' => (ch as u32 - 0x6f0) as u16, // Persian digits
                 _ => return None,
             };
             // overflow check (unlikely for Qur'an verses)
@@ -115,4 +117,25 @@ pub fn format_reference(c: &Citation) -> String {
     }
 
     format!("﴿{}﴾ (سورة {}: {})", c.text, c.surah_name, hindi)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{VerseRef, parse_ref};
+
+    #[test]
+    fn parses_ascii_arabic_and_persian_digits() {
+        assert_eq!(parse_ref("2:255"), Some(VerseRef { surah: 2, ayah: 255 }));
+        assert_eq!(parse_ref("٢:٢٥٥"), Some(VerseRef { surah: 2, ayah: 255 }));
+        assert_eq!(parse_ref("۲:۲۵۵"), Some(VerseRef { surah: 2, ayah: 255 }));
+    }
+
+    #[test]
+    fn trims_space_but_rejects_malformed_numbers() {
+        assert_eq!(parse_ref(" ۲ : ۲۵۵ "), Some(VerseRef { surah: 2, ayah: 255 }));
+        assert_eq!(parse_ref("2:255:1"), None);
+        assert_eq!(parse_ref("2:255x"), None);
+        assert_eq!(parse_ref(":255"), None);
+        assert_eq!(parse_ref("2:"), None);
+    }
 }

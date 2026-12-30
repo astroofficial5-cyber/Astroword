@@ -3,7 +3,7 @@
 # Stable packaging (package.sh, verify.sh) does not source this file. The text checks take tool output
 # as arguments, so packaging/macos/nightly_sign_tests.py runs them without macOS.
 
-MAC_NIGHTLY_APP='Astro Word Nightly.app'
+MAC_NIGHTLY_APP='Astroword Nightly.app'
 MAC_NIGHTLY_ID='ai.storyteller.wordcraft.nightly'
 # The release environment's names, as stable release.yml passes them (packaging/macos/import-cert.sh).
 MAC_NIGHTLY_SECRETS=(APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD KEYCHAIN_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID)
@@ -13,7 +13,7 @@ mac_nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 # The exact prepared version from the feed asset name, or failure.
 mac_nightly_version_from_asset() {
   local name="$1" version
-  [[ "$name" =~ ^wordcraft-(.+)-macos-aarch64-nightly\.zip$ ]] || return 1
+  [[ "$name" =~ ^astroword-(.+)-macos-aarch64-nightly\.zip$ ]] || return 1
   version="${BASH_REMATCH[1]}"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || return 1
   printf '%s\n' "$version"

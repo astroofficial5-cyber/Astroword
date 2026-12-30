@@ -68,10 +68,14 @@ pub(super) fn is_numeral_digit(c: char) -> bool {
     c.is_ascii_digit() || ('\u{660}'..='\u{669}').contains(&c)
 }
 
-/// Characters skipped when looking for the text around a number: digits, spaces and the
-/// Arabic decimal/thousands separators (٫ ٬).
+/// Characters skipped when looking for the text around a number: digits, Unicode space
+/// separators (including nonbreaking spaces) and the Arabic decimal/thousands separators (٫ ٬).
 fn is_number_inside(c: char) -> bool {
-    is_numeral_digit(c) || ('\u{6f0}'..='\u{6f9}').contains(&c) || c == ' ' || c == '\t' || c == '\u{66b}' || c == '\u{66c}'
+    is_numeral_digit(c)
+        || ('\u{6f0}'..='\u{6f9}').contains(&c)
+        || matches!(c, ' ' | '\t' | '\u{00A0}' | '\u{1680}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+        || c == '\u{66b}'
+        || c == '\u{66c}'
 }
 
 /// Which digits of run `text` sit in right-to-left surroundings (Word › Numeral › Context), by
@@ -354,4 +358,22 @@ pub fn draws_something(c: char) -> bool {
             | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{3164}' | '\u{FE00}'..='\u{FE0F}'
             | '\u{FEFF}' | '\u{FFA0}' | '\u{FFF0}'..='\u{FFF8}' | '\u{1BCA0}'..='\u{1BCA3}' | '\u{1D173}'..='\u{1D17A}'
             | '\u{E0000}'..='\u{E0FFF}')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::context_digit_dirs;
+
+    #[test]
+    fn grouped_numbers_keep_context_across_nonbreaking_spaces() {
+        for separator in ['\u{00A0}', '\u{2007}', '\u{202F}'] {
+            let text = format!("ا1{separator}234");
+            let mut levels = vec![2; text.len()];
+            levels.get_mut(0..'ا'.len_utf8()).unwrap().fill(1);
+            let dirs = context_digit_dirs(&text, &levels, 0);
+            let digits: Vec<usize> = text.char_indices().filter(|(_, c)| c.is_ascii_digit()).map(|(offset, _)| offset).collect();
+            assert_eq!(digits.len(), 4);
+            assert!(digits.iter().all(|&offset| dirs.get(offset) == Some(&true)), "{separator:?}: {dirs:?}");
+        }
+    }
 }

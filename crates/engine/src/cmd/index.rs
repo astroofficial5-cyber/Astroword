@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use wordcraft_doc::collate::{SortKey, heading_letter, sort_key};
-use wordcraft_doc::indexes::IndexKind;
+use wordcraft_doc::indexes::{Anchor, IndexKind};
 use wordcraft_doc::para::InlineObject;
 use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
 use wordcraft_doc::section::SectionStart;
@@ -13,7 +13,7 @@ use wordcraft_doc::{Block, Paragraph, Path, Pos, StoryRef};
 use wordcraft_layout::para::ClKind;
 use wordcraft_layout::{DocLayout, Placed, ViewMode};
 
-use super::references::{FieldCode, field_arg, leader, page_at, page_formats, page_text};
+use super::references::{FieldCode, field_arg, leader, page_at, page_formats, page_text, quoted};
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
@@ -31,6 +31,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("references.updateIndex", "Update Index", "References › Index", |s, _| {
             check_index_reachable(s)?;
+            let static_index_warnings = static_index_warnings(s);
             // Every generated list, until their page numbers stop moving (see `settle`).
             let mut last = entry_texts(s);
             let mut passes = 0;
@@ -48,6 +49,9 @@ pub fn specs() -> Vec<CommandSpec> {
             if let Value::Object(m) = &mut out {
                 m.insert("indexPasses".into(), json!(passes));
                 m.insert("settled".into(), json!(passes < INDEX_PASS_CAP));
+                if !static_index_warnings.is_empty() {
+                    m.insert("warnings".into(), json!(static_index_warnings));
+                }
             }
             Ok(out)
         }),
@@ -55,16 +59,28 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 fn clean(t: &str, max: usize) -> String {
-    t.chars().filter(|c| *c != '"' && !c.is_control()).take(max).collect::<String>().trim().to_string()
+    t.chars().filter(|c| !c.is_control()).take(max).collect::<String>().trim().to_string()
+}
+
+fn requested_kind(v: &Value) -> Result<Option<IndexKind>, CmdError> {
+    match v.get("kind") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(name)) => IndexKind::parse(name).map(Some).ok_or_else(|| {
+            let allowed = IndexKind::ALL.iter().map(|kind| kind.as_str()).collect::<Vec<_>>().join(", ");
+            CmdError::Params(format!("unknown `kind` {name:?}; expected one of {allowed}"))
+        }),
+        Some(_) => Err(CmdError::Params("`kind` must be a string: ayah, hadith, alam or topic".into())),
+    }
 }
 
 /// The XE field for `references.markEntry`'s parameters: `XE "Main:Sub" \t "See X"` or
 /// `\r bookmark`, then `\b` and `\i` for a bold or italic page number.
 fn xe_instr(s: &Session, v: &Value, main: &str, kind: Option<IndexKind>) -> Result<String, CmdError> {
     let sub = p::str(v, "subentry").map(|t| clean(t, 200)).unwrap_or_default();
-    let mut instr = if sub.is_empty() { format!("XE \"{main}\"") } else { format!("XE \"{main}:{sub}\"") };
+    let term = if sub.is_empty() { main.to_string() } else { format!("{main}:{sub}") };
+    let mut instr = format!("XE {}", quoted(&term));
     if let Some(see) = p::str(v, "crossReference").map(|t| clean(t, 200)).filter(|t| !t.is_empty()) {
-        instr.push_str(&format!(" \\t \"{see}\""));
+        instr.push_str(&format!(" \\t {}", quoted(&see)));
     } else if let Some(bm) = p::str(v, "bookmark").map(str::trim).filter(|b| !b.is_empty()) {
         if !s.doc.bookmarks().iter().any(|(n, _)| n == bm) {
             return Err(CmdError::Params(format!("no bookmark `{bm}`")));
@@ -86,18 +102,25 @@ fn xe_instr(s: &Session, v: &Value, main: &str, kind: Option<IndexKind>) -> Resu
     Ok(instr)
 }
 
-fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
+pub(super) fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
+    let kind = requested_kind(v)?;
     let main = clean(&p::str(v, "entry").map(str::to_string).unwrap_or_else(|| s.selected_text()), 200);
     if main.is_empty() {
         return Err(CmdError::Params("select a word or give `entry`".into()));
     }
-    let kind = p::str(v, "kind").and_then(IndexKind::parse);
     let instr = xe_instr(s, v, &main, kind)?;
     let hidden = CharProps { hidden: Some(true), ..Default::default() };
     let field = || InlineObject::Field { instr: instr.clone(), result: String::new(), locked: false, dirty: false, code: false, form: String::new() };
     if !p::bool(v, "all").unwrap_or(false) {
+        let collapsed = s.sel.is_collapsed();
+        let typing_props = collapsed.then(|| s.caret_props());
         let (_, b) = s.sel.ordered();
-        s.doc.insert_object(&b, field(), &hidden)?;
+        let after = s.doc.insert_object(&b, field(), &hidden)?;
+        if let Some(props) = typing_props {
+            s.sel = crate::Selection::caret(after.clone());
+            s.pending = Some(props);
+            s.pending_at = Some(after);
+        }
         return Ok(json!({"entry": main, "marked": 1}));
     }
     // Mark All: the first whole-word, same-case match in every paragraph that hasn't this entry.
@@ -127,8 +150,8 @@ fn mark_entry(s: &mut Session, v: &Value) -> CmdResult {
                 continue;
             }
             let whole = |a: usize, b: usize| {
-                let before = para.text.get(..a).and_then(|t| t.chars().next_back()).is_none_or(|c| !c.is_alphanumeric());
-                let after = para.text.get(b..).and_then(|t| t.chars().next()).is_none_or(|c| !c.is_alphanumeric());
+                let before = para.text.get(..a).and_then(|t| t.chars().next_back()).is_none_or(|c| !wordcraft_doc::bidi::is_word_char(c));
+                let after = para.text.get(b..).and_then(|t| t.chars().next()).is_none_or(|c| !wordcraft_doc::bidi::is_word_char(c));
                 before && after
             };
             let Some(end) = para.text.match_indices(&text).map(|(a, m)| (a, a + m.len())).find(|(a, b)| whole(*a, *b)).map(|(_, b)| b) else {
@@ -320,6 +343,78 @@ fn check_index_reachable(s: &Session) -> Result<(), CmdError> {
     Ok(())
 }
 
+/// Whether a field of `name` and index `kind` exists in the body or a note. The `XE` marks can
+/// survive an editor that removes the `INDEX` field and its private result metadata.
+fn has_typed_field(s: &Session, name: &str, kind: Option<&str>) -> bool {
+    let mut stories = vec![StoryRef::Body];
+    stories.extend(
+        s.doc
+            .parts
+            .iter()
+            .filter(|(_, part)| matches!(part.kind, wordcraft_doc::PartKind::Footnote | wordcraft_doc::PartKind::Endnote))
+            .map(|(id, _)| StoryRef::Part(*id)),
+    );
+    stories.into_iter().any(|story| {
+        s.doc.para_paths(story).iter().any(|path| {
+            s.doc.para(story, path).is_some_and(|para| {
+                para.objects.iter().any(|object| {
+                    let instr = match object {
+                        InlineObject::Field { instr, .. } | InlineObject::FieldStart { instr, .. } => instr,
+                        _ => return false,
+                    };
+                    let field = FieldCode::parse(instr);
+                    field.name == name && field.arg('f') == kind
+                })
+            })
+        })
+    })
+}
+
+/// A narrow, non-destructive signature for an index whose field was converted to text: the
+/// matching XE marks remain, its INDEX field is gone, and a generated-style entry follows the
+/// generated heading. This is only a warning signal, never proof that the entry text is disposable.
+fn possible_static_index_result(s: &Session, kind: Option<IndexKind>) -> bool {
+    let word_type = kind.map(IndexKind::word_type);
+    if has_typed_field(s, "INDEX", word_type) || !has_typed_field(s, "XE", word_type) {
+        return false;
+    }
+    let heading = word_type.unwrap_or("Index");
+    s.doc.body.iter().enumerate().any(|(index, block)| {
+        let Some(para) = block.as_para() else { return false };
+        if para.props.style.as_deref() != Some("Heading1") || para.plain_text().trim() != heading {
+            return false;
+        }
+        let mut next = index + 1;
+        while let Some(block) = s.doc.body.get(next) {
+            let Some(candidate) = block.as_para() else { break };
+            if candidate.props.style.as_deref() == Some("Heading1") && candidate.plain_text().trim().is_empty() {
+                next += 1;
+                continue;
+            }
+            return candidate.props.style.as_deref() == Some(ENTRY_STYLE) && !candidate.plain_text().trim().is_empty();
+        }
+        false
+    })
+}
+
+fn static_index_warnings(s: &Session) -> Vec<String> {
+    let mut warnings = Vec::new();
+    for kind in IndexKind::ALL {
+        if possible_static_index_result(s, Some(kind)) {
+            warnings.push(format!(
+                "Possible text-only index `{}`: matching XE marks remain but no INDEX field does; its ListEntry text may be converted output or user-authored. Review it manually; Astroword leaves it unchanged.",
+                kind.word_type()
+            ));
+        }
+    }
+    if possible_static_index_result(s, None) {
+        warnings.push(
+            "Possible text-only index `Index`: untyped XE marks remain but no INDEX field does; its ListEntry text may be converted output or user-authored. Review it manually; Astroword leaves it unchanged.".into(),
+        );
+    }
+    warnings
+}
+
 /// Whether a main-text range-field INDEX has text before it in its paragraph.
 fn range_index_after_text(s: &Session) -> bool {
     s.doc.body.iter().filter_map(|b| b.as_para()).any(|p| {
@@ -331,9 +426,16 @@ fn range_index_after_text(s: &Session) -> bool {
 }
 
 fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
-    let want = p::str(v, "kind").and_then(IndexKind::parse).map(IndexKind::word_type);
+    let kind = requested_kind(v)?;
+    let want = kind.map(IndexKind::word_type);
     let instr = index_instr(v);
     check_index_reachable(s)?;
+    if index_field_of(s, want).is_none() && possible_static_index_result(s, kind) {
+        return Err(CmdError::Failed(format!(
+            "possible text-only index `{}`: matching XE marks remain, but no INDEX field does and ListEntry text follows its heading. The text may be converted output or user-authored, so nothing was changed. Review the existing paragraphs; if they are the duplicate, remove them manually before inserting the index.",
+            want.unwrap_or("Index")
+        )));
+    }
     let leader = p::str(v, "tabLeader").map(leader).or_else(|| index_settings(s).and_then(|(_, leader)| leader)).unwrap_or(TabLeader::Dot);
     // An index Word wrote as a range field is first made a plain field in its own paragraph, as
     // Update Index makes it, so it takes the new settings rather than a second index being added
@@ -357,7 +459,7 @@ fn insert_index(s: &mut Session, v: &Value) -> CmdResult {
         None => {
             // The heading names the kind, in the words the field types already use: an Arabic book
             // should not open its a'lam index with the English "Index".
-            let heading = p::str(v, "kind").and_then(IndexKind::parse).map(|k| k.word_type().to_string()).unwrap_or_else(|| "Index".into());
+            let heading = kind.map(|k| k.word_type().to_string()).unwrap_or_else(|| "Index".into());
             super::citations::generated_list(s, &instr, &heading)?
         }
     }
@@ -393,15 +495,21 @@ struct Node {
 /// Every XE entry in the body of the index's own type (`kind`, the index field's `\f`; `None` =
 /// untyped entries), with its page (or page range), grouped by entry and sorted in the order of
 /// language `lang` (Polish files `Łódź` between `L` and `M`).
-/// The text with every run of digits padded to a fixed width, for sorting only: an index sorts
-/// العلامة2 before العلامة10, which collation on the digits themselves does not do. The entry text
-/// is untouched; only the sort key is built from this.
+/// For sorting only, each digit run is encoded by its significant length and digits: an index
+/// sorts العلامة2 before العلامة10, even when a number is longer than any fixed padding width. Leading
+/// zeroes and Arabic digit forms share the same numeric key. The entry text is untouched.
 fn numeric_key(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
     let mut digits = String::new();
     let flush = |out: &mut String, digits: &mut String| {
         if !digits.is_empty() {
-            out.push_str(&format!("{:0>12}", digits));
+            let significant = digits.trim_start_matches('0');
+            let significant = if significant.is_empty() { "0" } else { significant };
+            for _ in 0..significant.len() {
+                out.push('1');
+            }
+            out.push_str("0#");
+            out.push_str(significant);
             digits.clear();
         }
     };
@@ -464,6 +572,23 @@ fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<
         })
     };
     let starts = s.doc.bookmarks();
+    let registered_ayah_start = |field: &FieldCode, mark: &Pos| {
+        if kind != Some(IndexKind::Ayah.word_type()) {
+            return None;
+        }
+        let term = field.args.first()?;
+        s.doc
+            .indexes
+            .of_kind(IndexKind::Ayah)
+            .filter(|entry| entry.text.as_str() == term.as_str())
+            .filter_map(|entry| {
+                let Anchor::Bookmark { name } = &entry.anchor else { return None };
+                starts.iter().find_map(|(candidate, bookmark)| (candidate == name).then_some(bookmark))
+            })
+            .filter(|bookmark| bookmark.story == mark.story && bookmark.path == mark.path && bookmark.off <= mark.off)
+            .max_by_key(|bookmark| bookmark.off)
+            .cloned()
+    };
     let mut tree: BTreeMap<Vec<SortKey>, Node> = BTreeMap::new();
     for (f, pos) in marks {
         let text = f.args.first().cloned().unwrap_or_default();
@@ -490,7 +615,8 @@ fn collect(s: &mut Session, lang: Option<&str>, kind: Option<&str>) -> BTreeMap<
             let b = bookmark_end(bm).map(|p| page(&p)).unwrap_or_else(|| a.clone());
             Some(if b.0 > a.0 { (a.0, format!("{}\u{2013}{}", a.1, b.1)) } else { a })
         });
-        let (at, label) = range.unwrap_or_else(|| page(&pos));
+        let page_pos = registered_ayah_start(&f, &pos).unwrap_or_else(|| pos.clone());
+        let (at, label) = range.unwrap_or_else(|| page(&page_pos));
         let r = PageRef { at, page: label, bold: f.has('b'), italic: f.has('i') };
         match node.pages.iter_mut().find(|x| x.at == r.at && x.page == r.page) {
             Some(x) => {
@@ -715,8 +841,191 @@ fn columns(s: &mut Session, i: usize, n: usize, cols: u32, old: Option<wordcraft
 mod tests {
     use super::*;
 
+    #[test]
+    fn numeric_index_keys_order_long_numbers_and_normalize_digits() {
+        let key = |text| sort_key(&numeric_key(text), None);
+        assert!(key("مدخل 9999999999999") < key("مدخل 10000000000000"));
+        assert!(key("مدخل 999") < key("مدخل 100000000000000000000"), "digit runs longer than 20 places sort by numeric value");
+        assert_eq!(key("مدخل 02"), key("مدخل ٢"));
+        assert_eq!(key("مدخل ۲"), key("مدخل 2"));
+    }
+
     fn index_lines(s: &Session) -> Vec<String> {
         s.doc.body.iter().filter_map(|b| b.as_para()).filter(|p| p.props.style.as_deref() == Some(ENTRY_STYLE)).map(|p| p.plain_text()).collect()
+    }
+
+    #[test]
+    fn generated_arabic_index_keeps_distinct_terms_with_similar_spellings() {
+        let terms = ["على", "علي", "رحمة", "رحمه"];
+        let text = terms.join(" ");
+        let mut s = Session::new(wordcraft_doc::Document::from_text(&text));
+        for term in terms {
+            s.run("references.markEntry", &json!({"entry": term, "text": term, "all": true, "kind": "topic"})).unwrap();
+        }
+        s.run("caret.docEnd", &json!({})).unwrap();
+        s.run("text.newParagraph", &json!({})).unwrap();
+        s.run("references.index", &json!({"kind": "topic", "headings": false})).unwrap();
+
+        let lines = index_lines(&s);
+        let labels: Vec<&str> = lines.iter().map(|line| line.split('\t').next().unwrap_or(line)).collect();
+        assert_eq!(labels.len(), terms.len(), "the index must not merge terms on similar letter forms: {lines:?}");
+        for term in terms {
+            assert!(labels.contains(&term), "missing {term:?} from generated index: {lines:?}");
+        }
+    }
+
+    #[test]
+    fn mark_all_does_not_split_arabic_words_at_combining_marks() {
+        for mark in ['\u{064E}', '\u{08D2}', '\u{10EFD}'] {
+            let word = format!("ك{mark}تاب");
+            let mut s = Session::new(wordcraft_doc::Document::from_text(&word));
+            let out = s.run("references.markEntry", &json!({"entry": "تاب", "text": "تاب", "all": true, "kind": "topic"})).unwrap();
+
+            assert_eq!(out["marked"], 0, "{word:?}: a match after a combining mark is still inside the word");
+            assert!(
+                s.doc.body.iter().filter_map(|block| block.as_para()).all(|para| {
+                    para.objects.iter().all(|object| !matches!(object, InlineObject::Field { instr, .. } if instr.starts_with("XE ")))
+                }),
+                "{word:?}: no index mark may split the base letters from their combining mark"
+            );
+        }
+    }
+
+    #[test]
+    fn generated_arabic_index_sorts_extended_quranic_marks_with_their_base_letters() {
+        let marked: Vec<String> = ['\u{0898}', '\u{08D2}', '\u{08F0}', '\u{10EFD}'].into_iter().map(|mark| format!("س{mark}ا")).collect();
+        let mut terms = marked.clone();
+        terms.push("سب".into());
+        let mut s = Session::new(wordcraft_doc::Document::from_text(&terms.join(" ")));
+        for term in &terms {
+            s.run("references.markEntry", &json!({"entry": term, "text": term, "all": true, "kind": "topic"})).unwrap();
+        }
+        s.run("caret.docEnd", &json!({})).unwrap();
+        s.run("text.newParagraph", &json!({})).unwrap();
+        s.run("references.index", &json!({"kind": "topic", "headings": false})).unwrap();
+
+        let labels: Vec<String> = index_lines(&s).iter().map(|line| line.split('\t').next().unwrap_or(line).to_string()).collect();
+        assert_eq!(labels.len(), terms.len(), "all marked spellings remain visible: {labels:?}");
+        assert_eq!(&labels[..marked.len()], marked, "extended Quranic marks must not sort as letters: {labels:?}");
+        assert_eq!(labels.last().map(String::as_str), Some("سب"));
+    }
+
+    fn typed_index_entries(s: &Session) -> Vec<(String, Vec<String>)> {
+        s.doc
+            .body
+            .iter()
+            .enumerate()
+            .filter_map(|(i, block)| {
+                let instr = block.as_para()?.objects.iter().find_map(|object| match object {
+                    InlineObject::Field { instr, .. } | InlineObject::FieldStart { instr, .. } if FieldCode::parse(instr).name == "INDEX" => {
+                        Some(instr.as_str())
+                    }
+                    _ => None,
+                })?;
+                let kind = FieldCode::parse(instr).arg('f')?.to_string();
+                let entries = s
+                    .doc
+                    .body
+                    .iter()
+                    .skip(i + 1)
+                    .map_while(|block| block.as_para().filter(|p| p.props.style.as_deref() == Some(ENTRY_STYLE)))
+                    .map(Paragraph::plain_text)
+                    .collect();
+                Some((kind, entries))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn known_index_kinds_are_preserved_by_mark_and_insert_commands() {
+        let mut s = Session::new(wordcraft_doc::Document::from_text("Ayah\nHadith\nAlam\nTopic"));
+        let entries = [
+            ("آية ٢", "Ayah", IndexKind::Ayah),
+            ("حديث ١", "Hadith", IndexKind::Hadith),
+            ("عالم", "Alam", IndexKind::Alam),
+            ("موضوع", "Topic", IndexKind::Topic),
+        ];
+        for (entry, text, kind) in entries {
+            s.run("references.markEntry", &json!({"entry": entry, "text": text, "all": true, "kind": kind.as_str()})).unwrap();
+        }
+        let xe: Vec<String> = s
+            .doc
+            .body
+            .iter()
+            .filter_map(|block| block.as_para())
+            .flat_map(|para| para.objects.iter())
+            .filter_map(|object| match object {
+                InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "XE" => Some(instr.clone()),
+                _ => None,
+            })
+            .collect();
+        let expected_xe: Vec<String> = entries.iter().map(|(entry, _, kind)| format!(r#"XE "{entry}" \f "{}""#, kind.word_type())).collect();
+        assert_eq!(xe, expected_xe);
+
+        for kind in IndexKind::ALL {
+            s.run("caret.docEnd", &json!({})).unwrap();
+            s.run("text.newParagraph", &json!({})).unwrap();
+            s.run("references.index", &json!({"kind": kind.as_str(), "headings": false})).unwrap();
+        }
+        let index_types: Vec<String> = s
+            .doc
+            .body
+            .iter()
+            .filter_map(|block| block.as_para())
+            .flat_map(|para| para.objects.iter())
+            .filter_map(|object| match object {
+                InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "INDEX" => FieldCode::parse(instr).arg('f').map(str::to_string),
+                _ => None,
+            })
+            .collect();
+        let expected_index_types: Vec<String> = IndexKind::ALL.iter().map(|kind| kind.word_type().to_string()).collect();
+        assert_eq!(index_types, expected_index_types);
+    }
+
+    #[test]
+    fn unknown_index_kinds_are_rejected_without_changing_the_document() {
+        let mut s = Session::new(wordcraft_doc::Document::from_text("Unchanged"));
+        let before = s.doc.clone();
+        for (command, params) in
+            [("references.markEntry", json!({"entry": "Unclassified", "kind": "ayat"})), ("references.index", json!({"kind": "ayat"}))]
+        {
+            let result = s.run(command, &params);
+            assert!(matches!(result, Err(CmdError::Params(_))), "{command}: {result:?}");
+            assert_eq!(s.doc, before, "{command} must not silently fall back to an untyped entry/index");
+        }
+    }
+
+    fn session_with_possible_static_index(kind: IndexKind) -> Session {
+        let mut s = Session::new(wordcraft_doc::Document::from_text("Document body."));
+        s.run("references.markEntry", &json!({"entry": "مدخل اختباري", "kind": kind.as_str()})).unwrap();
+        s.doc.body.push(wordcraft_doc::para_block(Paragraph::with_text(kind.word_type(), CharProps::default()).styled("Heading1")));
+        s.doc.body.push(wordcraft_doc::para_block(Paragraph::new().styled("Heading1")));
+        s.doc.body.push(wordcraft_doc::para_block(Paragraph::with_text("مدخل اختباري\t1", CharProps::default()).styled(ENTRY_STYLE)));
+        s
+    }
+
+    #[test]
+    fn insert_index_stops_before_duplicating_possible_converted_text() {
+        let mut s = session_with_possible_static_index(IndexKind::Topic);
+        let before = s.doc.clone();
+
+        let result = s.run("references.index", &json!({"kind": "topic"}));
+
+        assert!(
+            matches!(result, Err(CmdError::Failed(message)) if message.contains("possible text-only index") && message.contains("nothing was changed"))
+        );
+        assert_eq!(s.doc, before, "the candidate static result must stay untouched for manual review");
+    }
+
+    #[test]
+    fn update_index_reports_possible_converted_text_without_editing_it() {
+        let mut s = session_with_possible_static_index(IndexKind::Topic);
+        let before = s.doc.clone();
+
+        let result = s.run("references.updateIndex", &json!({})).unwrap();
+
+        assert!(result["warnings"][0].as_str().is_some_and(|warning| warning.contains("موضوعات") && warning.contains("user-authored")), "{result}");
+        assert_eq!(s.doc, before, "a text-only candidate is diagnostic-only during Update Index");
     }
 
     /// #3669: the bookmark is looked up trimmed, and a name with a space or a quote (one a file
@@ -747,6 +1056,88 @@ mod tests {
         assert_eq!(instrs, vec![r#"XE "Alpha" \r Intro"#, r#"XE "Beta" \r "My \"Mark\" \\b""#]);
         let beta = FieldCode::parse(&instrs[1]);
         assert_eq!((beta.arg('r'), beta.has('b')), (Some(odd), false));
+    }
+
+    #[test]
+    fn mark_entry_preserves_backslashes_in_terms_and_cross_references() {
+        let entry = r"مدخل\ليلي";
+        let subentry = r"فرع\";
+        let cross_reference = r"انظر\f";
+        let mut s = Session::new(wordcraft_doc::Document::from_text("نص"));
+
+        s.run("references.markEntry", &json!({"entry": entry, "subentry": subentry, "crossReference": cross_reference, "kind": "topic"})).unwrap();
+
+        let instr = s
+            .doc
+            .body
+            .iter()
+            .filter_map(|block| block.as_para())
+            .flat_map(|para| para.objects.iter())
+            .find_map(|object| match object {
+                InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "XE" => Some(instr),
+                _ => None,
+            })
+            .expect("Mark Entry inserts an XE field");
+        let parsed = FieldCode::parse(instr);
+        assert_eq!(parsed.args, [format!("{entry}:{subentry}")], "the main and subentry are read back intact");
+        assert_eq!(parsed.arg('t'), Some(cross_reference), "the cross-reference is read back intact");
+        assert_eq!(parsed.arg('f'), Some("موضوعات"), "the entry keeps its index kind");
+    }
+
+    #[test]
+    fn mark_entry_preserves_quotes_in_terms_and_cross_references_through_docx() {
+        let entry = r#"مدخل "مقتبس""#;
+        let subentry = r#"فرع "ثانٍ""#;
+        let cross_reference = r#"انظر "المدخل""#;
+        let mut s = Session::new(wordcraft_doc::Document::from_text("نص"));
+
+        s.run("references.markEntry", &json!({"entry": entry, "subentry": subentry, "crossReference": cross_reference, "kind": "topic"})).unwrap();
+
+        fn find_xe(doc: &wordcraft_doc::Document) -> String {
+            doc.body
+                .iter()
+                .filter_map(|block| block.as_para())
+                .flat_map(|para| para.objects.iter())
+                .find_map(|object| match object {
+                    InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "XE" => Some(instr.clone()),
+                    _ => None,
+                })
+                .expect("Mark Entry inserts an XE field")
+        }
+
+        let instr = find_xe(&s.doc);
+        let parsed = FieldCode::parse(&instr);
+        assert_eq!(parsed.args, [format!("{entry}:{subentry}")]);
+        assert_eq!(parsed.arg('t'), Some(cross_reference));
+        assert_eq!(parsed.arg('f'), Some("موضوعات"));
+
+        let bytes = crate::io::save_bytes("quoted-index.docx", &s.doc).expect("save quoted XE field");
+        let reopened = crate::io::open_bytes("quoted-index.docx", &bytes).expect("reopen quoted XE field");
+        let reopened_instr = find_xe(&reopened);
+        let reopened_field = FieldCode::parse(&reopened_instr);
+        assert_eq!(reopened_field.args, [format!("{entry}:{subentry}")]);
+        assert_eq!(reopened_field.arg('t'), Some(cross_reference));
+        assert_eq!(reopened_field.arg('f'), Some("موضوعات"));
+    }
+
+    #[test]
+    fn typing_after_mark_entry_keeps_visible_character_formatting() {
+        let mut s = Session::new(wordcraft_doc::Document::from_text("Prefix suffix"));
+        let before_suffix = "Prefix ".len();
+        s.sel = crate::Selection::caret(Pos::body(0, before_suffix));
+
+        s.run("references.markEntry", &json!({"entry": "Prefix"})).unwrap();
+        let mark_end = before_suffix + wordcraft_doc::para::OBJ.len_utf8();
+        assert_eq!(s.sel.focus, Pos::body(0, mark_end), "the caret should advance past the hidden XE field");
+
+        s.run("text.insert", &json!({"text": "continued "})).unwrap();
+
+        let para = s.doc.body[0].as_para().unwrap();
+        assert_eq!(para.plain_text(), "Prefix continued suffix");
+        let field_off = para.object_offsets()[0];
+        assert_eq!(para.props_of_char(field_off).hidden, Some(true), "the XE marker itself remains hidden");
+        let typed_off = para.text.find("continued").unwrap();
+        assert_ne!(para.props_of_char(typed_off).hidden, Some(true), "newly typed text must remain visible");
     }
 
     /// #402: Mark Entry writes XE switches (subentry, bold page, cross-reference, Mark All) and
@@ -798,14 +1189,12 @@ mod tests {
         assert_eq!(s.doc.body[i + 2].as_para().unwrap().props.tabs.as_ref().unwrap()[0].leader, TabLeader::Hyphen);
     }
 
-    /// Each kind's entries carry Word's own index type (`\f`), and an index of that type draws
-    /// only them: four kinds, four indexes, distinguished by Word's model and not only by us.
+    /// Each kind's entries carry Word's own index type (`\f`), and each index draws only its own
+    /// entry before and after a DOCX save/reopen and update. PDF export must accept the result too.
     #[test]
-    // Written but not run in this environment: building wordcraft-engine's test binary is killed
-    // by the sandbox's memory ceiling (rustc dies with SIGKILL, with no compile error). The slice
-    // is proved end to end through wordcraft-cli instead; see the commit that added it.
     fn four_kinds_make_four_indexes_word_distinguishes() {
         let mut s = Session::new(wordcraft_doc::Document::from_text("البقرة آية الكرسي.\nحديث البخاري.\nابن تيمية عالم.\nالتوحيد موضوع."));
+        let expected = [("آيات", "البقرة ٢٥٥"), ("أحاديث", "البخاري ١"), ("أعلام", "ابن تيمية"), ("موضوعات", "التوحيد")];
         for (entry, text, kind) in
             [("البقرة ٢٥٥", "البقرة", "ayah"), ("البخاري ١", "البخاري", "hadith"), ("ابن تيمية", "تيمية", "alam"), ("التوحيد", "التوحيد", "topic")]
         {
@@ -830,36 +1219,90 @@ mod tests {
             s.run("text.newParagraph", &json!({})).unwrap();
             s.run("references.index", &json!({"kind": kind, "headings": false})).unwrap();
         }
-        let fields: Vec<(usize, String)> = s
+
+        let assert_isolated = |s: &Session| {
+            let actual = typed_index_entries(s);
+            assert_eq!(actual.len(), expected.len(), "one index per kind: {actual:?}");
+            for (kind, entry) in expected {
+                let entries =
+                    &actual.iter().find(|(actual_kind, _)| actual_kind == kind).unwrap_or_else(|| panic!("missing {kind} index: {actual:?}")).1;
+                assert_eq!(entries.len(), 1, "{kind} index must not include another kind: {entries:?}");
+                assert!(entries[0].starts_with(entry), "{kind} index should list {entry:?}, got {:?}", entries[0]);
+            }
+        };
+        assert_isolated(&s);
+
+        let bytes = wordcraft_docx::write(&s.doc).expect("save typed indexes as DOCX");
+        let reopened = wordcraft_docx::read(&bytes).expect("reopen typed indexes from DOCX");
+        let mut reopened = Session::new(reopened);
+        let saved_fields: Vec<String> = reopened
             .doc
             .body
             .iter()
-            .enumerate()
-            .filter_map(|(i, b)| {
-                let p = b.as_para()?;
-                p.objects.iter().find_map(|o| match o {
-                    InlineObject::Field { instr, .. } if FieldCode::parse(instr).name == "INDEX" => Some((i, instr.clone())),
-                    _ => None,
-                })
+            .filter_map(|block| block.as_para())
+            .flat_map(|para| para.objects.iter())
+            .filter_map(|object| match object {
+                InlineObject::Field { instr, .. } | InlineObject::FieldStart { instr, .. } if FieldCode::parse(instr).name == "INDEX" => {
+                    Some(instr.clone())
+                }
+                _ => None,
             })
             .collect();
-        assert_eq!(fields.len(), 4, "four indexes, one per kind: {fields:?}");
-        let wants = ["آيات", "أحاديث", "أعلام", "موضوعات"];
-        for ((i, instr), want) in fields.iter().zip(wants) {
-            let f = FieldCode::parse(instr);
-            assert_eq!(f.arg('f'), Some(want), "each index carries its own type: {instr}");
-            // The entries under it are the ones of that type, with the text the mark carries.
-            let entries: Vec<String> = s
-                .doc
-                .body
-                .iter()
-                .skip(i + 1)
-                .map_while(|b| b.as_para().filter(|p| p.props.style.as_deref() == Some(ENTRY_STYLE)))
-                .map(|p| p.plain_text())
-                .collect();
-            assert_eq!(entries.len(), 1, "{want}: {entries:?}");
-            assert!(!entries[0].is_empty(), "{want}: the entry reads in the index");
+        assert_eq!(saved_fields.len(), expected.len(), "DOCX keeps all four typed INDEX fields: {saved_fields:?}");
+        for (kind, _) in expected {
+            assert!(saved_fields.iter().any(|instr| FieldCode::parse(instr).arg('f') == Some(kind)), "DOCX lost {kind}: {saved_fields:?}");
         }
+
+        reopened.run("references.updateIndex", &json!({})).unwrap();
+        assert_isolated(&reopened);
+        let pdf = crate::io::save_bytes("four-kinds.pdf", &reopened.doc).expect("export typed indexes to PDF");
+        assert!(pdf.starts_with(b"%PDF-"), "PDF export should produce a PDF document");
+    }
+
+    #[test]
+    fn verse_index_uses_the_registered_start_page_when_an_ayah_spans_pages() {
+        let mut s = Session::new(wordcraft_doc::Document::new());
+        s.run("insert.quranVerse", &json!({"ref": "2:282"})).unwrap();
+        let entry = s.doc.indexes.of_kind(IndexKind::Ayah).next().expect("the inserted verse has an index entry");
+        let entry_text = entry.text.clone();
+        let Anchor::Bookmark { name } = &entry.anchor else { panic!("the verse entry should use a stable bookmark") };
+        let verse_start = s.doc.bookmarks().into_iter().find(|(bookmark, _)| bookmark == name).expect("the verse bookmark is in the body").1;
+        let mark = s
+            .doc
+            .para_paths(StoryRef::Body)
+            .into_iter()
+            .find_map(|path| {
+                let paragraph = s.doc.para(StoryRef::Body, &path)?;
+                let offset = paragraph.object_offsets().into_iter().find(
+                    |offset| matches!(paragraph.object_at(*offset), Some(InlineObject::Field { instr, .. }) if FieldCode::parse(instr).name == "XE"),
+                )?;
+                Some(Pos { story: StoryRef::Body, path, off: offset })
+            })
+            .expect("the verse has an XE marker");
+
+        let paragraph = s.doc.para_mut(StoryRef::Body, &Path::top(0)).expect("the verse paragraph");
+        let end = paragraph.len();
+        paragraph
+            .format(0, end, &|props| {
+                props.size = Some(72.0);
+                props.size_cs = Some(72.0);
+            })
+            .unwrap();
+        s.drop_layout();
+
+        let formats = page_formats(&s);
+        let layout = s.layout();
+        let (start_page, start_number, start_format) = page_at(&layout, &formats, &verse_start).expect("the bookmark has a laid-out page");
+        let (mark_page, _, _) = page_at(&layout, &formats, &mark).expect("the XE mark has a laid-out page");
+        assert!(mark_page > start_page, "the test verse must extend past its starting page: {start_page} -> {mark_page}");
+        let expected_page = page_text(start_number, start_format);
+
+        s.sel = crate::Selection::caret(s.doc.end_of(StoryRef::Body));
+        s.run("text.newParagraph", &json!({})).unwrap();
+        s.run("references.index", &json!({"kind": "ayah", "headings": false})).unwrap();
+
+        let line = index_lines(&s).into_iter().find(|line| line.starts_with(&entry_text)).expect("the ayah appears in its index");
+        assert!(line.ends_with(&expected_page), "the index should point to the verse's first page {expected_page:?}, not its XE end page: {line:?}");
     }
 
     /// The types live in the XE fields, not in our registry: with the registry gone, updating the

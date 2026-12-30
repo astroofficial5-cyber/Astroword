@@ -132,6 +132,19 @@ fn sections_and_section_mut() {
 }
 
 #[test]
+fn note_stream_inherits_unset_numbering_from_section() {
+    let mut d = Document::new();
+    let mut section = SectionProps::default();
+    section.footnote_pr.num_start = Some(7);
+    section.footnote_pr.num_restart = Some(section::NoteRestart::EachPage);
+    d.note_streams.insert(1, NoteStream::default());
+
+    let options = d.stream_options(&section, 1);
+    assert_eq!(options.num_start, 7);
+    assert_eq!(options.num_restart, section::NoteRestart::EachPage);
+}
+
+#[test]
 fn parts_and_media() {
     let mut d = Document::new();
     let id = d.add_part(PartKind::Header, Vec::new());

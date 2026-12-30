@@ -16,17 +16,17 @@ export WORDCRAFT_BUILD_DATE="2026-01-01"
 mkdir -p "$CARGO_TARGET_DIR/release" "$DIST"
 
 # A local argv recorder stands in for the compiled binaries. It never opens a UI.
-cat >"$CARGO_TARGET_DIR/release/wordcraft" <<'RECORDER'
+cat >"$CARGO_TARGET_DIR/release/astroword" <<'RECORDER'
 #!/bin/sh
 printf '<%s>\n' "$@"
 RECORDER
-cp "$CARGO_TARGET_DIR/release/wordcraft" "$CARGO_TARGET_DIR/release/wordcraft-cli"
-chmod 755 "$CARGO_TARGET_DIR/release/wordcraft" "$CARGO_TARGET_DIR/release/wordcraft-cli"
+cp "$CARGO_TARGET_DIR/release/astroword" "$CARGO_TARGET_DIR/release/wordcraft-cli"
+chmod 755 "$CARGO_TARGET_DIR/release/astroword" "$CARGO_TARGET_DIR/release/wordcraft-cli"
 
 # The tar format is first in package.sh's default set; a broken nightly tar aborted every run here.
 (cd "$ROOT" && bash packaging/linux/package.sh --skip-build --formats tar)
 
-base="wordcraft-$WORDCRAFT_VERSION-linux-$(uname -m)"
+base="astroword-$WORDCRAFT_VERSION-linux-$(uname -m)"
 archive="$DIST/$base.tar.gz"
 [ -f "$archive" ] || { echo "error: package.sh wrote no $archive" >&2; exit 1; }
 tar -xzf "$archive" -C "$work"
@@ -36,7 +36,7 @@ tree="$work/$base"
 # lib/wordcraft-nightly/.
 [ -x "$tree/bin/wordcraft" ] && [ ! -L "$tree/bin/wordcraft" ] || { echo 'error: bin/wordcraft is not the launcher' >&2; exit 1; }
 [ -x "$tree/lib/wordcraft-nightly/wordcraft" ] || { echo 'error: no GUI in lib/wordcraft-nightly' >&2; exit 1; }
-cmp "$tree/lib/wordcraft-nightly/wordcraft" "$CARGO_TARGET_DIR/release/wordcraft"
+cmp "$tree/lib/wordcraft-nightly/wordcraft" "$CARGO_TARGET_DIR/release/astroword"
 cmp "$tree/bin/wordcraft" "$HERE/nightly-launcher.sh"
 
 home="$work/home with space"
@@ -85,9 +85,9 @@ actual=$(cd "$work/elsewhere" && env -i HOME="$home" PATH="$tree/bin:/usr/bin:/b
 # the app-owned nightly tar (wordcraft-bin beside the launcher).
 mkdir -p "$work/AppDir/usr/bin" "$work/flat"
 install -m 755 "$HERE/nightly-launcher.sh" "$work/AppDir/AppRun"
-cp "$CARGO_TARGET_DIR/release/wordcraft" "$work/AppDir/usr/bin/wordcraft"
+cp "$CARGO_TARGET_DIR/release/astroword" "$work/AppDir/usr/bin/wordcraft"
 install -m 755 "$HERE/nightly-launcher.sh" "$work/flat/wordcraft"
-cp "$CARGO_TARGET_DIR/release/wordcraft" "$work/flat/wordcraft-bin"
+cp "$CARGO_TARGET_DIR/release/astroword" "$work/flat/wordcraft-bin"
 for layout in "$work/AppDir/AppRun" "$work/flat/wordcraft"; do
   actual=$(env -i HOME="$home" PATH="/usr/bin:/bin" "$layout" 'x.docx')
   [ "$actual" = "$(printf '<%s>\n<%s>\n<%s>\n<%s>\n<%s>\n<%s>' --launch-profile nightly-v1 --profile-root "$home/.local/share/wordcraft-nightly" -- x.docx)" ] \

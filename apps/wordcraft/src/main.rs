@@ -1,6 +1,6 @@
 //! Astroword desktop app.
 //!
-//! Usage: `wordcraft [--control <port>] [--control-token <hex>] [--control-token-file <path>]
+//! Usage: `astroword [--control <port>] [--control-token <hex>] [--control-token-file <path>]
 //! [--sample] [files…]`; `--help` prints `USAGE`.
 //!
 //! `--control <port>` (or `WORDCRAFT_CONTROL_PORT`) starts a localhost JSON-lines control server.
@@ -282,10 +282,10 @@ fn app_icon() -> Option<egui::IconData> {
 }
 
 const USAGE: &str = "\
-wordcraft — the Astro Word desktop app
+astroword — the Astroword desktop app
 
 USAGE:
-  wordcraft [--sample] [--control PORT] [--control-token TOKEN | --control-token-file PATH] [FILE…]
+  astroword [--sample] [--control PORT] [--control-token TOKEN | --control-token-file PATH] [FILE…]
 
 OPTIONS:
   --sample                     open the sample document
@@ -338,7 +338,7 @@ fn text_args(arguments: Vec<std::ffi::OsString>) -> (Vec<String>, Vec<std::path:
             Err(a) if args.last().is_some_and(|p| matches!(p.as_str(), "--control" | "--control-token" | "--control-token-file")) => {
                 // Unlike `eprintln!`, never panics.
                 let (n, lossy) = (i + 1, a.to_string_lossy());
-                let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("wordcraft: argument {n} is not valid Unicode: {lossy}\n"));
+                let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("astroword: argument {n} is not valid Unicode: {lossy}\n"));
                 std::process::exit(2);
             }
             Err(a) => files.push(a.into()),
@@ -387,7 +387,7 @@ fn open_non_unicode(app: &mut WordApp, path: &std::path::Path) {
 
 /// Writes `message` and a newline to standard error. Unlike `eprintln!`, never panics.
 fn complain(message: std::fmt::Arguments<'_>) {
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("wordcraft: {message}\n"));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("astroword: {message}\n"));
 }
 
 fn initialize_nightly_process_identity() -> Result<(), process_identity::IdentityError> {
@@ -420,7 +420,7 @@ fn report_launch_profile_error(error: &str) {
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title("Astro Word Nightly")
+            .set_title("Astroword Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -553,7 +553,7 @@ fn main() -> eframe::Result {
     // First, so the panic hook (set once, by this call; the later one only gives it the crash-log
     // folder) and every start-up warning are recorded.
     let logger = logs::install(LogNames::new("wordcraft"));
-    crash::install("Astro Word", env!("CARGO_PKG_VERSION"), None);
+    crash::install("Astroword", env!("CARGO_PKG_VERSION"), None);
     #[cfg(target_os = "linux")]
     if let Some(e) = start_over_failed {
         log::error!("couldn't start again without another program's AppImage variables, so the self-update is off in this window: {e}");
@@ -603,7 +603,7 @@ fn main() -> eframe::Result {
             "--sample" => sample = true,
             "--version" => {
                 // A nightly build reported its channel line before this parser ran.
-                println!("wordcraft {} ({})", env!("CARGO_PKG_VERSION"), build_sha());
+                println!("Astroword {} ({})", env!("CARGO_PKG_VERSION"), build_sha());
                 return Ok(());
             }
             // Before the window opens (#968). Unlike `print!`, a closed stdout can't panic.
@@ -643,7 +643,7 @@ fn main() -> eframe::Result {
     // Nightly runs the Launcher's documents only: no control server, token file or automation
     // switch, and none inherited from a stable launch's environment.
     if launch_profile::current().is_nightly() && (control.port.is_some() || control.token.is_some() || control.token_file.is_some()) {
-        complain(format_args!("a Astro Word Nightly window does not start a control server; open documents through Astroword Launcher"));
+        complain(format_args!("a Astroword Nightly window does not start a control server; open documents through Astroword Launcher"));
         std::process::exit(2);
     }
     let nightly = launch_profile::current().is_nightly();
@@ -656,8 +656,8 @@ fn main() -> eframe::Result {
         match settings_dir.as_ref().filter(|_| prefs::enabled()).map(|d| d.join("logs")) {
             Some(dir) => match logger.attach_dir(&dir) {
                 Ok(path) => {
-                    crash::install("Astro Word", env!("CARGO_PKG_VERSION"), Some(dir));
-                    log::info!("Astro Word {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
+                    crash::install("Astroword", env!("CARGO_PKG_VERSION"), Some(dir));
+                    log::info!("Astroword {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
                 }
                 // Standard error only by now (`attach_dir` gave up on the file).
                 Err(e) => log::warn!("no log file: {e}"),
@@ -749,7 +749,7 @@ fn main() -> eframe::Result {
         }
     };
     let session_health_warning: Option<String> = health_unavailable.then(|| {
-        "Astro Word Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+        "Astroword Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
             .to_string()
     });
     let previous_nightly_unclean = nightly_record.as_ref().is_some_and(nightly_session::Session::previous_unclean);
@@ -828,7 +828,7 @@ fn main() -> eframe::Result {
             // The Launcher installs Nightly; Help › Check for Updates says so instead.
             app.use_launcher_updates();
         } else {
-            // Astro Word never asks a release server for anything: no check at start, no update offer.
+            // Astroword never asks a release server for anything: no check at start, no update offer.
             // After the preferences, so the reason it gives is in the interface language.
             if updates_unsafe {
                 app.disable_self_update();
@@ -886,7 +886,7 @@ fn main() -> eframe::Result {
                     control_server = Some(token_file);
                     craft::automation::agents::AgentLink::from_launch(listening)
                 }
-                None => craft::automation::agents::AgentLink::new(settings_dir, format!("Astro Word {}", env!("CARGO_PKG_VERSION"))),
+                None => craft::automation::agents::AgentLink::new(settings_dir, format!("Astroword {}", env!("CARGO_PKG_VERSION"))),
             };
             let switch = craft::automation::agents::AgentSwitch::watch(wordcraft_ui_egui::agents::LAUNCHER_APP_ID, {
                 let ctx = ctx.clone();
@@ -916,7 +916,7 @@ fn main() -> eframe::Result {
         }
         if previous_nightly_unclean {
             app.status_long(
-                    "The previous Astro Word Nightly session did not finish normally. You can report a problem from Help › About. No diagnostics have been sent.",
+                    "The previous Astroword Nightly session did not finish normally. You can report a problem from Help › About. No diagnostics have been sent.",
                 );
             noticed_in_window.store(true, std::sync::atomic::Ordering::Relaxed);
         }
@@ -1285,7 +1285,7 @@ mod smoke {
         run.settle();
         assert!(run.app.app.dialog_host_mut().shows_modal());
         let tree = run.frames.tree();
-        for label in ["Astro Word", "Contributors", "Models", "Language data"] {
+        for label in ["Astroword", "Contributors", "Models", "Language data"] {
             assert!(tree.keys().into_iter().any(|key| craft::ui::testing::access::name(&tree, key) == Some(label)), "About exposes {label}");
         }
         run.step(vec![egui::Event::Key {

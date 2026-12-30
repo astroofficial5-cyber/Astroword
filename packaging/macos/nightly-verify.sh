@@ -2,8 +2,8 @@
 # Check an Apple-silicon Nightly archive as the Launcher unpacks it, then ask the GUI its version.
 # For a job without signing material (it refuses to run with any), after nightly-sign.sh:
 #
-#   nightly-verify.sh --input /abs/wordcraft-<version>-macos-aarch64-nightly.zip --expect signed [--team ID]
-#   nightly-verify.sh --input /abs/wordcraft-<version>-macos-aarch64-nightly.zip --expect unsigned
+#   nightly-verify.sh --input /abs/astroword-<version>-macos-aarch64-nightly.zip --expect signed [--team ID]
+#   nightly-verify.sh --input /abs/astroword-<version>-macos-aarch64-nightly.zip --expect unsigned
 #
 # Both: the archive holds only the GUI-only Nightly bundle with the exact AstrowordVersion, unpacked
 # without extended attributes. `signed` (the feed artifact): Developer ID of the team (--team, else
@@ -66,9 +66,9 @@ query() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die' "$APP/Contents/MacOS/Astroword" "$@" 2>"$WORK/stderr")" \
     || mac_nightly_die "the version query ($*) failed or did not finish within 15 s"
   [[ ! -s "$WORK/stderr" ]] || mac_nightly_die "the version query ($*) wrote to standard error: $(head -c 2000 "$WORK/stderr")"
-  [[ "$out" == "Astro Word $VERSION (nightly-v1)" ]] || mac_nightly_die "the version query ($*) reports '$out', not Astro Word $VERSION (nightly-v1)"
+  [[ "$out" == "Astroword $VERSION (nightly-v1)" ]] || mac_nightly_die "the version query ($*) reports '$out', not Astroword $VERSION (nightly-v1)"
 }
 mkdir -m 700 "$WORK/home" "$WORK/tmp" "$WORK/profile"
 query --version
 query --launch-profile nightly-v1 --profile-root "$WORK/profile" --version
-echo "==> verified ($EXPECT): Astro Word $VERSION (nightly-v1), plain and in the Launcher's profile form"
+echo "==> verified ($EXPECT): Astroword $VERSION (nightly-v1), plain and in the Launcher's profile form"

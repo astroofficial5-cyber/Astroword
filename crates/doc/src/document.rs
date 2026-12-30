@@ -974,8 +974,8 @@ impl Document {
         section::NoteOptions {
             pos: base.pos,
             num_fmt: def.props.num_fmt.unwrap_or(base.num_fmt),
-            num_start: def.props.num_start.unwrap_or(1).clamp(1, section::MAX_NOTE_START),
-            num_restart: def.props.num_restart.unwrap_or_default(),
+            num_start: def.props.num_start.unwrap_or(base.num_start).clamp(1, section::MAX_NOTE_START),
+            num_restart: def.props.num_restart.unwrap_or(base.num_restart),
         }
     }
 }

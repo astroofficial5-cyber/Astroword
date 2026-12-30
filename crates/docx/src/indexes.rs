@@ -2,8 +2,9 @@
 //!
 //! Same shape as the fit budget (`fit.rs`): our own namespaced part, outside `docProps/custom.xml`.
 //! Word keeps parts it does not understand in most saves, but it has no concept of this store, so
-//! a Word save may drop it: the entry marks in the text (bookmarks, XE-style markers) are what
-//! survives a Word round trip, and the registry is rebuilt from them when the part is gone.
+//! a Word save may drop it. Bookmarks and typed `XE` fields in the document remain, and Word-style
+//! indexes can still be generated from the `XE` fields; they do not contain enough information to
+//! reconstruct this registry's stable ids and anchors.
 
 use craft_docx::DocxError;
 use wordcraft_doc::indexes::Indexes;

@@ -636,20 +636,15 @@ mod tests {
     }
 
     /// Swiss German and European Portuguese are pack languages in craft-proof (`de-ch`, `pt-pt`:
-    /// their spelling is their own) but hyphenate and check grammar as German and Portuguese.
+    /// their spelling is their own). Portugal shares Portuguese hyphenation and grammar rules.
     #[test]
-    fn swiss_german_and_portugal_portuguese_keep_their_languages_rules() {
+    fn swiss_german_and_portugal_portuguese_keep_their_pack_tags_and_portuguese_rules() {
         use wordcraft_proof::ProofLang;
         let de_ch = ProofLang::from_tag(Some("de-CH"));
         let pt_pt = ProofLang::from_tag(Some("pt-PT"));
         assert_eq!(de_ch.tag(), "de-ch");
         assert_eq!(pt_pt.tag(), "pt-pt");
         assert!(packs::proofable("de-CH") && packs::proofable("pt-PT"));
-        for word in ["Zusammenarbeit", "Rechtschreibung"] {
-            let german = wordcraft_proof::hyphen::word_breaks_in(word, ProofLang::De).0;
-            assert!(!german.is_empty(), "German hyphenates {word}");
-            assert_eq!(wordcraft_proof::hyphen::word_breaks_in(word, de_ch).0, german, "Swiss German hyphenates {word} as German");
-        }
         for word in ["computador", "informação"] {
             assert_eq!(
                 wordcraft_proof::hyphen::word_breaks_in(word, pt_pt).0,
@@ -660,6 +655,37 @@ mod tests {
         let messages = |lang| wordcraft_proof::check_grammar_in("Ele disse que que viria .", lang).into_iter().map(|i| i.message).collect::<Vec<_>>();
         assert!(!messages(ProofLang::Pt).is_empty());
         assert_eq!(messages(pt_pt), messages(ProofLang::Pt), "Portugal text gets the Portuguese grammar checks");
+    }
+
+    /// German's generated `DE_PAT` is empty when the optional language data isn't embedded.
+    #[test]
+    fn german_hyphenation_is_checked_only_when_patterns_are_embedded() {
+        use wordcraft_proof::ProofLang;
+        use wordcraft_proof::hyphen::{Patterns, Source};
+
+        let de_ch = ProofLang::from_tag(Some("de-CH"));
+        if Patterns::de().is_empty() {
+            eprintln!(
+                "SKIP German pattern behavior assertions: Patterns::de() is empty (DE_PAT was not embedded); checking the no-pattern fallback instead."
+            );
+            for word in ["Zusammenarbeit", "Rechtschreibung"] {
+                let (german, source) = wordcraft_proof::hyphen::word_breaks_in(word, ProofLang::De);
+                assert!(german.is_empty(), "without German patterns, {word} has no hyphenation points");
+                assert_eq!(source, Source::None, "without German patterns, {word} has no hyphenation source");
+                assert_eq!(
+                    wordcraft_proof::hyphen::word_breaks_in(word, de_ch).0,
+                    german,
+                    "Swiss German follows German's no-pattern fallback for {word}"
+                );
+            }
+            return;
+        }
+
+        for word in ["Zusammenarbeit", "Rechtschreibung"] {
+            let german = wordcraft_proof::hyphen::word_breaks_in(word, ProofLang::De).0;
+            assert!(!german.is_empty(), "German hyphenates {word}");
+            assert_eq!(wordcraft_proof::hyphen::word_breaks_in(word, de_ch).0, german, "Swiss German hyphenates {word} as German");
+        }
     }
 
     /// The one region test and region-dropping step the engine and the UI share: two letters or

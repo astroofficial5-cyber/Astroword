@@ -17,15 +17,17 @@ const UTF32_LE_BOM: &[u8] = &[0xFF, 0xFE, 0x00, 0x00];
 const UTF32_BE_BOM: &[u8] = &[0x00, 0x00, 0xFE, 0xFF];
 
 fn utf32(b: &[u8], le: bool) -> String {
-    let units: Vec<char> = b
-        .as_chunks::<4>()
-        .0
+    let (chunks, remainder) = b.as_chunks::<4>();
+    let mut units: Vec<char> = chunks
         .iter()
         .map(|c| {
             let u = if le { u32::from_le_bytes(*c) } else { u32::from_be_bytes(*c) };
             char::from_u32(u).unwrap_or('\u{FFFD}')
         })
         .collect();
+    if !remainder.is_empty() {
+        units.push('\u{FFFD}');
+    }
     units.into_iter().collect()
 }
 
@@ -69,7 +71,7 @@ pub fn decode_as(b: &[u8], label: &str) -> Option<String> {
 /// A document with one paragraph per line, with vertical tabs as manual line breaks.
 pub fn import(bytes: &[u8]) -> Document {
     let text = decode(bytes);
-    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let text = text.replace("\r\n", "\n").replace('\r', "\n").replace(['\u{0085}', '\u{2028}', '\u{2029}'], "\n");
     let clean: String = text.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\t' | '\u{000B}' | '\u{000C}' | '\u{000E}')).collect();
     let mut doc = Document::new();
     doc.body = clean
@@ -184,6 +186,20 @@ mod tests {
         assert_eq!(decode(&u32be), "World 🌍");
         assert_eq!(decode_as(&u32be, "utf-32"), Some("World 🌍".into()));
         assert_eq!(decode_as(&u32be, "utf-32be"), Some("World 🌍".into()));
+
+        for len in 1..=3 {
+            let tail = vec![0x41; len];
+            let mut truncated_le = u32le.clone();
+            truncated_le.extend_from_slice(&tail);
+            assert_eq!(decode(&truncated_le), "Hello 🦀\u{FFFD}");
+
+            let mut truncated_be = u32be.clone();
+            truncated_be.extend_from_slice(&tail);
+            assert_eq!(decode(&truncated_be), "World 🌍\u{FFFD}");
+
+            assert_eq!(decode_as(&tail, "utf-32"), Some("\u{FFFD}".into()));
+            assert_eq!(decode_as(&tail, "utf-32be"), Some("\u{FFFD}".into()));
+        }
     }
 
     #[test]
@@ -197,6 +213,13 @@ mod tests {
         assert_eq!(doc.body[1].as_para().map(|p| p.text.as_str()), Some(second.as_str()));
         assert_eq!(doc.body[2].as_para().map(|p| p.text.as_str()), Some("F"));
         assert_eq!(doc.last_section, page);
+    }
+
+    #[test]
+    fn import_splits_unicode_line_and_paragraph_separators() {
+        let doc = import("الأول\u{0085}الثاني\u{2028}الثالث\u{2029}الرابع".as_bytes());
+        let paragraphs: Vec<_> = doc.body.iter().filter_map(|block| block.as_para()).map(|p| p.text.as_str()).collect();
+        assert_eq!(paragraphs, ["الأول", "الثاني", "الثالث", "الرابع"]);
     }
 
     #[test]

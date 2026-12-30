@@ -36,11 +36,11 @@
       }
     ],
     "sonar": {
-      "organization": "storytold",
-      "project": "storytold_wordcraft",
+      "organization": "astroofficial5-cyber",
+      "project": "astroofficial5-cyber_Astroword",
       "app_id": 12526,
       "check_name": "SonarCloud Code Analysis",
-      "details_url": "https://sonarcloud.io/dashboard?id=storytold_wordcraft&branch=main",
+      "details_url": "https://sonarcloud.io/dashboard?id=astroofficial5-cyber_Astroword&branch=main",
       "issue_types": [
         "VULNERABILITY"
       ],

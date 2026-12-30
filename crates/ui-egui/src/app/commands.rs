@@ -112,6 +112,16 @@ impl WordApp {
         if let Ok(v) = &r {
             let _ = dialogs::merge_dialogs::report(self, id, v);
         }
+        if id == "references.index" && matches!(&r, Err(error) if error.contains("possible text-only index")) {
+            self.status_long(tl!(
+                "Possible text-only index detected. Its existing text was left unchanged. Review it manually before inserting another index."
+            ));
+        }
+        if id == "references.updateIndex"
+            && matches!(&r, Ok(result) if result.get("warnings").and_then(Value::as_array).is_some_and(|warnings| !warnings.is_empty()))
+        {
+            self.status_long(tl!("Possible text-only index detected. Update Index left its existing text unchanged. Review it manually."));
+        }
         r
     }
 
@@ -657,7 +667,7 @@ impl WordApp {
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         Some(Ok(match id {
             "ui.checkForUpdates" | "help.checkForUpdates" => {
-                // Astro Word makes no update check: the ribbon has no button for it and this does nothing.
+                // Astroword makes no update check: the ribbon has no button for it and this does nothing.
                 Value::Null
             }
             "ui.tab" => {
@@ -944,7 +954,7 @@ impl WordApp {
             // MCP get an error.
             "ui.makeDefaultApp" => {
                 return Some(Err(
-                    "making Astro Word the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
+                    "making Astroword the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
                         .into(),
                 ));
             }
@@ -1063,15 +1073,15 @@ impl WordApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn make_default_app(&mut self) -> Result<Value, String> {
         let Some(hook) = self.services.make_default_app.as_ref() else {
-            return Err("Astro Word can't change the default apps here; use your system's settings".into());
+            return Err("Astroword can't change the default apps here; use your system's settings".into());
         };
         match hook() {
             Ok(DefaultApp::SettingsOpened) => {
-                self.status(tl!("In Default apps, choose Astro Word for the document types you want it to open."));
+                self.status(i18n::branded(tl!("In Default apps, choose Astro Word for the document types you want it to open.")));
                 Ok(json!({"settingsOpened": true}))
             }
             Ok(DefaultApp::MadeDefault) => {
-                self.status(tl!("Astro Word is now the default app for Word documents."));
+                self.status(i18n::branded(tl!("Astro Word is now the default app for Word documents.")));
                 Ok(json!({"default": true}))
             }
             Err(e) => {
@@ -1081,8 +1091,8 @@ impl WordApp {
                     _ => "",
                 };
                 let msg = match e.text() {
-                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "Astro Word"), ("error", detail)]),
-                    None => i18n::fmt(tl!("Couldn't make Astro Word the default: {error}"), &[("error", detail)]),
+                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "Astroword"), ("error", detail)]),
+                    None => i18n::branded(&i18n::fmt(tl!("Couldn't make Astro Word the default: {error}"), &[("error", detail)])),
                 };
                 self.status(msg.clone());
                 Err(msg)

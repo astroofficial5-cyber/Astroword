@@ -13,7 +13,8 @@ This product bundles third-party material under its own licenses, listed below. 
 list (author, source, license) is in ATTRIBUTION.md.
 
 - Source Sans 3 and Source Serif 4 (assets/fonts/Source*) — SIL Open Font License 1.1. See assets/fonts/OFL-SourceSans3.txt, OFL-SourceSerif4.txt.
-- Inter (assets/fonts/Inter-*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-Inter.txt.
+- Inter (assets/fonts/Inter-*.ttf; vendor/craft-ui-contract/fonts/inter/*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-Inter.txt and vendor/craft-ui-contract/fonts/inter/OFL.txt.
+- Noto test-font subsets (vendor/craft-ui-contract/tests/fonts/Noto*) — SIL Open Font License 1.1. See the adjacent OFL-NotoSans-*.txt files.
 - JetBrains Mono (assets/fonts/JetBrainsMono-*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-JetBrainsMono.txt.
 - Japanese fonts (craft-fonts): builds made with craft-fonts (CRAFT_FONTS_DIR; all official
   releases) embed the fonts listed in
@@ -170,7 +171,7 @@ and upstream bundled material; see that revision's licenses/pdf-writer/ and ATTR
 The backend patch prevents finalization during an unwind and rejects a writer after failed
 cleanup. WordCraft enables only writing; PDF import and its image decoders are not enabled.
 
-No Microsoft, Adobe, Avid or Autodesk icons, images, templates or artwork are included.
+The pinned craft-ui-contract dependency has an unresolved icon-provenance issue: its own icon source record describes some suite-specific Phosphor drawings as based on PhotoCraft glyphs and modeled after glyphs from other products. Those files were not changed in this audit and require clean-room review before any broad no-third-party-artwork claim is made.
 
 Bundled egui font icons
 
@@ -219,3 +220,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+Additional asset notices
+
+- tiny-skia v0.11.4 and v0.12.0 regression-test PNGs are BSD-3-Clause material; the package LICENSE files remain at `vendor/tiny-skia-0.11.4/LICENSE` and `vendor/tiny-skia/LICENSE`. Per-file source links are in ATTRIBUTION.md.
+- craft-ui-contract icon sets include Lucide SVGs under ISC, except for the Feather-derived icons under MIT; IBM Carbon SVGs under Apache-2.0; and Tabler SVGs under MIT. Per-file records are in ATTRIBUTION.md; full license texts remain at `vendor/craft-ui-contract/icons/lucide/LICENSE`, `vendor/craft-ui-contract/icons/carbon/LICENSE` and `vendor/craft-ui-contract/icons/tabler/LICENSE`.
+- craft-jpeg's IJG-derived test images retain the full notice at `vendor/craft-jpeg/tests/data/README.ijg`; source and derived-file details are in `vendor/craft-jpeg/tests/data/SOURCE.md`. This software is based in part on the work of the Independent JPEG Group.

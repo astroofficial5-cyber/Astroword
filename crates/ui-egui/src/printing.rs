@@ -220,6 +220,7 @@ pub fn pwg_media(paper: &str) -> Option<&'static str> {
         "A5" => "iso_a5_148x210mm",
         "B4 (JIS)" => "jis_b4_257x364mm",
         "B5 (JIS)" => "jis_b5_182x257mm",
+        "17 × 24 cm" => "custom_17x24cm_170x240mm",
         "Tabloid" => "na_ledger_11x17in",
         "Statement" => "na_invoice_5.5x8.5in",
         "Envelope #10" => "na_number-10_4.125x9.5in",
@@ -251,7 +252,7 @@ fn job_of(settings: &Settings, collate: bool, options: Vec<(String, String)>) ->
         grayscale: settings.grayscale,
         grey_pages: false,
         scaling: craft::print::Scaling::ShrinkToFit,
-        title: "Astro Word document".into(),
+        title: "Astroword document".into(),
         options,
         driver_settings: None,
     }

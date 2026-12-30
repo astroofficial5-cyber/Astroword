@@ -67,7 +67,7 @@ pub struct NoteStream {
     /// Numbering: `num_fmt`, `num_start`, `num_restart`. `pos` is ignored (a stream is always a
     /// page-foot layer).
     pub props: crate::section::NoteProps,
-    /// This stream's own separators. Empty = use stream 0's.
+    /// This stream's own separators. Each unset separator inherits its stream 0 counterpart.
     pub separators: NoteSeparators,
 }
 

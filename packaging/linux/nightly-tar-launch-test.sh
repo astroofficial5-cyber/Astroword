@@ -19,7 +19,7 @@ install -m 755 "$HERE/nightly-tar-launch.sh" "$work/tar/wordcraft"
 
 # The bytes are the shared template rendered for this app, not a local script.
 sha256sum "$HERE/nightly-tar-launch.sh" | cut -d' ' -f1 | grep -qx \
-  982164049ab06cd805fd41aa9b9f66624628e6ac34d63848043f3fd780fef6c5 || {
+  6ec9e33ea9081e681e16d461716dfc564582fff9bde33522efba1c7d2a26ea24 || {
   echo "FAIL: nightly-tar-launch.sh is not the shared template rendered for wordcraft" >&2
   exit 1
 }

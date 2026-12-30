@@ -122,7 +122,7 @@ impl BackstageState {
 
 /// `text` in the interface language, as a framework label.
 fn label(text: &str) -> Label {
-    Label::from(tl!(text).to_owned())
+    Label::from(crate::i18n::branded(tl!(text)))
 }
 
 /// A page's heading: the page's largest text, in the role the framework's start screen gives the Home page's

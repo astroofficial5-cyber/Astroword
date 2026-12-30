@@ -96,6 +96,162 @@ fn picking_a_wordart_style_hands_the_keyboard_back_to_the_page() {
     assert!(canvas::in_text_box(h.state()), "the WordArt's text is selected");
     assert!(h.state().canvas.focused(&h.ctx), "the page takes the keyboard back");
 }
+/// Insert › Hadith reaches its author-supplied text form through the actual ribbon button.
+#[test]
+fn insert_ribbon_hadith_button_opens_author_form() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::Queryable;
+    let mut a = app();
+    a.run("ui.tab", json!({"tab": "Insert"})).unwrap();
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+    h.get_by_role_and_label(Role::Button, "Hadith").click();
+    h.run_steps(4);
+    assert!(
+        h.state().dialog_host.open_dialogs().iter().any(|dialog| dialog.key.as_deref() == Some("insertHadith")),
+        "the Hadith ribbon button opens the insertHadith dialog"
+    );
+}
+
+/// Insert › Verse opens the authoring form and inserts the complete vocalized verse, its citation,
+/// and the verse font into the document.
+#[test]
+fn insert_ribbon_verse_button_inserts_an_embedded_verse() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::Queryable;
+    use wordcraft_doc::StoryRef;
+    use wordcraft_doc::indexes::IndexKind;
+
+    let mut a = app();
+    a.run("ui.tab", json!({"tab": "Insert"})).unwrap();
+    // This test checks the ribbon-to-command path; font coverage has dedicated tests, and the
+    // headless host does not install the Arabic page font.
+    let mut h = crate::test_harness::builder().allow_missing_glyphs().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+
+    h.get_by_role_and_label(Role::Button, "Verse").click();
+    h.run_steps(4);
+    assert!(h.state().dialog_host.open_dialogs().iter().any(|dialog| dialog.key.as_deref() == Some("insertVerse")));
+    h.get_by_role_and_label(Role::Button, "Insert").click();
+    h.run_steps(5);
+
+    let doc = &h.state().session.doc;
+    let verse = wordcraft_quran::verse(1, 1).expect("the default verse exists in the embedded Quran");
+    // These belong to document content, not interface copy; escapes keep the UI glyph audit focused on UI.
+    let expected_text = format!("{} \u{FD3F}الفاتحة: \u{0661}\u{FD3E}", verse.text);
+    assert_eq!(doc.plain_text(StoryRef::Body), expected_text, "the complete vocalized verse and its sura/ayah citation are inserted");
+
+    let inserted = doc
+        .para_paths(StoryRef::Body)
+        .into_iter()
+        .filter_map(|path| doc.para(StoryRef::Body, &path))
+        .find(|paragraph| paragraph.plain_text() == expected_text)
+        .expect("the inserted verse and citation occupy a paragraph");
+    assert!(!inserted.runs.is_empty(), "the inserted verse has formatted text runs");
+    // Bookmarks and the hidden XE index marker are inline objects, not visible verse text.
+    let mut offset = 0;
+    let mut visible_text_runs = 0;
+    for run in &inserted.runs {
+        let end = offset + run.len;
+        let text = &inserted.text[offset..end];
+        if text.chars().any(|ch| ch != wordcraft_doc::para::OBJ) {
+            visible_text_runs += 1;
+            assert_eq!(run.props.font.as_deref(), Some("Amiri"), "visible run at byte {offset} uses the verse font");
+            assert_eq!(run.props.font_cs.as_deref(), Some("Amiri"), "visible Arabic run at byte {offset} uses the complex-script verse font");
+        }
+        offset = end;
+    }
+    assert_eq!(offset, inserted.text.len(), "formatting runs cover the paragraph text");
+    assert!(visible_text_runs > 0, "the verse has visible text runs");
+    let ayah = doc.indexes.entries().iter().find(|entry| entry.kind == IndexKind::Ayah).expect("the inserted verse is indexed");
+    assert_eq!(ayah.text, "الفاتحة \u{0661}", "the ayah index marker includes the sura name and number");
+    assert!(!h.state().dialog_host.open_dialogs().iter().any(|dialog| dialog.key.as_deref() == Some("insertVerse")));
+}
+
+/// References › Insert Footnote inserts a note from the ribbon without leaving the editor.
+#[test]
+fn references_ribbon_footnote_button_inserts_a_note() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{By, Queryable};
+    use wordcraft_doc::para::{InlineObject, NoteKind};
+    use wordcraft_doc::{PartKind, StoryRef};
+
+    let mut a = app();
+    a.run("ui.tab", json!({"tab": "References"})).unwrap();
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(2560.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+
+    h.query_all(
+        By::new().predicate(|node| {
+            node.role() == Role::Button && node.label().is_some_and(|label| label.contains("Insert") && label.contains("Footnote"))
+        }),
+    )
+    .next()
+    .expect("the Insert Footnote button is exposed in the References ribbon")
+    .click();
+    h.run_steps(4);
+
+    let doc = &h.state().session.doc;
+    assert!(doc.parts.values().any(|part| part.kind == PartKind::Footnote), "the button creates a footnote part");
+    assert!(
+        doc.body
+            .iter()
+            .filter_map(|block| block.as_para())
+            .any(|para| { para.objects.iter().any(|object| matches!(object, InlineObject::NoteRef { kind: NoteKind::Footnote, .. })) }),
+        "the body contains a reference to the inserted footnote"
+    );
+    assert!(matches!(h.state().session.sel.focus.story, StoryRef::Part(_)), "the editor moves the caret into the new note");
+}
+
+/// The footnote split button keeps ordinary insertion on its main action and exposes named layers
+/// through a keyboard-accessible menu.
+#[test]
+fn references_ribbon_footnote_layer_menu_inserts_in_the_chosen_layer() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::Queryable;
+    use wordcraft_doc::para::{InlineObject, NoteKind};
+    use wordcraft_doc::{NoteStream, PartKind, StoryRef};
+
+    let mut a = app();
+    a.session.doc.note_streams.insert(4, NoteStream { name: "تخريج الحديث".into(), order: 1, ..Default::default() });
+    a.run("ui.tab", json!({"tab": "References"})).unwrap();
+    // The named layer is Arabic; font coverage has dedicated tests, and the headless host has no Arabic font.
+    let mut h = crate::test_harness::builder().allow_missing_glyphs().with_size(egui::vec2(2560.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+
+    let _arrow = h.get_by_role_and_label(Role::Button, "Insert footnote in:");
+    h.get_by_role_and_label(Role::Button, "Insert Footnote").focus();
+    h.run_steps(2);
+    h.key_press(egui::Key::ArrowDown);
+    h.run_steps(3);
+    assert!(h.get_by_role_and_label(Role::MenuItem, "Ordinary footnotes").is_focused(), "opening the menu puts keyboard focus on its first action");
+    h.key_press(egui::Key::ArrowDown);
+    h.run_steps(2);
+    assert!(h.get_by_role_and_label(Role::MenuItem, "تخريج الحديث (4)").is_focused(), "Down moves focus to the named footnote layer");
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+
+    let note_id = h
+        .state()
+        .session
+        .doc
+        .parts
+        .iter()
+        .find_map(|(&id, part)| (part.kind == PartKind::Footnote && part.stream == 4).then_some(id))
+        .expect("the menu action inserts the footnote into the named layer");
+    assert!(
+        h.state()
+            .session
+            .doc
+            .body
+            .iter()
+            .filter_map(|block| block.as_para())
+            .flat_map(|para| para.objects.iter())
+            .any(|object| matches!(object, InlineObject::NoteRef { kind: NoteKind::Footnote, id, .. } if *id == note_id)),
+        "the inserted layer note has its body reference"
+    );
+    assert_eq!(h.state().session.sel.focus.story, StoryRef::Part(note_id), "the editor leaves the caret in the new note");
+}
 
 /// Word opens on Home every launch, so the tab `ui.json` holds is not restored; the rest of the
 /// preferences come back as saved.
@@ -110,6 +266,26 @@ fn startup_opens_on_home_not_the_saved_tab() {
     b.apply_prefs(serde_json::from_str(&saved).unwrap());
     assert_eq!(b.ui.tab, DEFAULT_TAB, "the saved tab is not restored");
     assert_eq!(b.ui.theme, theme::Appearance::Dark, "the other preferences are");
+}
+
+/// References › Insert Index is a direct editor button that opens the index settings form.
+#[test]
+fn references_ribbon_index_button_opens_index_dialog() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::Queryable;
+
+    let mut a = app();
+    a.run("ui.tab", json!({"tab": "References"})).unwrap();
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(2560.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+
+    h.get_by_role_and_label(Role::Button, "Insert Index").click();
+    h.run_steps(4);
+    assert!(
+        h.state().dialog_host.open_dialogs().iter().any(|dialog| dialog.key.as_deref() == Some("index")),
+        "the Insert Index ribbon button routes to the index settings form"
+    );
+    assert!(!h.state().ui.backstage, "the index form opens without leaving the editing window");
 }
 
 /// Going File and back to the editor returns to the tab that was showing, contextual tabs

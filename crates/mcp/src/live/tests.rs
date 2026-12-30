@@ -48,9 +48,25 @@ impl Drop for Folder {
 fn config(dir: &Folder, allowed: fn() -> bool) -> LiveConfig {
     let mut cfg = LiveConfig::new(dir.sub("settings"));
     cfg.allowed = allowed;
-    cfg.default_folder = Some(dir.0.join("Agents").join("Astroword"));
+    cfg.default_folder = Some(dir.0.join("Agents").join(APP_NAME));
     cfg.when_closed = Some(WhenAppClosed::Error);
     cfg
+}
+
+#[test]
+fn default_agent_name_matches_product_and_legacy_folder_is_read_only_compatibility() {
+    assert_eq!(APP_NAME, wordcraft_control_key::PRODUCT_NAME);
+    let dir = Folder::new("legacy");
+    let current = dir.0.join("Agents").join(APP_NAME);
+    let legacy = wordcraft_control_key::legacy_agent_folder(&current);
+    std::fs::create_dir_all(&legacy).unwrap();
+    let old_file = legacy.join("existing.docx");
+    std::fs::write(&old_file, b"preserved").unwrap();
+
+    let folders = folders_with_legacy_read(&AgentSettings::default(), Some(&current));
+    assert_eq!(folders.read.as_deref(), Some(legacy.as_path()));
+    assert_eq!(folders.write.as_deref(), Some(current.as_path()));
+    assert_eq!(std::fs::read(old_file).unwrap(), b"preserved");
 }
 
 /// The window's control server as the app's agent link runs it: the shared handshake with `TOKEN`
@@ -66,7 +82,7 @@ fn serve_window(settings: &std::path::Path) -> mpsc::Receiver<Value> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    write_connection(settings, &Connection::new(port, token_file, "Astro Word test")).unwrap();
+    write_connection(settings, &Connection::new(port, token_file, "Astroword test")).unwrap();
     let (first, frames) = mpsc::channel();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
@@ -151,10 +167,17 @@ fn a_closed_app_works_without_a_window_in_the_agent_folder() {
     let mut cfg = config(&dir, || true);
     cfg.when_closed = Some(WhenAppClosed::Headless);
     let agent_folder = cfg.default_folder.clone().unwrap();
+    let legacy = wordcraft_control_key::legacy_agent_folder(&agent_folder);
+    std::fs::create_dir_all(&legacy).unwrap();
+    std::fs::write(legacy.join("existing.docx"), b"preserved").unwrap();
     let mut live = Live::new(cfg);
     let inside = agent_folder.join("made.docx");
     live.call("engine.execute", json!({"command": "file.save", "params": {"path": inside}})).unwrap();
     assert!(inside.is_file());
+    let folders = live.agent_folders().unwrap();
+    assert_eq!(folders["read_folder"], json!(legacy));
+    assert_eq!(folders["write_folder"], json!(agent_folder));
+    assert_eq!(std::fs::read(legacy.join("existing.docx")).unwrap(), b"preserved");
     let outside = dir.0.join("outside.docx");
     assert!(live.call("engine.execute", json!({"command": "file.save", "params": {"path": outside}})).is_err());
     assert!(!outside.exists());

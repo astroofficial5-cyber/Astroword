@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # App-owned GUI-only Nightly for Apple silicon, compile step only (no signing material):
 #
-#   $DIST/wordcraft-<version>-macos-aarch64-nightly.zip   Astro Word Nightly.app, unsigned
+#   $DIST/astroword-<version>-macos-aarch64-nightly.zip   Astroword Nightly.app, unsigned
 #
 # Usage: packaging/macos/nightly.sh --arch aarch64
 #
@@ -28,7 +28,7 @@ nightly_refuse_signing_env
 nightly_init macos "$ARCH" aarch64-apple-darwin
 # Keep in sync with LSMinimumSystemVersion in Info.plist.in (as package.sh).
 export MACOSX_DEPLOYMENT_TARGET=11.0
-OUTPUT="$DIST/wordcraft-$VERSION-macos-aarch64-nightly.zip"
+OUTPUT="$DIST/astroword-$VERSION-macos-aarch64-nightly.zip"
 [[ ! -e "$OUTPUT" && ! -L "$OUTPUT" ]] || nightly_die 'refusing to replace an existing nightly archive'
 nightly_compile_gui
 

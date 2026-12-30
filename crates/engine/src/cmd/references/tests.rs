@@ -1310,3 +1310,203 @@ fn output_gives_every_reference_its_bookmarks_text() {
     assert_eq!(results, expected);
     assert_eq!(results, ["First target", "Second target", "First target", REFERENCE_NOT_FOUND, "First target"]);
 }
+
+#[test]
+fn removing_a_note_stream_keeps_notes_and_clearing_its_name_is_supported() {
+    use wordcraft_doc::{NoteStream, Paragraph, PartKind};
+
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    let mut moved_para = Paragraph::with_text("retained note", Default::default());
+    moved_para.props.style = Some("AstrowordNote2".into());
+    let moved = s.doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(moved_para)]);
+    let untouched = s.doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(Paragraph::with_text("other layer", Default::default()))]);
+    s.doc.parts.get_mut(&moved).unwrap().stream = 2;
+    s.doc.parts.get_mut(&untouched).unwrap().stream = 3;
+    s.doc
+        .insert_object(
+            &wordcraft_doc::Pos::body(0, 0),
+            wordcraft_doc::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id: moved, custom: String::new() },
+            &Default::default(),
+        )
+        .unwrap();
+    s.doc.note_streams.insert(2, NoteStream { name: "تخريج".into(), ..Default::default() });
+    s.doc.note_streams.insert(3, NoteStream { name: "قراءات".into(), ..Default::default() });
+
+    s.run("references.noteStream", &json!({"stream": 2, "name": ""})).unwrap();
+    assert_eq!(s.doc.note_streams[&2].name, "", "an explicitly empty name clears the heading");
+    let result = s.run("references.noteStream", &json!({"stream": 2, "remove": true})).unwrap();
+
+    assert_eq!(result["movedNotes"], 1);
+    assert_eq!(s.doc.parts[&moved].stream, 0);
+    assert_eq!(s.doc.parts[&moved].blocks[0].as_para().unwrap().plain_text(), "retained note");
+    assert_eq!(s.doc.parts[&moved].blocks[0].as_para().unwrap().props.style.as_deref(), Some("FootnoteText"));
+    assert!(!s.doc.note_streams.contains_key(&2));
+    assert_eq!(s.doc.parts[&untouched].stream, 3);
+    assert!(s.doc.note_streams.contains_key(&3));
+
+    let bytes = crate::io::save_bytes("removed-note-layer.docx", &s.doc).expect("save ordinary footnote");
+    let reopened = crate::io::open_bytes("removed-note-layer.docx", &bytes).expect("reopen ordinary footnote");
+    assert_eq!(reopened.note_stream_of(moved), 0);
+    assert!(!reopened.note_streams.contains_key(&2), "the removed marker must not recreate its layer");
+    assert_eq!(reopened.parts[&moved].blocks[0].as_para().unwrap().plain_text(), "retained note");
+    assert_eq!(reopened.parts[&moved].blocks[0].as_para().unwrap().props.style.as_deref(), Some("FootnoteText"));
+    assert_eq!(s.run("references.noteStream", &json!({"stream": 2, "remove": true})).unwrap()["removed"], false);
+    assert!(s.run("references.noteStream", &json!({"stream": 0, "remove": true})).is_err());
+}
+
+#[test]
+fn note_stream_numbering_is_editable_and_reported_independently() {
+    use wordcraft_doc::NoteStream;
+    use wordcraft_doc::section::{NoteRestart, NumFormat};
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    s.doc.note_streams.insert(2, NoteStream { name: "تخريج".into(), ..Default::default() });
+
+    let defaults = s.run("references.noteStream", &json!({})).unwrap();
+    assert_eq!(defaults["streams"][0]["numStart"], 1);
+    assert_eq!(defaults["streams"][0]["numRestart"], "continuous");
+    assert_eq!(defaults["streams"][0]["numStartOverride"], serde_json::Value::Null);
+    assert_eq!(defaults["streams"][0]["numRestartOverride"], serde_json::Value::Null);
+
+    s.run("references.noteStream", &json!({"stream": 2, "numFmt": "upperRoman", "numStart": 4, "numRestart": "eachPage"})).unwrap();
+    let layer = &s.doc.note_streams[&2];
+    assert_eq!(layer.props.num_fmt, Some(NumFormat::UpperRoman));
+    assert_eq!(layer.props.num_start, Some(4));
+    assert_eq!(layer.props.num_restart, Some(NoteRestart::EachPage));
+
+    let listed = s.run("references.noteStream", &json!({})).unwrap();
+    assert_eq!(listed["streams"][0]["numFmt"], "upperRoman");
+    assert_eq!(listed["streams"][0]["numStart"], 4);
+    assert_eq!(listed["streams"][0]["numRestart"], "eachPage");
+    assert_eq!(listed["streams"][0]["numStartOverride"], 4);
+    assert_eq!(listed["streams"][0]["numRestartOverride"], "eachPage");
+
+    s.run("references.noteStream", &json!({"stream": 2, "numFmt": "default", "numStart": null, "numRestart": null})).unwrap();
+    assert!(s.doc.note_streams[&2].props.is_empty(), "default/null clears only the stream's overrides");
+    let cleared = s.run("references.noteStream", &json!({})).unwrap();
+    assert_eq!(cleared["streams"][0]["numStartOverride"], serde_json::Value::Null);
+    assert_eq!(cleared["streams"][0]["numRestartOverride"], serde_json::Value::Null);
+    for bad in [json!({"stream": 2, "numFmt": "unknown"}), json!({"stream": 2, "numRestart": "sometimes"}), json!({"stream": 2, "numStart": "four"})]
+    {
+        assert!(s.run("references.noteStream", &bad).is_err(), "invalid stream settings are refused: {bad}");
+    }
+}
+
+#[test]
+fn explicit_null_note_stream_id_defines_without_moving_the_focused_note() {
+    use wordcraft_doc::{NoteStream, Paragraph, PartKind, StoryRef, para_block};
+
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    let id = s.doc.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text("note", Default::default()))]);
+    s.doc.parts.get_mut(&id).unwrap().stream = 1;
+    s.doc.note_streams.insert(1, NoteStream { name: "First layer".into(), ..Default::default() });
+    s.sel = crate::Selection::caret(s.doc.end_of(StoryRef::Part(id)));
+
+    for bad_id in [json!("not-a-note"), json!(-1), json!(u64::from(u32::MAX) + 1)] {
+        let params = json!({"stream": 2, "id": bad_id, "name": "Invalid layer"});
+        assert!(s.run("references.noteStream", &params).is_err(), "invalid note id is refused: {params}");
+    }
+    assert!(!s.doc.note_streams.contains_key(&2), "invalid IDs do not partially define the layer");
+
+    s.run("references.noteStream", &json!({"stream": 2, "id": null, "name": "Second layer"})).unwrap();
+    assert_eq!(s.doc.parts[&id].stream, 1, "explicit null defines a layer but leaves the caret's note where it was");
+    assert_eq!(s.doc.note_streams[&2].name, "Second layer");
+
+    s.run("references.noteStream", &json!({"stream": 2})).unwrap();
+    assert_eq!(s.doc.parts[&id].stream, 2, "omitting id retains the command's focused-note move behavior");
+}
+
+#[test]
+fn note_stream_separators_are_editable_independently() {
+    use wordcraft_doc::NoteStream;
+
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    s.doc.note_streams.insert(2, NoteStream { name: "تخريج".into(), ..Default::default() });
+    s.run("references.noteStream", &json!({"stream": 2, "separator": "shortLine", "continuationSeparator": "longLine"})).unwrap();
+
+    let layer = &s.doc.note_streams[&2];
+    assert_eq!(layer.separators.separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(), Some(false));
+    assert_eq!(layer.separators.continuation_separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(), Some(true));
+    let listed = s.run("references.noteStream", &json!({})).unwrap();
+    assert_eq!(listed["streams"][0]["separator"], "shortLine");
+    assert_eq!(listed["streams"][0]["continuationSeparator"], "longLine");
+
+    s.run("references.noteStream", &json!({"stream": 2, "separator": "none", "continuationSeparator": null})).unwrap();
+    assert!(s.doc.note_streams[&2].separators.separator.as_ref().unwrap().is_empty(), "none is distinct from inherit");
+    assert!(s.doc.note_streams[&2].separators.continuation_separator.is_none(), "null follows the ordinary continuation separator");
+    let listed = s.run("references.noteStream", &json!({})).unwrap();
+    assert_eq!(listed["streams"][0]["separator"], "none");
+    assert_eq!(listed["streams"][0]["continuationSeparator"], "inherit");
+
+    for bad in [json!({"stream": 2, "separator": "dotted"}), json!({"stream": 2, "continuationSeparator": 1})] {
+        assert!(s.run("references.noteStream", &bad).is_err(), "invalid separator options are refused: {bad}");
+    }
+}
+
+#[test]
+fn removing_a_note_stream_can_be_undone_and_redone() {
+    use wordcraft_doc::{NoteStream, Paragraph, PartKind};
+
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    let id = s.doc.add_part(PartKind::Footnote, vec![wordcraft_doc::para_block(Paragraph::with_text("retained note", Default::default()))]);
+    s.doc.parts.get_mut(&id).unwrap().stream = 2;
+    s.doc.note_streams.insert(2, NoteStream { name: "تخريج".into(), ..Default::default() });
+
+    s.run("references.noteStream", &json!({"stream": 2, "remove": true})).unwrap();
+    assert_eq!(s.doc.parts[&id].stream, 0);
+    assert!(!s.doc.note_streams.contains_key(&2));
+
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.doc.parts[&id].stream, 2);
+    assert_eq!(s.doc.note_streams[&2].name, "تخريج");
+    assert_eq!(s.doc.parts[&id].blocks[0].as_para().unwrap().plain_text(), "retained note");
+
+    s.run("edit.redo", &json!({})).unwrap();
+    assert_eq!(s.doc.parts[&id].stream, 0);
+    assert!(!s.doc.note_streams.contains_key(&2));
+    assert_eq!(s.doc.parts[&id].blocks[0].as_para().unwrap().plain_text(), "retained note");
+}
+
+#[test]
+fn a_footnote_can_be_inserted_directly_into_a_defined_layer() {
+    use wordcraft_doc::para::{InlineObject, NoteKind};
+    use wordcraft_doc::{NoteStream, PartKind};
+
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    s.doc.note_streams.insert(4, NoteStream { name: "تخريج الحديث".into(), ..Default::default() });
+    s.run("references.footnote", &json!({"text": "مرجع الطبعة", "stream": 4})).unwrap();
+
+    let (&id, part) = s.doc.parts.iter().find(|(_, part)| part.kind == PartKind::Footnote).expect("a footnote part was inserted");
+    assert_eq!(part.stream, 4, "the command assigns the selected layer as it creates the note");
+    let reference = s
+        .doc
+        .body
+        .iter()
+        .filter_map(|block| block.as_para())
+        .flat_map(|para| para.objects.iter())
+        .any(|object| matches!(object, InlineObject::NoteRef { kind: NoteKind::Footnote, id: note_id, .. } if *note_id == id));
+    assert!(reference, "the body reference points to the new layered note");
+
+    s.run("edit.undo", &json!({})).unwrap();
+    assert!(s.doc.parts.is_empty(), "one undo removes the note part");
+    assert!(
+        !s.doc
+            .body
+            .iter()
+            .filter_map(|block| block.as_para())
+            .any(|para| para.objects.iter().any(|object| matches!(object, InlineObject::NoteRef { .. }))),
+        "the same undo removes its body reference"
+    );
+}
+
+#[test]
+fn footnote_layer_insertion_rejects_undefined_or_invalid_layers_without_editing() {
+    let mut s = Session::new(wordcraft_doc::Document::from_text("Body"));
+    let undo_depth = s.undo_depth();
+    for params in [json!({"stream": 1}), json!({"stream": 256}), json!({"stream": "layer"}), json!({"stream": null})] {
+        assert!(s.run("references.footnote", &params).is_err(), "invalid layer selection should be refused: {params}");
+        assert_eq!(s.doc.plain_text(StoryRef::Body), "Body", "a rejected insert leaves the text unchanged");
+        assert!(s.doc.parts.is_empty(), "a rejected insert creates no note");
+        assert_eq!(s.undo_depth(), undo_depth, "a rejected insert adds no undo step");
+    }
+    assert!(s.run("references.endnote", &json!({"stream": 0})).is_err(), "endnotes cannot be assigned to footnote layers");
+}

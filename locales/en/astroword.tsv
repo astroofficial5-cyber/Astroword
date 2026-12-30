@@ -20,3 +20,29 @@
 	Reference (for example 2:255)	Reference (for example 2:255)
 	No verse with that number	No verse with that number
 	Your data stays with you. The app sends nothing.	Your data stays with you. The app sends nothing.
+	Hadith	Hadith
+	Insert Hadith	Insert Hadith
+	Hadith text	Hadith text
+	Collection	Collection
+	Sahih al-Bukhari	Sahih al-Bukhari
+	Sahih Muslim	Sahih Muslim
+	Collection or edition	Collection or edition
+	Enter the collection or edition name.	Enter the collection or edition name.
+	Collection or edition must be a single line of at most 128 characters.	Collection or edition must be a single line of at most 128 characters.
+	Reference in edition	Reference in edition
+	Text and reference are supplied by you; the app does not fetch or verify hadith text.	Text and reference are supplied by you; the app does not fetch or verify hadith text.
+	Enter the hadith text.	Enter the hadith text.
+	Enter a reference in the chosen edition.	Enter a reference in the chosen edition.
+	Include the book, chapter, and hadith number as printed in the edition.	Include the book, chapter, and hadith number as printed in the edition.
+	Hadith index entry (optional)	Hadith index entry (optional)
+	If blank, the edition reference is added to the Hadith index.	If blank, the edition reference is added to the Hadith index.
+	Follow ordinary footnotes	Follow ordinary footnotes
+	Layer separators	Layer separators
+	Separator	Separator
+	Continuation separator	Continuation separator
+	Short rule	Short rule
+	Full-width rule	Full-width rule
+	No separator	No separator
+	Custom separator (kept unchanged)	Custom separator (kept unchanged)
+	Possible text-only index detected. Its existing text was left unchanged. Review it manually before inserting another index.	Possible text-only index detected. Its existing text was left unchanged. Review it manually before inserting another index.
+	Possible text-only index detected. Update Index left its existing text unchanged. Review it manually.	Possible text-only index detected. Update Index left its existing text unchanged. Review it manually.

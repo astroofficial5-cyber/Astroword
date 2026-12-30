@@ -5,12 +5,12 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use craft::automation::agents::{AgentLink, AgentSwitch, CONNECTION_FILE, find_window};
+use craft::automation::agents::{AgentLink, AgentSettings, AgentSwitch, CONNECTION_FILE, find_window};
 use craft::automation::client::ControlClient;
 use craft::automation::control::{ControlRequest, Reply};
 use serde_json::json;
 
-use super::Agents;
+use super::{AGENT_APP_NAME, Agents, roots_for};
 use crate::{Services, WordApp, control};
 
 /// A fresh folder, removed when dropped.
@@ -31,7 +31,7 @@ impl Folder {
     }
 
     fn agent_folder(&self) -> PathBuf {
-        self.0.join("Agents").join("Astroword")
+        self.0.join("Agents").join(AGENT_APP_NAME)
     }
 }
 
@@ -41,10 +41,30 @@ impl Drop for Folder {
     }
 }
 
+#[test]
+fn default_agent_name_matches_product_and_reads_the_legacy_folder() {
+    assert_eq!(AGENT_APP_NAME, wordcraft_control_key::PRODUCT_NAME);
+    let dir = Folder::new("legacy");
+    let current = dir.0.join("Agents").join(AGENT_APP_NAME);
+    let legacy = wordcraft_control_key::legacy_agent_folder(&current);
+    std::fs::create_dir_all(&legacy).unwrap();
+    let old_file = legacy.join("existing.docx");
+    std::fs::write(&old_file, b"preserved").unwrap();
+
+    let (roots, problem) = roots_for(&AgentSettings::default(), Some(&current));
+    assert!(problem.is_none(), "{problem:?}");
+    assert_eq!(roots.read_root(), Some(legacy.as_path()));
+    assert_eq!(roots.write_root(), Some(current.as_path()));
+    let old_file_path = old_file.to_string_lossy();
+    assert!(roots.check(&old_file_path, wordcraft_engine::file_access::Access::Read).is_ok());
+    assert!(roots.check(&old_file_path, wordcraft_engine::file_access::Access::Write).is_err());
+    assert_eq!(std::fs::read(old_file).unwrap(), b"preserved");
+}
+
 /// An app whose agent link keeps its files in `dir`'s settings folder and whose default agent
 /// folder is in `dir`, with `switch` as the launcher's switch.
 fn linked(dir: &Folder, switch: AgentSwitch) -> WordApp {
-    let link = AgentLink::new(Some(dir.settings()), "Astro Word test");
+    let link = AgentLink::new(Some(dir.settings()), format!("{AGENT_APP_NAME} test"));
     let agents = Agents::new(link, switch).with_default_folder(Some(dir.agent_folder()));
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default()).with_agents(agents);
     app.fonts_frames = 2;
@@ -78,7 +98,7 @@ fn the_launcher_switch_starts_and_stops_the_agent_link() {
     assert!(on.is_some() && app.control.is_some(), "on in the launcher: the link serves");
     assert!(dir.settings().join(CONNECTION_FILE).is_file(), "and says where");
     let roots = app.agent_roots().expect("agent requests are confined");
-    assert!(roots.write_root().is_some_and(|root| root.ends_with("Astro Word")), "to the agent folder");
+    assert!(roots.write_root().is_some_and(|root| root.ends_with("Astroword")), "to the agent folder");
     app.sync_agents(&ctx);
     assert_eq!(port(&app), on, "no change, no restart");
     assert_eq!(app.agent_link_json()["port"], json!(on));
@@ -108,7 +128,7 @@ fn an_agent_saves_inside_its_folder_and_is_refused_outside() {
     let ctx = crate::test_harness::context();
     let mut app = linked(&dir, AgentSwitch::fixed(true, true));
     app.sync_agents(&ctx);
-    let window = find_window(&dir.settings(), "Astro Word").unwrap().expect("the window accepts agents");
+    let window = find_window(&dir.settings(), AGENT_APP_NAME).unwrap().expect("the window accepts agents");
     let addr = window.addr().parse().unwrap();
     let token = window.token.clone();
     let inside = dir.agent_folder().join("inside.docx");

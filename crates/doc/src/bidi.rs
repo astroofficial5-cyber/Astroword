@@ -29,7 +29,7 @@ pub fn is_word_char(c: char) -> bool {
     c.is_alphanumeric()
         || c == '_'
         || c == '\''
-        || matches!(u32::from(c), 0x200C | 0x200D | 0x0640 | 0x0610..=0x061A | 0x064B..=0x065F | 0x0670 | 0x06D6..=0x06DC | 0x06DF..=0x06E8 | 0x06EA..=0x06ED | 0x08D3..=0x08FF | 0x0300..=0x036F)
+        || matches!(u32::from(c), 0x200C | 0x200D | 0x0640 | 0x0610..=0x061A | 0x064B..=0x065F | 0x0670 | 0x06D6..=0x06DC | 0x06DF..=0x06E8 | 0x06EA..=0x06ED | 0x0898..=0x089F | 0x08CA..=0x08D2 | 0x08D3..=0x08FF | 0x10EFD..=0x10EFF | 0x0300..=0x036F)
 }
 
 /// Does `text` contain a right-to-left character?
@@ -44,7 +44,7 @@ pub fn has_rtl(text: &str) -> bool {
 /// Cyrillic, CJK…) give `false`. Neutral, weak and whitespace characters are skipped.
 pub fn first_strong_is_rtl(text: &str) -> bool {
     for c in text.chars() {
-        if c == '\u{200F}' {
+        if matches!(c, '\u{200F}' | '\u{061C}') {
             return true;
         }
         if c == '\u{200E}' {
@@ -82,5 +82,17 @@ mod tests {
         assert!(!first_strong_is_rtl("Hello سلام"));
         assert!(!first_strong_is_rtl("123 Hello"));
         assert!(!first_strong_is_rtl(""));
+    }
+
+    #[test]
+    fn extended_arabic_marks_stay_inside_words() {
+        let marked = "ب\u{10EFD}\u{10EFE}\u{10EFF}ت";
+        assert!(marked.chars().all(is_word_char));
+    }
+
+    #[test]
+    fn arabic_letter_mark_is_a_strong_rtl_character() {
+        assert!(first_strong_is_rtl("\u{061C}Hello"));
+        assert!(!first_strong_is_rtl("Hello\u{061C}"));
     }
 }

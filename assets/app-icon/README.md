@@ -14,7 +14,7 @@ Apple's grid, an 824/1024 body with a transparent margin.
 - `wordcraft-1024.png`: 1024 px full-bleed render.
 - `wordcraft-macos-512.png`: the padded macOS render (Dock, window icon; embedded by the app).
 - `wordcraft.icns`: macOS bundle icon (`CFBundleIconFile`), padded frames.
-- `wordcraft.ico`: Windows icon, 16–256 px, embedded in `wordcraft.exe` by
+- `wordcraft.ico`: Windows icon, 16–256 px, embedded in `astroword.exe` by
   `apps/wordcraft/build.rs`.
 - `hicolor/<size>/apps/ai.storyteller.wordcraft.png` (16–512) and `hicolor/scalable/...svg`:
   Linux icon theme.

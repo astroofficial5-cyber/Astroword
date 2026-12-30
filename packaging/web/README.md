@@ -1,7 +1,7 @@
 # Hosting Astroword for the web
 
-`wordcraft-web-<version>.zip` (from the GitHub release, or `packaging/web/package.sh`) holds a
-static site in `wordcraft-web-<version>/`:
+`astroword-web-<version>.zip` (from the GitHub release, or `packaging/web/package.sh`) holds a
+static site in `astroword-web-<version>/`:
 
 | File | What it is |
 |---|---|

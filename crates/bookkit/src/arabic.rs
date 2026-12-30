@@ -4,9 +4,14 @@
 pub fn is_tashkeel(c: char) -> bool {
     matches!(
         c,
-        '\u{064B}'..='\u{065F}' // harakat, tanween, shadda, sukun, madda and the hamza marks
+        '\u{0610}'..='\u{061A}' // Arabic combining marks
+            | '\u{064B}'..='\u{065F}' // harakat, tanween, shadda, sukun, madda and the hamza marks
             | '\u{0670}'        // superscript (dagger) alef
             | '\u{06D6}'..='\u{06ED}' // Quranic annotation signs: waqf, sajda, small high marks
+            | '\u{0898}'..='\u{089F}' // Arabic small high marks
+            | '\u{08CA}'..='\u{08E1}' // extended Arabic Quranic marks
+            | '\u{08E3}'..='\u{08FF}' // extended Arabic Quranic and combining marks
+            | '\u{10EFD}'..='\u{10EFF}' // Arabic combining marks supplement
     )
 }
 
@@ -19,6 +24,7 @@ pub fn strip_tashkeel(s: &str) -> String {
 /// 1. Removes diacritics.
 /// 2. Normalizes certain letters:
 ///    - أ, إ, آ → ا
+///    - ٱ → ا
 ///    - ى → ي
 ///    - ة → ه
 /// 3. Collapses consecutive whitespace into a single space and trims edges.
@@ -30,7 +36,7 @@ pub fn sort_key(s: &str) -> String {
     let normalized: String = without_tashkeel
         .chars()
         .map(|c| match c {
-            'أ' | 'إ' | 'آ' => 'ا',
+            'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
             'ى' => 'ي',
             'ة' => 'ه',
             other => other,
@@ -61,6 +67,14 @@ mod tests {
     }
 
     #[test]
+    fn extended_quranic_marks_do_not_change_arabic_sort_keys() {
+        for mark in ['\u{0611}', '\u{0898}', '\u{08D2}', '\u{08F0}', '\u{10EFD}'] {
+            assert!(is_tashkeel(mark));
+            assert_eq!(sort_key(&format!("س{mark}ا")), sort_key("سا"));
+        }
+    }
+
+    #[test]
     fn test_sort_key_basic_equality() {
         let a = sort_key("أحمد");
         let b = sort_key("احمد");
@@ -75,6 +89,7 @@ mod tests {
         let input = "آية ة";
         let expected = "ايه ه";
         assert_eq!(sort_key(input), expected);
+        assert_eq!(sort_key("ٱلرحمن"), sort_key("الرحمن"));
     }
 
     #[test]

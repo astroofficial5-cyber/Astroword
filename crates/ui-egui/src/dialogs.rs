@@ -72,6 +72,7 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         | "dropCap" => dialogs_insert::open(app, name, params, parent),
         "pageSetup" => page_setup::open(app, name, params, parent),
         "insertVerse" => dialogs_quran::open(app, name, params, parent),
+        "insertHadith" => dialogs_hadith::open(app, name, params, parent),
         "link" => link::open(app, name, params, parent),
         "bookmark" | "icons" => bookmarks::open(app, name, params, parent),
         "pasteSpecial" => paste_special::open(app, name, params, parent),
@@ -108,6 +109,7 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
 pub mod dialogs_bullet;
 pub mod dialogs_chart;
 pub mod dialogs_controls;
+mod dialogs_hadith;
 pub mod dialogs_insert;
 pub mod dialogs_layout;
 pub mod dialogs_lists;

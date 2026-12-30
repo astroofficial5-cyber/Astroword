@@ -4,6 +4,17 @@
 
 use std::path::{Path, PathBuf};
 
+/// The product's display name, shared by the app UI and MCP agent-folder defaults.
+pub const PRODUCT_NAME: &str = "Astroword";
+/// The pre-unification default agent-folder component used by existing users.
+pub const LEGACY_AGENT_FOLDER_NAME: &str = "Astro Word";
+
+/// The old agent folder sits beside the current default folder. Callers should only use it as a
+/// compatibility read root when it already exists; this helper never creates, moves, or deletes.
+pub fn legacy_agent_folder(current_default: &Path) -> PathBuf {
+    current_default.with_file_name(LEGACY_AGENT_FOLDER_NAME)
+}
+
 /// The folder the desktop app chose before any of its state was read: a Launcher-selected
 /// Nightly profile (`launch_profile`). Set once, at startup, before the first [`settings_dir`]
 /// call; tests and the CLI leave it unset.
@@ -46,7 +57,11 @@ fn platform_settings_dir_for(mut env: impl FnMut(&str) -> Option<std::ffi::OsStr
     } else if cfg!(windows) {
         env("APPDATA").map(|a| PathBuf::from(a).join("Astroword"))
     } else {
-        env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("wordcraft"))
+        env("XDG_CONFIG_HOME")
+            .filter(|path| !path.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config")))
+            .map(|c| c.join("wordcraft"))
     }
 }
 
@@ -136,5 +151,24 @@ mod tests {
             _ => None,
         });
         assert_eq!(empty_override, Some(default_dir));
+    }
+
+    #[cfg(not(any(target_os = "macos", windows)))]
+    #[test]
+    fn empty_xdg_config_home_falls_back_to_home() {
+        let dir = platform_settings_dir_for(|key| match key {
+            "XDG_CONFIG_HOME" => Some("".into()),
+            "HOME" => Some("/home/example".into()),
+            _ => None,
+        });
+
+        assert_eq!(dir.as_deref(), Some(Path::new("/home/example/.config/wordcraft")));
+    }
+
+    #[test]
+    fn unified_product_name_and_legacy_agent_folder_path() {
+        assert_eq!(PRODUCT_NAME, "Astroword");
+        assert_eq!(LEGACY_AGENT_FOLDER_NAME, "Astro Word");
+        assert_eq!(legacy_agent_folder(Path::new("/docs/ArtCraft/Agents/Astroword")), Path::new("/docs/ArtCraft/Agents/Astro Word"));
     }
 }

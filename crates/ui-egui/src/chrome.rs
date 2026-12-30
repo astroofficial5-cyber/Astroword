@@ -116,19 +116,30 @@ pub(crate) fn dictionary_problem(lang: &str, unreadable: &Option<(std::path::Pat
             tl!("The spelling dictionary for {language} couldn't be read, so it isn't checked. File: {file}. Reason: {reason}"),
             &[("language", lang), ("file", &craft::i18n::path(&file.to_string_lossy(), interface_direction())), ("reason", reason)],
         )),
-        (None, Some(name)) => Some(crate::i18n::fmt(
+        (None, Some(name)) => Some(crate::i18n::branded(&crate::i18n::fmt(
             tl!(
                 "No spelling dictionary for {language} is installed, so it isn't checked. Astro Word looks for the Hunspell dictionary {name} in the WORDCRAFT_DICTIONARIES folder and in the usual system locations."
             ),
             &[("language", lang), ("name", name)],
-        )),
+        ))),
         (None, None) => None,
     }
 }
 
 /// Commands the Quick Access Toolbar's menu offers to show or hide with one click (#376).
-pub(super) const QAT_MENU: [&str; 10] =
-    ["file.new", "file.open", "file.save", "file.print", "edit.undo", "edit.redo", "edit.repeat", "review.spelling", "view.readMode", "insert.table"];
+pub(super) const QAT_MENU: [&str; 11] = [
+    "file.new",
+    "file.open",
+    "file.save",
+    "file.exportPdf",
+    "file.print",
+    "edit.undo",
+    "edit.redo",
+    "edit.repeat",
+    "review.spelling",
+    "view.readMode",
+    "insert.table",
+];
 
 /// Match the toolbar's enabled state for keyboard activation too.
 pub(crate) fn qat_enabled(ctx: &egui::Context, app: &WordApp, id: &str) -> bool {

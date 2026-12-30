@@ -346,6 +346,11 @@ pub struct DocLayout {
 pub fn layout(doc: &Document, cache: &mut LayoutCache, opts: &LayoutOptions) -> DocLayout {
     #[cfg(test)]
     crate::test_fonts();
+    // `w:gutterAtTop` is document-wide, while each section stores the gutter amount. Normalize
+    // only a shallow document copy so every layout consumer sees the effective page geometry,
+    // without changing the document that the editor or DOCX writer owns.
+    let effective = doc.settings.gutter_at_top.then(|| with_gutter_at_top(doc));
+    let doc = effective.as_ref().unwrap_or(doc);
     let t0 = now_ms();
     // Page totals shown in the body (`NUMPAGES`, `SECTIONPAGES`) are known only after
     // paginating: lay out again with the totals found until they hold (bounded). Footnotes
@@ -417,6 +422,27 @@ pub fn layout(doc: &Document, cache: &mut LayoutCache, opts: &LayoutOptions) -> 
     };
     l.ms = now_ms() - t0;
     l
+}
+
+/// Apply the document-level top-gutter setting to all page setups for layout, preserving the
+/// sign of Word's exact (negative) top margin.
+fn with_gutter_at_top(doc: &Document) -> Document {
+    let mut effective = doc.clone();
+    let move_gutter = |section: &mut SectionProps| {
+        let direction = if section.margin_top.is_sign_negative() { -1.0 } else { 1.0 };
+        section.margin_top += direction * section.gutter;
+        section.gutter = 0.0;
+    };
+    for block in &mut effective.body {
+        if matches!(&**block, Block::Para(para) if para.section.is_some())
+            && let Block::Para(para) = Arc::make_mut(block)
+            && let Some(section) = para.section.as_deref_mut()
+        {
+            move_gutter(section);
+        }
+    }
+    move_gutter(&mut effective.last_section);
+    effective
 }
 
 #[cfg(test)]

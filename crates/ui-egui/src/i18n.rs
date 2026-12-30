@@ -41,6 +41,11 @@ use craft::i18n::I18n;
 
 pub use craft::i18n::{fmt, fmt_plain};
 
+/// Apply Astroword's current name to translated text while keeping the external catalog lookup key stable.
+pub fn branded(text: &str) -> String {
+    text.replace("Astro Word", "Astroword")
+}
+
 include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
 
 /// The embedded catalogs, offering exactly the languages in [`LANGUAGES`]. Built on first use;
@@ -486,7 +491,7 @@ pub(crate) fn embedded_host(ctx: &egui::Context) {
 
 #[cfg(test)]
 fn install_test_host(ctx: &egui::Context, i18n: std::sync::Arc<I18n>, lang: craft::i18n::Lang) {
-    craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft", name: "Astro Word", version: "0" }).i18n(i18n).lang(lang).install(ctx);
+    craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft", name: "Astroword", version: "0" }).i18n(i18n).lang(lang).install(ctx);
 }
 
 /// For a test that needs the embedded catalogs: `false`, with a note, when none were embedded
@@ -528,6 +533,12 @@ fn name_sort_key(name: &str) -> String {
 #[cfg(test)]
 mod picker_order_tests {
     use super::*;
+
+    #[test]
+    fn translated_brand_uses_astroword() {
+        assert_eq!(branded("About Astro Word"), "About Astroword");
+        assert_eq!(branded("About Astroword"), "About Astroword");
+    }
 
     #[test]
     fn picker_lists_english_first_then_names_alphabetically() {

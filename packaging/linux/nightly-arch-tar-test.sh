@@ -7,7 +7,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 stage="$work/source"
 dst="$work/dist"
-base=wordcraft-0.0.1-nightly.1-linux-x86_64
+base=astroword-0.0.1-nightly.1-linux-x86_64
 mkdir -p "$stage/bin" "$dst" "$work/extract"
 
 # A local argv/env recorder stands in for the compiled binaries. It never opens a UI.

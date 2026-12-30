@@ -1467,6 +1467,36 @@ fn page_setup_accepts_a_reduced_gutter_and_refuses_an_invalid_increase() {
 }
 
 #[test]
+fn page_setup_mirrored_book_margins_use_inside_gutter_in_preview() {
+    let mut app = app_with(&"Book line\n".repeat(100));
+    app.run("layout.size", json!({"name": "17 × 24 cm"})).unwrap();
+    let mut h = app_harness(app);
+    h.run_steps(2);
+
+    page_setup(&mut h, |setup| {
+        set_margins(setup, (54.0, 54.0, 72.0, 36.0));
+        setup.gutter = 28.35;
+        setup.mirrored = true;
+    });
+
+    let doc = &h.state().session.doc;
+    assert!(doc.settings.mirror_margins);
+    assert_eq!((doc.last_section.page_w, doc.last_section.page_h), (481.89, 680.31));
+    assert_eq!((doc.last_section.margin_left, doc.last_section.margin_right, doc.last_section.gutter), (72.0, 36.0, 28.35));
+    let layout = h.state_mut().session.layout();
+    assert!(layout.pages.len() >= 2, "the preview has odd and even pages");
+    for page in &layout.pages {
+        let (left, right) = if page.number % 2 == 1 { (100.35, 481.89 - 36.0) } else { (36.0, 481.89 - 100.35) };
+        assert!(
+            (page.body.x - left).abs() < 0.01 && (page.body.right() - right).abs() < 0.01,
+            "page {} has body {:?}, expected left {left} and right {right}",
+            page.number,
+            page.body
+        );
+    }
+}
+
+#[test]
 fn page_setup_leaves_the_gutter_unchanged_until_the_final_margins() {
     let mut app = app_with("Page");
     let s = &mut app.session.doc.last_section;
@@ -2007,7 +2037,7 @@ fn modal_dialogs_block_the_window_behind_them() {
     // Every pick the app asks for is recorded, none answered.
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::held());
     let host =
-        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "Astro Word", version: "0" }).files(files.clone()).build();
+        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "Astroword", version: "0" }).files(files.clone()).build();
     let a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default()).with_host(std::sync::Arc::new(host));
     let mut h = app_harness(a);
     h.run_steps(6);
@@ -2285,6 +2315,139 @@ fn every_dialog_name_opens_its_dialog_or_none() {
     let _ = super::open(&mut a, "restrictEditing", &json!({}));
     assert!(a.restrict.open, "restrictEditing opens its pane");
     assert!(open_keys(&a).is_empty());
+}
+
+/// The editor's visible layer picker routes two inserted footnotes independently, and their
+/// numbering and separators survive saving and reopening a DOCX.
+#[test]
+fn editor_selects_two_footnote_layers_and_round_trips_their_independent_settings() {
+    use egui::accesskit::Role;
+    use wordcraft_doc::section::{NoteRestart, NumFormat};
+
+    let mut app = app_with("Main text one\nMain text two");
+    app.run(
+        "references.noteStream",
+        json!({
+            "stream": 1,
+            "name": "Hadith sources",
+            "order": 1,
+            "numFmt": "upperRoman",
+            "numStart": 7,
+            "numRestart": "eachPage",
+            "separator": "longLine",
+            "continuationSeparator": "shortLine"
+        }),
+    )
+    .unwrap();
+    app.run(
+        "references.noteStream",
+        json!({
+            "stream": 2,
+            "name": "Manuscript variants",
+            "order": 2,
+            "numFmt": "lowerLetter",
+            "numStart": 3,
+            "numRestart": "eachSect",
+            "separator": "none",
+            "continuationSeparator": "longLine"
+        }),
+    )
+    .unwrap();
+
+    let mut h = app_harness(app);
+    h.run_steps(3);
+    let insert_in_layer = |h: &mut egui_kittest::Harness<'_, WordApp>, option: &str, stream: u8, text: &str| {
+        let id = open_named(h, "noteOptions", json!({}));
+        h.get_by_role_and_label(Role::ComboBox, "Insert footnote in:").click();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::ListBoxOption, option).click();
+        h.run_steps(2);
+        let form = h
+            .state()
+            .dialog_host
+            .get_by_id::<FormHost<crate::dialogs::dialogs_notes::NoteForm>>(id)
+            .expect("the footnote dialog stays open after choosing a layer");
+        assert_eq!(form.form().insert_stream, stream, "the visible option selects its own stream");
+        h.get_by_role_and_label(Role::Button, "Insert Footnote").click();
+        h.run_steps(4);
+        assert!(!is_open(h.state(), "noteOptions"), "inserting closes the dialog");
+        h.state_mut().run("text.insert", json!({"text": text})).expect("type the note text in the editor");
+    };
+
+    insert_in_layer(&mut h, "Hadith sources (1)", 1, "Source note");
+    let apply_id = open_named(&mut h, "noteOptions", json!({}));
+    h.get_by_role_and_label(Role::Button, "Apply").click();
+    h.run_steps(4);
+    assert!(is_open(h.state(), "noteOptions"), "Apply keeps the options dialog open");
+    let focused_note_streams: Vec<_> =
+        h.state().session.doc.parts.values().filter(|part| part.kind == wordcraft_doc::PartKind::Footnote).map(|part| part.stream).collect();
+    assert_eq!(focused_note_streams, [1], "updating layer definitions from inside a note does not move it");
+    cancel(&mut h, apply_id);
+    let body_end = h.state().session.doc.end_of(wordcraft_doc::StoryRef::Body);
+    h.state_mut().session.sel = wordcraft_engine::Selection::caret(body_end);
+    insert_in_layer(&mut h, "Manuscript variants (2)", 2, "Variant note");
+
+    let before_save = &h.state().session.doc;
+    let streams_before_save: Vec<_> =
+        before_save.parts.values().filter(|part| part.kind == wordcraft_doc::PartKind::Footnote).map(|part| part.stream).collect();
+    assert_eq!(streams_before_save, [1, 2], "the UI assigned each inserted note before saving");
+    let mut texts_before_save: Vec<_> = before_save
+        .parts
+        .iter()
+        .filter(|(_, part)| part.kind == wordcraft_doc::PartKind::Footnote)
+        .map(|(id, part)| (part.stream, before_save.plain_text(wordcraft_doc::StoryRef::Part(*id))))
+        .collect();
+    texts_before_save.sort_by_key(|(stream, _)| *stream);
+    assert_eq!(
+        texts_before_save,
+        [(1, " Source note".into()), (2, " Variant note".into())],
+        "the editor retains the generated separator before note text"
+    );
+
+    let folder = std::env::temp_dir().join(format!("astroword-note-layers-ui-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("layers.docx");
+    h.state_mut().run("file.saveAs", json!({"path": path.to_string_lossy()})).expect("save the editor document as DOCX");
+    assert!(path.is_file(), "the editor saved the DOCX");
+    h.state_mut().run("file.open", json!({"path": path.to_string_lossy()})).expect("reopen the saved DOCX");
+
+    let doc = &h.state().session.doc;
+    let notes: Vec<_> = doc.parts.iter().filter(|(_, part)| part.kind == wordcraft_doc::PartKind::Footnote).collect();
+    assert_eq!(notes.len(), 2, "both inserted footnotes reopened");
+    let first = notes.iter().find(|(_, part)| part.stream == 1).unwrap_or_else(|| {
+        panic!("DOCX reopen lost stream 1; reopened notes are {:?}", notes.iter().map(|(id, part)| (**id, part.stream)).collect::<Vec<_>>())
+    });
+    let second = notes.iter().find(|(_, part)| part.stream == 2).expect("the second footnote is in its selected layer");
+    let (first_id, second_id) = (*first.0, *second.0);
+    assert_eq!(doc.plain_text(wordcraft_doc::StoryRef::Part(first_id)), " Source note");
+    assert_eq!(doc.plain_text(wordcraft_doc::StoryRef::Part(second_id)), " Variant note");
+    assert_eq!(doc.note_stream_of(first_id), 1);
+    assert_eq!(doc.note_stream_of(second_id), 2);
+
+    let first_options = doc.stream_options(&doc.last_section, 1);
+    let second_options = doc.stream_options(&doc.last_section, 2);
+    assert_eq!((first_options.num_fmt, first_options.num_start, first_options.num_restart), (NumFormat::UpperRoman, 7, NoteRestart::EachPage));
+    assert_eq!((second_options.num_fmt, second_options.num_start, second_options.num_restart), (NumFormat::LowerLetter, 3, NoteRestart::EachSect));
+    let first_stream = &doc.note_streams[&1];
+    let second_stream = &doc.note_streams[&2];
+    assert_eq!(
+        first_stream.separators.separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(),
+        Some(true),
+        "layer 1 keeps its full-width rule"
+    );
+    assert!(second_stream.separators.separator.as_ref().unwrap().is_empty(), "layer 2 keeps its explicit no-separator setting");
+    assert_eq!(
+        first_stream.separators.continuation_separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(),
+        Some(false),
+        "layer 1 keeps its short continuation rule"
+    );
+    assert_eq!(
+        second_stream.separators.continuation_separator.as_ref().unwrap()[0].as_para().unwrap().objects[0].as_note_separator(),
+        Some(true),
+        "layer 2 keeps its full-width continuation rule"
+    );
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 // ---------------------------------------------------------------- Zoom

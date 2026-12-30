@@ -979,11 +979,10 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
 /// The bottom of the room for text on a page with the notes of the lines before (`new_notes`)
 /// and those of this line (`line_notes`) at its foot.
 fn notes_limit(pb: &PageBuilder, new_notes: &[NoteBox], line_notes: &[NoteBox]) -> f32 {
-    let height = |notes: &[NoteBox]| notes.iter().map(|n| n.h).sum::<f32>();
-    // A block that opens here brings its own stream's separator (stream 0's for an ordinary note).
-    let sep = |notes: &[NoteBox]| notes.first().map_or(0.0, |n| pb.open_h(n.stream));
-    let extra = height(line_notes) + if pb.notes.is_empty() && new_notes.is_empty() { sep(line_notes) } else { 0.0 };
-    pb.bottom - height(new_notes) - if pb.notes.is_empty() && !new_notes.is_empty() { sep(new_notes) } else { 0.0 } - extra
+    let mut notes: Vec<&NoteBox> = pb.notes.iter().chain(new_notes).chain(line_notes).collect();
+    notes.sort_by_key(|n| pb.rank(n.stream));
+    let added = pb.stack_h(notes.iter().copied()) - pb.notes_h();
+    pb.bottom - added
 }
 
 /// How much of the line has to fit. Multiple spacing above single puts its extra leading below

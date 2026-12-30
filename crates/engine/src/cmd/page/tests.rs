@@ -925,3 +925,31 @@ fn book_preset_sets_page_and_default_gutter() {
     s.run("layout.size", &json!({"name": "17 × 24 cm"})).unwrap();
     assert_eq!(sect(&s).gutter, 56.7);
 }
+
+#[test]
+fn book_preset_accepts_normalized_name() {
+    let mut s = doc();
+    s.run("layout.size", &json!({"name": "17x24cm"})).unwrap();
+
+    let x = sect(&s);
+    assert_eq!((x.page_w, x.page_h), (481.89, 680.31));
+    assert_eq!(x.gutter, 28.35);
+}
+
+#[test]
+fn book_preset_rejects_margins_that_do_not_fit_its_default_gutter() {
+    let mut s = doc();
+    s.run(
+        "layout.pageSetup",
+        &with_section(|v| {
+            v["marginLeft"] = json!(220.0);
+            v["marginRight"] = json!(220.0);
+            v["gutter"] = json!(0.0);
+        }),
+    )
+    .unwrap();
+    let before = sect(&s);
+
+    assert!(s.run("layout.size", &json!({"name": "17 × 24 cm"})).is_err());
+    assert_eq!(sect(&s), before, "a rejected preset leaves page size and gutter unchanged");
+}

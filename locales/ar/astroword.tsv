@@ -21,3 +21,29 @@
 	Reference (for example 2:255)	المرجع (مثل 2:255)
 	No verse with that number	لا توجد آية بهذا الرقم
 	Your data stays with you. The app sends nothing.	بياناتك تفضل عندك. البرنامج مش بيبعت أي حاجة.
+	Hadith	حديث
+	Insert Hadith	إدراج حديث
+	Hadith text	نص الحديث
+	Collection	المصدر
+	Sahih al-Bukhari	صحيح البخاري
+	Sahih Muslim	صحيح مسلم
+	Collection or edition	مجموعة الحديث أو الطبعة
+	Enter the collection or edition name.	أدخل اسم مجموعة الحديث أو الطبعة.
+	Collection or edition must be a single line of at most 128 characters.	يجب أن يكون اسم مجموعة الحديث أو الطبعة في سطر واحد وبحد أقصى ١٢٨ محرفًا.
+	Reference in edition	مرجع الطبعة
+	Text and reference are supplied by you; the app does not fetch or verify hadith text.	أدخل النص والمرجع من الطبعة التي راجعتها؛ لا يجلب التطبيق نص الحديث ولا يتحقق منه.
+	Enter the hadith text.	أدخل نص الحديث.
+	Enter a reference in the chosen edition.	أدخل مرجعًا في الطبعة المختارة.
+	Include the book, chapter, and hadith number as printed in the edition.	أدرج الكتاب والباب ورقم الحديث كما وردت في الطبعة.
+	Hadith index entry (optional)	مدخل فهرس الحديث (اختياري)
+	If blank, the edition reference is added to the Hadith index.	إذا تُرك مدخل الفهرس فارغًا، يُدرج مرجع الطبعة تلقائيًا في فهرس الأحاديث.
+	Follow ordinary footnotes	تتبع الحواشي العادية
+	Layer separators	فواصل الطبقة
+	Separator	الفاصل
+	Continuation separator	فاصل الاستمرار
+	Short rule	خط قصير
+	Full-width rule	خط بعرض الصفحة
+	No separator	بلا فاصل
+	Custom separator (kept unchanged)	فاصل مخصص (دون تغيير)
+	Possible text-only index detected. Its existing text was left unchanged. Review it manually before inserting another index.	اكتُشف فهرس نصّي محتمل. تُرك النص الموجود دون تغيير. راجعه يدويًا قبل إدراج فهرس آخر.
+	Possible text-only index detected. Update Index left its existing text unchanged. Review it manually.	اكتُشف فهرس نصّي محتمل. ترك «تحديث الفهرس» النص الموجود دون تغيير. راجعه يدويًا.

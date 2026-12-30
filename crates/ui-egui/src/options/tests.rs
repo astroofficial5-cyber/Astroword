@@ -212,7 +212,7 @@ fn autosave_option_reflects_document_opt_out_and_reenables_on_tick() {
     );
     options_frames(&mut h, 3);
 
-    let box_label = "AutoSave documents you have saved in Astro Word";
+    let box_label = "AutoSave documents you have saved in Astroword";
     assert_eq!(
         h.get_by_role_and_label(egui::accesskit::Role::CheckBox, box_label).accesskit_node().toggled(),
         Some(egui::accesskit::Toggled::False),
@@ -673,7 +673,7 @@ fn folder_settings_have_apply_and_clear() {
     ] {
         let mut a = app();
         a.run("ui.backstage", json!({"value": true, "page": "options", "pane": pane})).unwrap();
-        let mut h = crate::test_harness::builder().build_ui_state(
+        let mut h = crate::test_harness::builder_with_language_name_stand_ins().build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);

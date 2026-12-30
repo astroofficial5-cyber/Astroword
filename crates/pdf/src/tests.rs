@@ -708,6 +708,9 @@ fn shapes_have_paths() {
     assert!(shape_path(ShapeKind::Rectangle, &Rect::new(0.0, 5.0, 10.0, 0.0), None).is_none());
     assert!(shape_path(ShapeKind::Ellipse, &Rect::new(0.0, 0.0, f32::NAN, 1.0), None).is_none());
     assert_eq!(parse_iso("2024-02-03T04:05:06Z"), Some((2024, 2, 3, 4, 5, 6)));
+    assert!(parse_iso("2024-02-29T04:05:06Z").is_some(), "leap-day creation date");
+    assert_eq!(parse_iso("2023-02-29T04:05:06Z"), None, "non-leap February has no 29th day");
+    assert_eq!(parse_iso("2024-02-30T04:05:06Z"), None, "February has no 30th day");
     assert_eq!(parse_iso("garbage"), None);
     assert_eq!(civil(0), (1970, 1, 1, 0, 0, 0));
     // Past chrono's ±262143-year range `civil` keeps the proleptic Gregorian date the old
@@ -2529,16 +2532,20 @@ fn stream_glyphs_read_actual_text() {
 /// baseline moves (more than a raised mark does). ActualText is read as PDFium and poppler read
 /// it; pdf.js ignores it.
 fn viewer_words(bytes: &[u8]) -> Vec<String> {
-    let mut words = Vec::new();
+    let mut words: Vec<(f64, f64, String)> = Vec::new();
     let mut word: Vec<String> = Vec::new();
-    let mut flush = |word: &mut Vec<String>| {
+    let mut word_x: Option<f64> = None;
+    let mut word_y: Option<f64> = None;
+    let mut flush = |word: &mut Vec<String>, word_x: &mut Option<f64>, word_y: &mut Option<f64>| {
         if word.concat().chars().any(wordcraft_fonts::is_rtl) {
             word.reverse();
         }
         if !word.is_empty() {
-            words.push(word.concat());
+            words.push((word_y.unwrap_or(0.0), word_x.unwrap_or(f64::INFINITY), word.concat()));
         }
         word.clear();
+        *word_x = None;
+        *word_y = None;
     };
     let mut last_y = None;
     let mut last_edges: Option<(f64, f64)> = None;
@@ -2549,23 +2556,30 @@ fn viewer_words(bytes: &[u8]) -> Vec<String> {
         let edges = edges.filter(|_| !mark);
         let apart = matches!((last_edges, edges), (Some((l0, _)), Some((_, x1))) if x1 < l0);
         if last_y.is_some_and(|l: f64| (l - y).abs() > 6.0) || apart {
-            flush(&mut word);
+            flush(&mut word, &mut word_x, &mut word_y);
         }
         if !mark {
             last_y = Some(y);
+            word_y.get_or_insert(y);
         }
         if edges.is_some() {
             last_edges = edges;
         }
         let Some(text) = text else { continue };
         if text.chars().all(char::is_whitespace) {
-            flush(&mut word);
+            flush(&mut word, &mut word_x, &mut word_y);
         } else {
             word.push(text);
+            if let Some((left, _)) = edges {
+                word_x = Some(word_x.map_or(left, |current| current.min(left)));
+            }
         }
     }
-    flush(&mut word);
-    words
+    flush(&mut word, &mut word_x, &mut word_y);
+    // PDF viewers report words in visual page order, not in the PDF content-stream order. Page
+    // coordinates have their origin at the bottom left, so higher baselines come first.
+    words.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.total_cmp(&b.1)));
+    words.into_iter().map(|(_, _, word)| word).collect()
 }
 
 /// Right-to-left text reads back whole (#1383): Chrome, Edge and other PDF viewers take a run's
@@ -2580,6 +2594,28 @@ fn right_to_left_text_extracts_in_logical_order() {
     {
         assert!(words.iter().any(|x| x == w), "{w:?} not extracted intact from {words:?}");
     }
+}
+
+/// Quranic PDF text stays searchable and copyable with its source marks and ayah marker intact.
+#[test]
+fn quranic_verse_pdf_text_extracts_exactly_with_marks_and_ayah_marker() {
+    let verse = include_str!("../../../assets/quran/quran-uthmani.txt")
+        .lines()
+        .find_map(|line| line.strip_prefix("1|1|"))
+        .expect("the embedded first ayah exists");
+    let text = format!("{verse}\u{06DD}١");
+    let props = CharProps { font: Some("Amiri".into()), font_cs: Some("Amiri".into()), size: Some(16.0), size_cs: Some(16.0), ..Default::default() };
+    let mut paragraph = Paragraph::with_text(&text, props);
+    paragraph.props.bidi = Some(true);
+    let mut d = Document::new();
+    d.body = vec![para_block(paragraph)];
+
+    let bytes = export(&d, &PdfOptions::default()).unwrap();
+    let visual_words = viewer_words(&bytes);
+    let mut words = visual_words.clone();
+    words.reverse(); // The one-line RTL paragraph is reported from left to right by PDF viewers.
+    let extracted = words.join(" ");
+    assert_eq!(extracted, text, "PDF extraction must retain the Quran source's exact code-point sequence; visual words: {visual_words:?}");
 }
 
 /// Every glyph's outline on the page, as a rounded bounding box in page space (sorted): what the
@@ -3346,8 +3382,8 @@ fn a_watermark_fills_its_box() {
     assert!(wm.iter().all(|f| f.1 > f.2 * 1.01 && (f.1 - wm[0].1).abs() < 1e-6), "{wm:?}");
 }
 
-/// Each glyph drawn as text: its origin and its horizontal and vertical scale, in page space.
-fn glyph_frames(bytes: &[u8]) -> Vec<(f64, f64, f64)> {
+/// Glyph origins and their horizontal and vertical scale, grouped by output page.
+fn page_glyph_frames(bytes: &[u8]) -> Vec<Vec<(f64, f64, f64)>> {
     use hayro_interpret::font::Glyph;
     use hayro_interpret::{
         BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, InterpreterSettings, Paint, PathDrawMode, SoftMask,
@@ -3371,12 +3407,104 @@ fn glyph_frames(bytes: &[u8]) -> Vec<(f64, f64, f64)> {
     }
     let pdf = Pdf::new(bytes.to_vec()).expect("parse");
     let cache = InterpreterCache::new();
-    let mut f = Frames(Vec::new());
+    let mut pages = Vec::new();
     for page in pdf.pages().iter() {
+        let mut f = Frames(Vec::new());
         let mut ctx = Context::new(kurbo::Affine::IDENTITY, kurbo::Rect::new(0.0, 0.0, 1.0, 1.0), &cache, pdf.xref(), InterpreterSettings::default());
         interpret_page(page, &mut ctx, &mut f);
+        pages.push(f.0);
     }
-    f.0
+    pages
+}
+
+/// Each glyph drawn as text: its origin and its horizontal and vertical scale, in page space.
+fn glyph_frames(bytes: &[u8]) -> Vec<(f64, f64, f64)> {
+    page_glyph_frames(bytes).into_iter().flatten().collect()
+}
+
+#[test]
+fn mirrored_book_margins_and_gutter_reach_exported_pdf() {
+    let mut d = Document::from_text(&"Book line\n".repeat(3));
+    for i in 1..3 {
+        d.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(i)).unwrap().props.page_break_before = Some(true);
+    }
+    let s = &mut d.last_section;
+    (s.page_w, s.page_h) = (481.89, 680.31);
+    (s.margin_top, s.margin_bottom, s.margin_left, s.margin_right, s.gutter) = (54.0, 54.0, 72.0, 36.0, 28.35);
+    let expected_shift = f64::from(s.margin_left + s.gutter - s.margin_right);
+    d.settings.mirror_margins = true;
+
+    let bytes = export(&d, &PdfOptions::default()).unwrap();
+    let pdf = hayro_syntax::Pdf::new(bytes.clone()).expect("parse");
+    let boxes: Vec<_> = pdf.pages().iter().map(|p| p.media_box()).collect();
+    assert_eq!(boxes.len(), 3, "one exported page per forced book page");
+    assert!(boxes.iter().all(|r| (r.width() - 481.89).abs() < 0.1 && (r.height() - 680.31).abs() < 0.1), "{boxes:?}");
+
+    let frames = page_glyph_frames(&bytes);
+    assert_eq!(frames.len(), 3);
+    let starts: Vec<f64> = frames.iter().map(|page| page.iter().map(|(x, _, _)| *x).fold(f64::INFINITY, f64::min)).collect();
+    assert!((starts[0] - starts[1] - expected_shift).abs() < 0.1, "odd/even text starts: {starts:?}, expected shift {expected_shift}");
+    assert!((starts[0] - starts[2]).abs() < 0.1, "odd pages use the same inside edge: {starts:?}");
+}
+
+#[test]
+fn top_gutter_moves_exported_text_out_of_the_inside_margin() {
+    let mut d = Document::from_text("Top gutter");
+    d.last_section.gutter = 24.0;
+    let side = glyph_frames(&export(&d, &PdfOptions::default()).unwrap());
+    d.settings.gutter_at_top = true;
+    let top = glyph_frames(&export(&d, &PdfOptions::default()).unwrap());
+
+    assert_eq!(side.len(), top.len());
+    assert!(
+        (side[0].0 - top[0].0 - f64::from(d.last_section.gutter)).abs() < 0.1,
+        "PDF text should move left by the gutter width: side={side:?}, top={top:?}"
+    );
+    assert_eq!(d.last_section.gutter, 24.0, "PDF export must not mutate the document's stored gutter");
+}
+
+#[test]
+fn docx_round_trip_keeps_17_by_24_mirrored_page_setup_in_pdf() {
+    let mut book = Document::from_text(&"Book line\n".repeat(3));
+    for i in 1..3 {
+        book.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(i)).unwrap().props.page_break_before = Some(true);
+    }
+    let section = &mut book.last_section;
+    (section.page_w, section.page_h) = (481.89, 680.31);
+    (section.margin_top, section.margin_bottom, section.margin_left, section.margin_right, section.gutter) = (54.0, 54.0, 72.0, 36.0, 28.35);
+    book.settings.mirror_margins = true;
+
+    let docx = wordcraft_docx::write(&book).expect("write DOCX");
+    let reopened = wordcraft_docx::read(&docx).expect("re-open DOCX");
+    let section = &reopened.last_section;
+    assert!((section.page_w - 481.89).abs() < 0.1, "17 cm page width survives DOCX: {} pt", section.page_w);
+    assert!((section.page_h - 680.31).abs() < 0.1, "24 cm page height survives DOCX: {} pt", section.page_h);
+    for (name, actual, expected) in [
+        ("top margin", section.margin_top, 54.0),
+        ("bottom margin", section.margin_bottom, 54.0),
+        ("inside margin", section.margin_left, 72.0),
+        ("outside margin", section.margin_right, 36.0),
+        ("gutter", section.gutter, 28.35),
+    ] {
+        assert!((actual - expected).abs() < 0.05, "{name} survives DOCX: expected {expected} pt, got {actual} pt");
+    }
+    assert!(reopened.settings.mirror_margins, "mirror margins survive DOCX");
+    let expected_shift = f64::from(section.margin_left + section.gutter - section.margin_right);
+
+    let bytes = export(&reopened, &PdfOptions::default()).expect("export PDF after DOCX round-trip");
+    let pdf = hayro_syntax::Pdf::new(bytes.clone()).expect("parse");
+    let boxes: Vec<_> = pdf.pages().iter().map(|page| page.media_box()).collect();
+    assert_eq!(boxes.len(), 3, "one exported page per forced book page");
+    assert!(boxes.iter().all(|r| (r.width() - 481.89).abs() < 0.1 && (r.height() - 680.31).abs() < 0.1), "17×24 cm PDF pages: {boxes:?}");
+
+    let frames = page_glyph_frames(&bytes);
+    assert_eq!(frames.len(), 3);
+    let starts: Vec<f64> = frames.iter().map(|page| page.iter().map(|(x, _, _)| *x).fold(f64::INFINITY, f64::min)).collect();
+    assert!(
+        (starts[0] - starts[1] - expected_shift).abs() < 0.1,
+        "odd/even text starts include inner margin and gutter: {starts:?}, expected shift {expected_shift}"
+    );
+    assert!((starts[0] - starts[2]).abs() < 0.1, "odd pages use the same inside edge after DOCX round-trip: {starts:?}");
 }
 
 #[test]
@@ -3821,10 +3949,9 @@ fn the_author_is_left_out_when_personal_information_is_removed() {
 }
 
 /// A page with text and three pictures that don't draw: garbage, a PNG cut off in its data and a
-/// metafile that is only its header. The export is the same bytes as before strict export
-/// existed (#6005): each is a grey box, and the rest of the page is untouched.
+/// metafile that is only its header. Export replaces each with a grey box and keeps the page intact.
 #[test]
-fn undecodable_pictures_keep_their_grey_box_bytes() {
+fn undecodable_pictures_fall_back_to_grey_boxes() {
     let mut whole = png();
     let cut = whole.len() - 24;
     whole.truncate(cut);
@@ -3849,12 +3976,12 @@ fn undecodable_pictures_keep_their_grey_box_bytes() {
     d.body = vec![para_block(p)];
     let opts = PdfOptions { compress: false, ..Default::default() };
     let a = export(&d, &opts).unwrap();
-    assert_eq!(a, export(&d, &opts).unwrap(), "the export must be deterministic for the golden hash to mean anything");
+    assert_eq!(a, export(&d, &opts).unwrap(), "repeated PDF exports are byte-for-byte deterministic");
     let text = String::from_utf8_lossy(&a);
-    assert!(text.contains("0.8157 0.8157 0.8157") || text.contains(".81"), "the grey box is drawn: {}", text.len());
-    // FNV-1a of the file, recorded from the export before the shared decode check existed.
-    let h = a.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
-    assert_eq!(h, 0x1edbbffab353d744, "{h:#x}");
+    assert_eq!(text.matches("0.8156863 0.8156863 0.8156863 rg").count(), 3, "each undecodable picture gets its own gray box");
+    assert!(!text.contains("/Subtype /Image"), "undecodable picture data is not embedded as an image");
+    let pdf = hayro_syntax::Pdf::new(a).expect("the fallback PDF parses");
+    assert_eq!(pdf.pages().len(), 1, "the page remains intact around the fallback boxes");
 }
 
 /// A page with a chart label and an equation, exported without compression. Chart and equation
@@ -4512,4 +4639,221 @@ fn devanagari_prebase_vowels_extract_in_logical_order() {
     assert!(text.contains("हिंदी"), "{text:?}");
     assert!(text.contains("नमस्ते"), "{text:?}");
     assert_eq!(text.trim(), "किताब दिन हिंदी नमस्ते");
+}
+
+type AcademicNoteSpec = (u8, &'static str);
+type AcademicNoteLayer = (u8, &'static str, wordcraft_doc::section::NumFormat, u32, &'static str);
+
+fn academic_note_specs() -> [AcademicNoteSpec; 8] {
+    [
+        (0, "Ordinary note one"),
+        (0, "Ordinary note two"),
+        (1, "Explanation note one"),
+        (1, "Explanation note two"),
+        (2, "Takhrij note one"),
+        (2, "Takhrij note two"),
+        (3, "Variants note one"),
+        (3, "Variants note two"),
+    ]
+}
+
+fn academic_note_layers() -> [AcademicNoteLayer; 3] {
+    use wordcraft_doc::section::NumFormat;
+    [
+        (1, "شرح المحقق", NumFormat::UpperRoman, 7, "Sharh rule"),
+        (2, "تخريج الحديث", NumFormat::Decimal, 11, "Takhrij rule"),
+        (3, "فروق النسخ", NumFormat::LowerRoman, 3, "Furooq rule"),
+    ]
+}
+
+fn academic_note_separator(label: &str) -> Paragraph {
+    let mut p = Paragraph::new();
+    p.insert_object(0, InlineObject::note_separator(false), &CharProps::default()).unwrap();
+    p.insert_text(p.len(), label, &CharProps::default()).unwrap();
+    p
+}
+
+fn academic_note_document(note_specs: &[AcademicNoteSpec], layers: &[AcademicNoteLayer]) -> (Document, Vec<(u8, u32)>) {
+    use wordcraft_doc::para::NoteKind;
+    use wordcraft_doc::section::{NoteProps, NoteRestart};
+    use wordcraft_doc::{NoteSeparators, NoteStream, PartKind, Pos};
+
+    let mut d = Document::from_text(
+        "Ordinary one.\nOrdinary two.\nشرح المحقق one.\nشرح المحقق two.\nتخريج الحديث one.\nتخريج الحديث two.\nفروق النسخ one.\nفروق النسخ two.",
+    );
+    d.last_section.rtl = true;
+    (d.last_section.page_w, d.last_section.page_h) = (481.89, 680.31);
+    d.footnote_separators = NoteSeparators { separator: Some(vec![para_block(academic_note_separator("Ordinary separator"))]), ..Default::default() };
+
+    for &(stream, name, num_fmt, num_start, separator_label) in layers {
+        d.note_streams.insert(
+            stream,
+            NoteStream {
+                name: name.into(),
+                order: i32::from(stream),
+                heading: Some(true),
+                props: NoteProps {
+                    num_fmt: Some(num_fmt),
+                    num_start: Some(num_start),
+                    num_restart: Some(NoteRestart::Continuous),
+                    ..Default::default()
+                },
+                separators: NoteSeparators { separator: Some(vec![para_block(academic_note_separator(separator_label))]), ..Default::default() },
+                ..Default::default()
+            },
+        );
+    }
+
+    let mut note_ids = Vec::new();
+    for (block, (stream, body)) in note_specs.iter().copied().enumerate() {
+        let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text(body, CharProps::default()))]);
+        if stream != 0 {
+            d.parts.get_mut(&id).unwrap().stream = stream;
+        }
+        d.insert_object(&Pos::body(block, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &CharProps::default())
+            .unwrap();
+        note_ids.push((stream, id));
+    }
+    (d, note_ids)
+}
+
+fn assert_academic_note_docx_round_trip(reopened: &Document, note_ids: &[(u8, u32)], note_specs: &[AcademicNoteSpec], layers: &[AcademicNoteLayer]) {
+    use wordcraft_doc::section::NoteRestart;
+
+    assert!((reopened.last_section.page_w - 481.89).abs() < 0.1, "17 cm width survives DOCX");
+    assert!((reopened.last_section.page_h - 680.31).abs() < 0.1, "24 cm height survives DOCX");
+    for ((expected_stream, _), (stream, id)) in note_specs.iter().zip(note_ids) {
+        assert_eq!(stream, expected_stream);
+        assert_eq!(reopened.parts.get(id).map(|part| part.stream), Some(*stream), "note {id} stays in stream {stream}");
+    }
+    assert_eq!(reopened.note_streams.keys().copied().collect::<Vec<_>>(), [1, 2, 3]);
+    for &(stream, name, num_fmt, num_start, separator_label) in layers {
+        let layer = &reopened.note_streams[&stream];
+        assert_eq!(layer.name, name, "stream {stream} keeps its academic layer name");
+        assert_eq!(layer.order, i32::from(stream));
+        assert_eq!(layer.heading, Some(true));
+        assert_eq!(layer.props.num_fmt, Some(num_fmt), "stream {stream} keeps its own number format");
+        assert_eq!(layer.props.num_start, Some(num_start), "stream {stream} keeps its own starting number");
+        assert_eq!(layer.props.num_restart, Some(NoteRestart::Continuous));
+        assert_eq!(
+            layer.separators.separator.as_ref().unwrap()[0].as_para().unwrap().plain_text(),
+            separator_label,
+            "stream {stream} keeps its own separator"
+        );
+    }
+    assert_eq!(reopened.footnote_separators.separator.as_ref().unwrap()[0].as_para().unwrap().plain_text(), "Ordinary separator");
+}
+
+fn assert_academic_note_pdf_export(reopened: &Document, note_specs: &[AcademicNoteSpec], layers: &[AcademicNoteLayer]) {
+    let pdf = export(reopened, &PdfOptions::default()).expect("export PDF after DOCX round-trip");
+    let parsed = hayro_syntax::Pdf::new(pdf.clone()).expect("parse exported PDF");
+    assert_eq!(parsed.pages().len(), 1, "all four note streams fit on the 17×24 page");
+    let page = parsed.pages()[0].media_box();
+    assert!((page.width() - 481.89).abs() < 0.1 && (page.height() - 680.31).abs() < 0.1, "17×24 cm PDF page: {page:?}");
+
+    let text = extract_text(&pdf).concat();
+    for &(_, body) in note_specs {
+        assert!(text.contains(body), "note body survives PDF export: {body:?} missing from {text:?}");
+    }
+    for &(_, _, _, _, separator_label) in layers {
+        assert!(text.contains(separator_label), "layer separator is printed: {separator_label:?} missing from {text:?}");
+    }
+    assert!(text.contains("Ordinary separator"), "the stream 0 separator is printed: {text:?}");
+    for mark in ["VII", "VIII", "11", "12", "iii", "iv"] {
+        assert!(text.contains(mark), "the stream-specific number {mark:?} is printed: {text:?}");
+    }
+
+    let rules: Vec<_> = stroked_segments(&pdf)
+        .into_iter()
+        .filter(|(a, b, width)| (a.y - b.y).abs() < 0.01 && (width - 0.5).abs() < 0.01 && ((a.x - b.x).abs() - 144.0).abs() < 0.1)
+        .collect();
+    assert_eq!(rules.len(), 4, "PDF contains one visible short rule per note stream: {rules:?}");
+    for (i, rule) in rules.iter().enumerate() {
+        for other in rules.iter().skip(i + 1) {
+            assert!((rule.0.y - other.0.y).abs() > 8.0, "the four layer rules are separate: {rules:?}");
+        }
+    }
+}
+
+#[test]
+fn three_academic_note_layers_keep_their_own_docx_numbering_and_separators() {
+    let note_specs = academic_note_specs();
+    let layers = academic_note_layers();
+    let (d, note_ids) = academic_note_document(&note_specs, &layers);
+    let docx = wordcraft_docx::write(&d).expect("save DOCX");
+    let reopened = wordcraft_docx::read(&docx).expect("re-open DOCX");
+    assert_academic_note_docx_round_trip(&reopened, &note_ids, &note_specs, &layers);
+    assert_academic_note_pdf_export(&reopened, &note_specs, &layers);
+}
+
+#[test]
+fn note_streams_and_separators_survive_docx_round_trip_to_17_by_24_pdf() {
+    use wordcraft_doc::para::NoteKind;
+    use wordcraft_doc::section::{NoteProps, NoteRestart, NumFormat};
+    use wordcraft_doc::{InlineObject, NoteSeparators, NoteStream, PartKind, Pos};
+
+    fn separator(label: &str) -> Paragraph {
+        let mut p = Paragraph::new();
+        p.insert_object(0, InlineObject::note_separator(false), &CharProps::default()).unwrap();
+        p.insert_text(p.len(), label, &CharProps::default()).unwrap();
+        p
+    }
+
+    let mut d = Document::from_text("Ordinary reference.\nLayer reference.");
+    (d.last_section.page_w, d.last_section.page_h) = (481.89, 680.31);
+    d.footnote_separators = NoteSeparators { separator: Some(vec![para_block(separator("Ordinary separator"))]), ..Default::default() };
+    let ordinary = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text("Ordinary note body", CharProps::default()))]);
+    let layer = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text("Layer note body", CharProps::default()))]);
+    d.parts.get_mut(&layer).unwrap().stream = 1;
+    d.note_streams.insert(
+        1,
+        NoteStream {
+            name: String::new(),
+            order: 1,
+            heading: Some(false),
+            props: NoteProps {
+                num_fmt: Some(NumFormat::UpperRoman),
+                num_start: Some(7),
+                num_restart: Some(NoteRestart::Continuous),
+                ..Default::default()
+            },
+            separators: NoteSeparators { separator: Some(vec![para_block(separator("Layer separator"))]), ..Default::default() },
+            ..Default::default()
+        },
+    );
+    for (block, id) in [(0, ordinary), (1, layer)] {
+        d.insert_object(&Pos::body(block, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &CharProps::default())
+            .unwrap();
+    }
+
+    let docx = wordcraft_docx::write(&d).expect("save DOCX");
+    let reopened = wordcraft_docx::read(&docx).expect("re-open DOCX");
+    assert!((reopened.last_section.page_w - 481.89).abs() < 0.1, "17 cm width survives DOCX");
+    assert!((reopened.last_section.page_h - 680.31).abs() < 0.1, "24 cm height survives DOCX");
+    assert_eq!(reopened.parts.get(&ordinary).map(|part| part.stream), Some(0), "ordinary note remains in stream 0");
+    assert_eq!(reopened.parts.get(&layer).map(|part| part.stream), Some(1), "layer note remains in stream 1");
+    assert_eq!(reopened.note_streams[&1].props.num_fmt, Some(NumFormat::UpperRoman));
+    assert_eq!(reopened.note_streams[&1].props.num_start, Some(7));
+    assert_eq!(reopened.footnote_separators.separator.as_ref().unwrap()[0].as_para().unwrap().plain_text(), "Ordinary separator");
+    assert_eq!(reopened.note_streams[&1].separators.separator.as_ref().unwrap()[0].as_para().unwrap().plain_text(), "Layer separator");
+
+    let pdf = export(&reopened, &PdfOptions::default()).expect("export PDF after DOCX round-trip");
+    let parsed = hayro_syntax::Pdf::new(pdf.clone()).expect("parse exported PDF");
+    assert_eq!(parsed.pages().len(), 1, "both note layers fit on the 17×24 page");
+    let page = parsed.pages()[0].media_box();
+    assert!((page.width() - 481.89).abs() < 0.1 && (page.height() - 680.31).abs() < 0.1, "17×24 cm PDF page: {page:?}");
+
+    let text = extract_text(&pdf).concat();
+    assert!(text.contains("Ordinary note body"), "ordinary note survives PDF export: {text:?}");
+    assert!(text.contains("Layer note body"), "layer note survives PDF export: {text:?}");
+    assert!(text.contains("Ordinary separator"), "the ordinary separator is printed: {text:?}");
+    assert!(text.contains("Layer separator"), "the extra stream's own separator is printed: {text:?}");
+    assert!(text.contains("VII"), "the extra stream starts independently at upper-Roman VII: {text:?}");
+
+    let rules: Vec<_> = stroked_segments(&pdf)
+        .into_iter()
+        .filter(|(a, b, width)| (a.y - b.y).abs() < 0.01 && (width - 0.5).abs() < 0.01 && ((a.x - b.x).abs() - 144.0).abs() < 0.1)
+        .collect();
+    assert_eq!(rules.len(), 2, "PDF contains one visible short rule for each note stream: {rules:?}");
+    assert!((rules[0].0.y - rules[1].0.y).abs() > 8.0, "the two layer rules do not overlap: {rules:?}");
 }

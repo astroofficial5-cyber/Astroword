@@ -247,9 +247,9 @@ closer pagination fidelity, a stability sweep and native printing. Details and e
 
 | Build | Installer | Portable |
 |---|---|---|
-| x64 (64-bit Intel/AMD) | `wordcraft-<ver>-windows-x64.msi` | `wordcraft-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon and other ARM PCs) | `wordcraft-<ver>-windows-arm64.msi` | `wordcraft-<ver>-windows-arm64-portable.zip` |
-| x86 (32-bit) | `wordcraft-<ver>-windows-x86.msi` | `wordcraft-<ver>-windows-x86-portable.zip` |
+| x64 (64-bit Intel/AMD) | `astroword-<ver>-windows-x64.msi` | `astroword-<ver>-windows-x64-portable.zip` |
+| arm64 (Snapdragon and other ARM PCs) | `astroword-<ver>-windows-arm64.msi` | `astroword-<ver>-windows-arm64-portable.zip` |
+| x86 (32-bit) | `astroword-<ver>-windows-x86.msi` | `astroword-<ver>-windows-x86-portable.zip` |
 
 The installer is one dual-scope package. By default it installs for your account only,
 into `%LOCALAPPDATA%\Programs\Astroword\Astroword`, and needs no administrator rights; choosing
@@ -263,10 +263,9 @@ Letting wgpu also create an OpenGL instance can crash some graphics drivers (AMD
 `atio6axx.dll`) before the window appears, so the app would flash in Task Manager and quit.
 `WGPU_BACKEND` overrides the default for troubleshooting (for example `dx12` or `vulkan`). In
 PowerShell, from the folder containing the executable:
-
 ```powershell
 $env:WGPU_BACKEND = "vulkan"
-& .\wordcraft.exe
+& .\astroword.exe
 Remove-Item Env:WGPU_BACKEND                     # restore the default for later launches
 ```
 
@@ -281,7 +280,7 @@ window appears. `WGPU_BACKEND=vulkan` (or `dx12`) still overrides that.
 Astroword compiles DirectX 12 shaders with FXC, the compiler built into Windows, so it needs no
 `dxcompiler.dll`/`dxil.dll` and ignores any copy another program put on `PATH` (#603).
 `WGPU_DX12_COMPILER` (`fxc`, `dxc`, `auto`) overrides this; with `dxc`, a matching
-`dxcompiler.dll` *and* `dxil.dll` must sit next to `wordcraft.exe`. `WGPU_BACKEND = "vulkan"`
+`dxcompiler.dll` *and* `dxil.dll` must sit next to `astroword.exe`. `WGPU_BACKEND = "vulkan"`
 also avoids DirectX 12 altogether.
 
 **If the app is slow on an older Windows PC:** when DirectX 12 finds no graphics card with a
@@ -295,20 +294,20 @@ adapter. The log file records the choice (lines starting with
 
 | Build | File | Notes |
 |---|---|---|
-| App, universal (Apple silicon + Intel) | `wordcraft-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `wordcraft-cli-<ver>-macos-universal.zip` | Signed and notarized |
+| App, universal (Apple silicon + Intel) | `astroword-<ver>-macos-universal.dmg` | Signed and notarized |
+| Command-line tool, universal | `astroword-cli-<ver>-macos-universal.zip` | Signed and notarized |
 
 ### Linux
 
 | Format | x86_64 | aarch64 (ARM64) | Notes |
 |---|---|---|---|
-| AppImage | `wordcraft-<ver>-linux-x86_64.AppImage` | `wordcraft-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `wordcraft-<ver>-linux-x86_64.flatpak` | `wordcraft-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
-| Debian/Ubuntu | `wordcraft-<ver>-linux-x86_64.deb` | `wordcraft-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `wordcraft-<ver>-linux-x86_64.rpm` | `wordcraft-<ver>-linux-aarch64.rpm` | |
-| Tarball | `wordcraft-<ver>-linux-x86_64.tar.gz` | `wordcraft-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
+| AppImage | `astroword-<ver>-linux-x86_64.AppImage` | `astroword-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
+| Flatpak | `astroword-<ver>-linux-x86_64.flatpak` | `astroword-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
+| Debian/Ubuntu | `astroword-<ver>-linux-x86_64.deb` | `astroword-<ver>-linux-aarch64.deb` | |
+| Fedora/RHEL/openSUSE | `astroword-<ver>-linux-x86_64.rpm` | `astroword-<ver>-linux-aarch64.rpm` | |
+| Tarball | `astroword-<ver>-linux-x86_64.tar.gz` | `astroword-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
 
-RISC-V (riscv64): `wordcraft-<ver>-linux-riscv64.tar.gz`, a tarball cross-compiled for glibc 2.39+
+RISC-V (riscv64): `astroword-<ver>-linux-riscv64.tar.gz`, a tarball cross-compiled for glibc 2.39+
 (Ubuntu 24.04, Debian 13 and newer).
 
 **Read Aloud** (Review › Read Aloud) speaks through a speech program installed on the system: it
@@ -365,14 +364,14 @@ Prebuilt FreeBSD release archives target FreeBSD 15.1 or newer; FreeBSD 14.x is 
 
 | Build | File |
 |---|---|
-| x86_64 | `wordcraft-<ver>-freebsd-x86_64.tar.gz` |
-| aarch64 | `wordcraft-<ver>-freebsd-aarch64.tar.gz` |
+| x86_64 | `astroword-<ver>-freebsd-x86_64.tar.gz` |
+| aarch64 | `astroword-<ver>-freebsd-aarch64.tar.gz` |
 
 ### Web (WebAssembly)
 
 | Build | File | Notes |
 |---|---|---|
-| Static site | `wordcraft-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
+| Static site | `astroword-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
 
 
 ## License and credits
@@ -396,4 +395,3 @@ The Astroword name, wordmark and logos in [`docs/brand/`](docs/brand/) are trade
 Astroword Team and are not covered by this license. They may be used only unmodified, and only as
 part of this repository and Astroword, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Forks and modified versions must remove them.
-

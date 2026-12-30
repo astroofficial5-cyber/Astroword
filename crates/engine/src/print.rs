@@ -22,10 +22,27 @@ pub const MAX_COPIES: u32 = 999;
 /// Most pages (counting copies) one print job holds.
 pub const MAX_PRINT_PAGES: usize = 5000;
 
+fn parse_page_number(text: &str) -> Option<usize> {
+    if text.is_empty() {
+        return None;
+    }
+    text.chars().try_fold(0usize, |number, c| {
+        let digit = usize::try_from(match c {
+            '0'..='9' => u32::from(c) - u32::from('0'),
+            '٠'..='٩' => u32::from(c) - 0x0660,
+            '۰'..='۹' => u32::from(c) - 0x06f0,
+            _ => return None,
+        })
+        .ok()?;
+        number.checked_mul(10)?.checked_add(digit)
+    })
+}
+
 /// Parses a custom page range like `1-3, 5, 8-` into 0-based page indexes, in the order typed
 /// (Word prints them in document order; so does this: sorted, without repeats). Pages are
 /// 1-based in the text; `8-` means "to the last page" and `-3` "from the first". An empty text,
-/// page 0, a page past `total`, a reversed range or anything else is an error.
+/// page 0, a page past `total`, a reversed range or anything else is an error. Arabic-Indic and
+/// Persian digits, and the Arabic comma, are accepted too.
 pub fn parse_page_range(spec: &str, total: usize) -> Result<Vec<usize>, String> {
     if spec.chars().count() > MAX_SPEC_CHARS {
         return Err("the page range is too long".into());
@@ -35,17 +52,14 @@ pub fn parse_page_range(spec: &str, total: usize) -> Result<Vec<usize>, String> 
     }
     let mut keep = vec![false; total];
     let mut any = false;
-    for item in spec.split([',', ';']) {
+    for item in spec.split([',', ';', '،']) {
         let item: String = item.chars().filter(|c| !c.is_whitespace()).collect();
         if item.is_empty() {
             continue;
         }
         let page = |t: &str| -> Result<usize, String> {
             let not_a_page = || format!("`{item}` isn't a page or a range like 2-4");
-            if !t.bytes().all(|b| b.is_ascii_digit()) {
-                return Err(not_a_page());
-            }
-            let n: usize = t.parse().map_err(|_| not_a_page())?;
+            let n = parse_page_number(t).ok_or_else(not_a_page)?;
             if n == 0 || n > total {
                 return Err(format!("page {n} doesn't exist; the document has {total} page{}", if total == 1 { "" } else { "s" }));
             }
@@ -266,6 +280,8 @@ mod tests {
     #[test]
     fn ranges_parse_and_hostile_ones_are_errors() {
         assert_eq!(parse_page_range("1-3, 5", 6), Ok(vec![0, 1, 2, 4]));
+        assert_eq!(parse_page_range("١-٣، ٥", 6), Ok(vec![0, 1, 2, 4]));
+        assert_eq!(parse_page_range("۱-۳، ۵", 6), Ok(vec![0, 1, 2, 4]));
         assert_eq!(parse_page_range("5,1-2,2", 6), Ok(vec![0, 1, 4]), "document order, no repeats");
         assert_eq!(parse_page_range("4-", 6), Ok(vec![3, 4, 5]));
         assert_eq!(parse_page_range("-2", 6), Ok(vec![0, 1]));
@@ -357,7 +373,7 @@ mod tests {
         let rev = s.rev();
         let (own, _) = s.print_pdf(&json!({"range": "current"})).unwrap();
         assert_eq!(media(&own), vec![(w.round(), h.round())]);
-        for (name, want) in [("A4", (595.0, 842.0)), ("letter", (612.0, 792.0)), ("Legal", (612.0, 1008.0))] {
+        for (name, want) in [("A4", (595.0, 842.0)), ("letter", (612.0, 792.0)), ("Legal", (612.0, 1008.0)), ("17 × 24 cm", (482.0, 680.0))] {
             let (bytes, _) = s.print_pdf(&json!({"range": "current", "paper": name})).unwrap();
             assert_eq!(media(&bytes), vec![want], "{name}");
         }

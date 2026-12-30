@@ -16,6 +16,7 @@ use craft::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use wordcraft_doc::indexes::IndexKind;
 use wordcraft_doc::props::TabLeader;
 use wordcraft_engine::cmd::references::FieldCode;
 
@@ -28,6 +29,25 @@ pub(super) fn leaders() -> Vec<Entry<String>> {
     LEADERS.iter().map(|(v, l)| Entry::new(v.to_string(), Label::from(tl!(l).to_string()))).collect()
 }
 
+fn index_categories() -> Vec<Entry<String>> {
+    [("", "Uncategorized entries"), ("ayah", "Quranic verses"), ("hadith", "Hadith"), ("alam", "People"), ("topic", "Topics")]
+        .into_iter()
+        .map(|(value, label)| Entry::new(value.to_string(), Label::from(tl!(label).to_string())))
+        .collect()
+}
+
+fn category_from_field(field: &FieldCode) -> String {
+    field.arg('f').and_then(IndexKind::from_word_type).map(|kind| kind.as_str().to_string()).unwrap_or_default()
+}
+
+fn category_picker(ui: &mut Ui, current: &str) -> Option<String> {
+    let title = Label::from(tl!("Index category:").to_string());
+    Field::new(title.clone())
+        .show(ui, |ui, _| Select::new(title.clone(), Bind::given(Mixed::Same(current.to_string())), &index_categories()).show(ui).value().cloned())
+        .inner
+        .flatten()
+}
+
 // ---------------------------------------------------------------------------------------------
 // Index and Mark Index Entry
 
@@ -37,6 +57,8 @@ pub(super) fn leaders() -> Vec<Entry<String>> {
 pub struct IndexForm {
     /// `indented` or `runIn`.
     pub kind: String,
+    /// The entry category; empty means the general, untyped index.
+    pub index_category: String,
     pub columns: u32,
     pub right_align: bool,
     pub leader: String,
@@ -59,6 +81,7 @@ impl IndexForm {
         match wordcraft_engine::cmd::index::index_settings(&mut app.session) {
             Some((f, leader)) => IndexForm {
                 kind: if f.has('r') { "runIn" } else { "indented" }.into(),
+                index_category: category_from_field(&f),
                 columns: f.arg('c').and_then(|c| c.trim().parse().ok()).unwrap_or(1).clamp(1, 4),
                 right_align: f.arg('e').is_some_and(|e| e.contains('\t')),
                 leader: match leader.unwrap_or(TabLeader::Dot) {
@@ -71,13 +94,25 @@ impl IndexForm {
                 .into(),
                 headings: f.has('h'),
             },
-            None => IndexForm { kind: "indented".into(), columns: 2, right_align: false, leader: "dot".into(), headings: true },
+            None => IndexForm {
+                kind: "indented".into(),
+                index_category: String::new(),
+                columns: 2,
+                right_align: false,
+                leader: "dot".into(),
+                headings: true,
+            },
         }
     }
 
     /// `references.index` parameters.
     pub fn params(&self) -> Value {
-        json!({"type": self.kind, "columns": self.columns, "rightAlign": self.right_align, "tabLeader": self.leader, "headings": self.headings})
+        let mut params =
+            json!({"type": self.kind, "columns": self.columns, "rightAlign": self.right_align, "tabLeader": self.leader, "headings": self.headings});
+        if !self.index_category.is_empty() {
+            params["kind"] = json!(self.index_category);
+        }
+        params
     }
 
     /// The sample card's lines: (indent level, text, page or empty).
@@ -113,6 +148,9 @@ impl WordForm for IndexForm {
     fn body(&mut self, ui: &mut Ui, _cx: &mut FormCx<'_, '_>, asks: &mut Vec<Asks>) -> bool {
         let leader = wordcraft_engine::cmd::references::leader(&self.leader).char();
         sample_card(tl!("Preview"), self.sample_lines(), self.right_align, leader).show(ui);
+        if let Some(category) = category_picker(ui, &self.index_category) {
+            self.index_category = category;
+        }
         let kind = captioned(ui, Label::from(tl!("Type:").to_string()), |name, ui| {
             RadioGroup::new(name, Bind::given(self.kind.clone())).show(ui, |ui, _| {
                 Row::new().show(ui, |ui, _| {
@@ -151,7 +189,7 @@ impl WordForm for IndexForm {
         }
         Checkbox::new(Bind::bound(&mut self.headings)).label(Label::from(tl!("Letter headings").to_string())).show(ui);
         if Button::new(Label::from(tl!("Mark Entry…").to_string())).show(ui).clicked() {
-            asks.push(Asks::Open("markEntry".to_string(), Value::Null));
+            asks.push(Asks::Open("markEntry".to_string(), json!({"kind": self.index_category})));
         }
         true
     }
@@ -163,6 +201,8 @@ impl WordForm for IndexForm {
 pub struct MarkForm {
     pub entry: String,
     pub subentry: String,
+    /// The entry category; empty means an untyped entry.
+    pub index_category: String,
     /// `page` (current page), `see` (cross-reference) or `range` (page range bookmark).
     pub option: String,
     pub see: String,
@@ -177,10 +217,15 @@ pub struct MarkForm {
 
 impl MarkForm {
     pub fn read(app: &WordApp) -> MarkForm {
+        Self::read_for_category(app, None)
+    }
+
+    fn read_for_category(app: &WordApp, category: Option<&str>) -> MarkForm {
         let bookmarks: Vec<String> = app.session.doc.bookmarks().into_iter().map(|(n, _)| n).filter(|n| !n.starts_with('_')).collect();
         MarkForm {
             entry: app.session.selected_text().trim().to_string(),
             subentry: String::new(),
+            index_category: category.and_then(IndexKind::parse).map(|kind| kind.as_str().to_string()).unwrap_or_default(),
             option: "page".into(),
             see: format!("{} ", tl!("See")),
             bookmark: bookmarks.first().cloned().unwrap_or_default(),
@@ -195,6 +240,9 @@ impl MarkForm {
     /// `references.markEntry` parameters (`all` for Mark All).
     pub fn params(&self, all: bool) -> Value {
         let mut v = json!({"entry": self.entry.trim(), "subentry": self.subentry.trim(), "bold": self.bold, "italic": self.italic, "all": all});
+        if !self.index_category.is_empty() {
+            v["kind"] = json!(self.index_category);
+        }
         match self.option.as_str() {
             "see" => v["crossReference"] = json!(self.see.trim()),
             "range" => v["bookmark"] = json!(self.bookmark),
@@ -248,6 +296,9 @@ impl WordForm for MarkForm {
 
     fn body(&mut self, ui: &mut Ui, _cx: &mut FormCx<'_, '_>, _asks: &mut Vec<Asks>) -> bool {
         Section::fixed(Label::from(tl!("Index").to_string())).id_salt("index").show(ui, |ui, _| {
+            if let Some(category) = category_picker(ui, &self.index_category) {
+                self.index_category = category;
+            }
             let title = Label::from(tl!("Main entry:").to_string());
             let typed = Field::new(title.clone())
                 .show(ui, |ui, _| TextField::new(title.clone(), Bind::given(self.entry.clone())).show(ui).value().cloned())
@@ -337,14 +388,14 @@ impl WordForm for MarkForm {
 }
 
 /// Opens the Index dialog or the Mark Index Entry dialog (`name`), over `parent` when it is a child.
-pub(super) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Option<DialogId>) -> Option<DialogId> {
+pub(super) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>) -> Option<DialogId> {
     match name {
         "index" => {
             let form = IndexForm::read(app);
             Some(open_form(app, parent, form))
         }
         "markEntry" => {
-            let form = MarkForm::read(app);
+            let form = MarkForm::read_for_category(app, params.get("kind").and_then(Value::as_str));
             Some(open_form(app, parent, form))
         }
         _ => None,

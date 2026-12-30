@@ -58,12 +58,54 @@ pub fn ayah_count(sura: u16) -> Option<u16> {
     after.get(..end)?.parse().ok()
 }
 
-/// `2:255` (also `2 255`, `2-255`) as (sura, ayah).
+/// Parse an ASCII, Arabic-Indic, or Persian digit as part of a sura or ayah number.
+fn parse_reference_number(s: &str) -> Option<u16> {
+    if s.is_empty() {
+        return None;
+    }
+    let mut ascii = String::with_capacity(s.len());
+    for c in s.chars() {
+        let digit = match c {
+            '0'..='9' => c,
+            '٠'..='٩' => char::from(b'0' + (c as u32 - '٠' as u32) as u8),
+            '۰'..='۹' => char::from(b'0' + (c as u32 - '۰' as u32) as u8),
+            _ => return None,
+        };
+        ascii.push(digit);
+    }
+    ascii.parse().ok()
+}
+
+/// A valid `2:255` reference (also `2 255`, `2-255`, or `2–255`) as (sura, ayah), with ASCII,
+/// Arabic-Indic, or Persian digits.
 pub fn parse_reference(s: &str) -> Option<(u16, u16)> {
-    let cleaned: String = s.chars().map(|c| if c.is_ascii_digit() { c } else { ' ' }).collect();
-    let mut it = cleaned.split_whitespace().filter_map(|n| n.parse::<u16>().ok());
-    let (sura, ayah) = (it.next()?, it.next()?);
-    ((1..=SURA_COUNT).contains(&sura) && ayah >= 1).then_some((sura, ayah))
+    let s = s.trim();
+    let (sura, ayah) = if let Some((left, right)) = s.split_once(':') {
+        if left.contains('-') || left.contains('–') || right.contains(':') || right.contains('-') || right.contains('–') {
+            return None;
+        }
+        (parse_reference_number(left.trim())?, parse_reference_number(right.trim())?)
+    } else if let Some((left, right)) = s.split_once('-') {
+        if right.contains(':') || right.contains('-') || right.contains('–') {
+            return None;
+        }
+        (parse_reference_number(left.trim())?, parse_reference_number(right.trim())?)
+    } else if let Some((left, right)) = s.split_once('–') {
+        if right.contains(':') || right.contains('-') || right.contains('–') {
+            return None;
+        }
+        (parse_reference_number(left.trim())?, parse_reference_number(right.trim())?)
+    } else {
+        let mut parts = s.split_whitespace();
+        let sura = parse_reference_number(parts.next()?)?;
+        let ayah = parse_reference_number(parts.next()?)?;
+        if parts.next().is_some() {
+            return None;
+        }
+        (sura, ayah)
+    };
+    let max_ayah = ayah_count(sura)?;
+    (1..=max_ayah).contains(&ayah).then_some((sura, ayah))
 }
 
 /// `n` in the Arabic-Indic digits Arabic books number with (255 -> ٢٥٥).
@@ -245,14 +287,36 @@ mod tests {
         assert_eq!(parse_reference("2:255"), Some((2, 255)));
         assert_eq!(parse_reference("2 255"), Some((2, 255)));
         assert_eq!(parse_reference("114-6"), Some((114, 6)));
+        assert_eq!(parse_reference("2–255"), Some((2, 255)));
+        assert_eq!(parse_reference("٢–٢٥٥"), Some((2, 255)));
+        assert_eq!(parse_reference("2 : 255"), Some((2, 255)));
+        assert_eq!(parse_reference("٢:٢٥٥"), Some((2, 255)));
+        assert_eq!(parse_reference("۲ ۲۵۵"), Some((2, 255)));
         assert_eq!(parse_reference("0:1"), None);
         assert_eq!(parse_reference("115:1"), None);
         assert_eq!(parse_reference("junk"), None);
+        assert_eq!(parse_reference("2abc255"), None);
+        assert_eq!(parse_reference("2:255xyz"), None);
+        assert_eq!(parse_reference("2:255:1"), None);
+        assert_eq!(parse_reference("2–255–1"), None);
+        assert_eq!(parse_reference("2–255-1"), None);
+        assert_eq!(parse_reference("2-255–1"), None);
+        assert_eq!(parse_reference("2 255 1"), None);
         assert_eq!(arabic_digits(255), "٢٥٥");
         assert_eq!(arabic_digits(1), "١");
         let v = verse(2, 255).unwrap();
         assert_eq!(reference_text(&v), "﴿البقرة: ٢٥٥﴾");
         assert!(insert_text(&v).starts_with(v.text));
         assert!(insert_text(&v).ends_with("٢٥٥﴾"));
+    }
+
+    #[test]
+    fn references_reject_ayah_numbers_outside_the_sura() {
+        assert_eq!(parse_reference("2:286"), Some((2, 286)));
+        assert_eq!(parse_reference("2:287"), None);
+        assert_eq!(parse_reference("1:7"), Some((1, 7)));
+        assert_eq!(parse_reference("1:8"), None);
+        assert_eq!(parse_reference("114:6"), Some((114, 6)));
+        assert_eq!(parse_reference("114:7"), None);
     }
 }

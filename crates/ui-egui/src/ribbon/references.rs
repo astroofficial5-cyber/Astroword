@@ -3,7 +3,7 @@ use super::{WordApp, json};
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::menu::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
+use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
 use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::Divider;
 use craft::ui::layout_components::Stack;
@@ -58,11 +58,32 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     row.group(RibbonGroup::new("Footnotes", crate::tl!("Footnotes"), crate::icons::spec("footnote")).launcher("references.noteOptions"), |ui| {
-        Button::command(CommandRef::with_params("references.footnote", json!({})))
-            .label(crate::tl!("Insert\nFootnote"))
-            .icon(crate::icons::spec("footnote"))
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
+        let mut layers: Vec<(u8, i32, String)> = app
+            .session
+            .doc
+            .note_streams
+            .iter()
+            .filter(|(stream, _)| **stream != 0)
+            .map(|(&stream, layer)| (stream, layer.order, layer.name.clone()))
+            .collect();
+        layers.sort_by_key(|(stream, order, _)| (*order, *stream));
+        SplitButton::<u8>::command(
+            CommandRef::with_params("references.footnote", json!({})),
+            SplitMenu::Body(Box::new(move |ui, _| {
+                MenuItem::command(CommandRef::with_params("references.footnote", json!({}))).label(crate::tl!("Ordinary footnotes")).show(ui);
+                for (stream, _, name) in &layers {
+                    let name = name.trim();
+                    let label = if name.is_empty() { format!("{} {}", crate::tl!("Layer"), stream) } else { format!("{name} ({stream})") };
+                    MenuItem::command(CommandRef::with_params("references.footnote", json!({"stream": stream}))).label(label).show(ui);
+                }
+            })),
+        )
+        .label(crate::tl!("Insert\nFootnote"))
+        .icon(crate::icons::spec("footnote"))
+        .arrangement(Arrangement::Stacked)
+        .tooltip(crate::tl!("Insert Footnote"))
+        .arrow_label(crate::tl!("Insert footnote in:"))
+        .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, id) in [
                 ("endnote", "Insert Endnote", "references.endnote"),

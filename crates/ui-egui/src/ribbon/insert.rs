@@ -282,6 +282,14 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
+    row.group(RibbonGroup::new("Hadith", crate::tl!("Hadith"), crate::icons::spec("symbol")), |ui| {
+        Button::command(CommandRef::with_params("ui.dialog", json!({"name": "insertHadith"})))
+            .label(crate::tl!("Hadith"))
+            .icon(crate::icons::spec("symbol"))
+            .tooltip(crate::tl!("Insert Hadith"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
+    });
     row.group(RibbonGroup::new("Symbols", crate::tl!("Symbols"), crate::icons::spec("symbol")), |ui| {
         crate::equation_tab::insert_button(ui, app);
         menu_button(

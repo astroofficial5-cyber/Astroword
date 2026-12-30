@@ -381,10 +381,15 @@ pub fn paper_name(w: f32, h: f32) -> Option<&'static str> {
         .map(|(n, _, _)| *n)
 }
 
-/// The standard paper size named `name` (case-insensitive), as (name, width, height) in points.
+fn normalize_paper_name(name: &str) -> String {
+    name.chars().filter(|c| !c.is_whitespace()).map(|c| if c == '×' { 'x' } else { c.to_ascii_lowercase() }).collect()
+}
+
+/// The standard paper size named `name` (case-insensitive; whitespace and `×`/`x` differences are
+/// ignored), as (name, width, height) in points.
 pub fn paper_by_name(name: &str) -> Option<(&'static str, f32, f32)> {
-    let name = name.trim();
-    PAPER_SIZES.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(name)).copied()
+    let name = normalize_paper_name(name);
+    PAPER_SIZES.iter().find(|(n, _, _)| normalize_paper_name(n) == name).copied()
 }
 
 /// How a page is placed on other paper when printing with "Scale to paper size" (#2108).
@@ -643,6 +648,8 @@ mod tests {
         assert_eq!(paper_by_name("Quarto"), None);
         // The 17 x 24 cm book preset: 170 x 240 mm, found from the points a docx stores.
         assert_eq!(paper_by_name("17 × 24 cm").map(|p| (p.1, p.2)), Some((481.89, 680.31)));
+        assert_eq!(paper_by_name("17 x 24 cm").map(|p| p.0), Some("17 × 24 cm"));
+        assert_eq!(paper_by_name("17x24cm").map(|p| p.0), Some("17 × 24 cm"));
         assert_eq!(paper_name(481.89, 680.31), Some("17 × 24 cm"));
         assert_eq!(paper_name(680.31, 481.89), Some("17 × 24 cm"));
         assert_eq!(paper_name(481.9, 680.3), Some("17 × 24 cm"));

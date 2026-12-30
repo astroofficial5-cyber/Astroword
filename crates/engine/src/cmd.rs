@@ -18,6 +18,7 @@ pub mod find_pattern;
 pub mod fmt_revisions;
 pub mod font;
 pub mod format;
+pub mod hadith;
 pub mod index;
 pub mod ink_shape;
 pub mod insert;
@@ -71,6 +72,7 @@ pub fn registry() -> Registry {
     v.extend(paste::specs());
     v.extend(format::specs());
     v.extend(quran::specs());
+    v.extend(hadith::specs());
     v.extend(font::specs());
     v.extend(phonetic::specs());
     v.extend(para::specs());

@@ -6,7 +6,7 @@
 
 /// The name this fork writes into `docProps/app.xml`. Upstream's name must not appear in a
 /// modified copy (the licence condition), and the writer takes its name once per process.
-pub const APP_NAME: &str = "Astro Word";
+pub const APP_NAME: &str = "Astroword";
 
 mod fit;
 mod indexes;

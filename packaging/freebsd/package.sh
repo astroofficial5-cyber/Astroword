@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Build and package Astroword for FreeBSD:
 #
-#   $DIST/wordcraft-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree (<arch> is x86_64, or
+#   $DIST/astroword-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree (<arch> is x86_64, or
 #       aarch64 when CARGO_BUILD_TARGET=aarch64-unknown-freebsd):
-#       wordcraft-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
+#       astroword-<version>-freebsd-<arch>/{bin, share/applications, share/icons, share/mime,
 #       share/metainfo, share/doc/wordcraft}
 #
 # Install by copying the tree's contents into /usr/local, e.g.
-#   tar -xzf wordcraft-*-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf astroword-*-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build] [--dry-run]
 #   --skip-build  package the binaries already in CARGO_TARGET_DIR
@@ -58,7 +58,7 @@ HOST_ARCH="$(release_arch "$(uname -m)" 2>/dev/null)" || HOST_ARCH="$(uname -m)"
 if [[ -n "${CARGO_BUILD_TARGET:-}" ]] && [[ "$(uname -s)" != FreeBSD ]]; then
   HOST_ARCH="$(uname -s) $HOST_ARCH"
 fi
-BASENAME="wordcraft-$VERSION-freebsd-$ARCH"
+BASENAME="astroword-$VERSION-freebsd-$ARCH"
 
 echo "==> Astroword $VERSION for FreeBSD $ARCH"
 
@@ -81,7 +81,10 @@ rm -rf "$WORK"
 # FreeBSD's install(1) has no -D: create the directories first.
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/mime/packages" "$STAGE/share/metainfo" \
   "$STAGE/share/icons" "$STAGE/share/doc/wordcraft"
-install -m 755 "$BIN/wordcraft" "$BIN/wordcraft-cli" "$STAGE/bin/"
+# The Cargo GUI target is astroword; keep the established packaged `wordcraft` command and desktop
+# entry intact for existing integrations.
+install -m 755 "$BIN/astroword" "$STAGE/bin/wordcraft"
+install -m 755 "$BIN/wordcraft-cli" "$STAGE/bin/"
 strip "$STAGE/bin/wordcraft" "$STAGE/bin/wordcraft-cli" 2>/dev/null || true
 # The desktop entry, MIME type and metainfo are the freedesktop files the Linux packages use.
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"

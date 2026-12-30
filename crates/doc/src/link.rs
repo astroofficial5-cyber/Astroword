@@ -3,9 +3,12 @@
 //! would run them.
 
 /// Whether Ctrl/⌘+click may hand a document's hyperlink to the system: web and email links only,
-/// so a document can't launch `file:` paths, programs or custom-scheme handlers. Exact: a leading
-/// space or a control character makes it not a link.
+/// so a document can't launch `file:` paths, programs or custom-scheme handlers. Whitespace and
+/// control characters anywhere in the address make it not a link.
 pub fn is_web_or_mail_link(url: &str) -> bool {
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
     let Some((scheme, _)) = url.split_once(':') else { return false };
     ["http", "https", "mailto"].iter().any(|s| scheme.eq_ignore_ascii_case(s))
 }
@@ -175,6 +178,9 @@ mod tests {
             "ms-msdt:/id",
             " https://example.com",
             "https\u{0}://example.com",
+            "https://example.com/path with space",
+            "https://example.com/path\nnext",
+            "mailto:person\t@example.com",
             "",
             "example.com",
             "#top",

@@ -8,7 +8,8 @@
 //!
 //! The registry is document state, not page content. It is saved in a custom XML part the `docx`
 //! crate owns, so it survives save and reopen in our own writer; Word does not know this part and
-//! drops it on save (the entry marks in the text are what Word keeps).
+//! may drop it on save. Word-compatible `XE` fields remain usable to build Word-style indexes, but
+//! they do not carry this registry's stable ids and anchors, so a missing registry cannot be rebuilt.
 
 use serde::{Deserialize, Serialize};
 
@@ -121,6 +122,8 @@ impl Indexes {
 
     /// Add an entry and return its id.
     pub fn add(&mut self, kind: IndexKind, text: impl Into<String>, anchor: Anchor) -> u64 {
+        let last_existing_id = self.entries.iter().map(|entry| entry.id).max().unwrap_or(0);
+        self.next_id = self.next_id.max(last_existing_id);
         self.next_id += 1;
         let id = self.next_id;
         self.entries.push(IndexEntry { id, kind, text: text.into(), anchor });
@@ -160,6 +163,19 @@ mod tests {
         assert!(indexes.remove(first));
         let second = indexes.add(IndexKind::Topic, "التوحيد", Anchor::Position { path: vec![2, 0], offset: 4 });
         assert!(second > first, "id {second} must be greater than the removed id {first}");
+    }
+
+    #[test]
+    fn add_recovers_when_deserialized_counter_trails_existing_entries() {
+        let mut indexes = Indexes::default();
+        let first = indexes.add(IndexKind::Ayah, "الفاتحة ١", Anchor::Bookmark { name: "a1".into() });
+        indexes.next_id = 0;
+
+        let next = indexes.add(IndexKind::Hadith, "حديث ١", Anchor::Bookmark { name: "h1".into() });
+
+        assert_eq!(next, first + 1);
+        assert_eq!(indexes.get(first).unwrap().text, "الفاتحة ١");
+        assert_eq!(indexes.get(next).unwrap().text, "حديث ١");
     }
 
     #[test]
