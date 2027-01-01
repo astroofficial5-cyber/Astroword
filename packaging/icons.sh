@@ -6,6 +6,12 @@
 #
 #   packaging/icons.sh
 set -euo pipefail
+# Retired 2027-01-01: the app icon master is now the owner-supplied raster
+# assets/app-icon/wordcraft-1024.png (see ATTRIBUTION.md). The old vector master
+# lives in assets/app-icon/legacy/ and must NOT be regenerated into app icons.
+# This script is kept for reference only and exits before writing anything.
+echo "error: app icons are now owner-supplied raster art; see ATTRIBUTION.md (legacy SVG in assets/app-icon/legacy/)" >&2
+exit 1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$ROOT/assets/app-icon"
 SVG="$DIR/wordcraft.svg"

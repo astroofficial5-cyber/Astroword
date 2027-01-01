@@ -4,13 +4,15 @@ A **page and pen**: a sheet of paper with a folded corner and ruled lines, with 
 lying across its lower right, on the app's blue field. It is drawn in the canvas palette the app's
 own artwork uses (`#3b5bdb` field, `#efe9dc` paper, `#0b0b0c` ink).
 
-`wordcraft.svg` is the canonical master: a full-bleed 512-unit tile with a rounded square
-(`rx=112`) and no border. Windows and Linux use the tile as it is; the macOS renders sit on
-Apple's grid, an 824/1024 body with a transparent margin.
+RETIRED 2027-01-01: the canonical master is now the owner-supplied raster
+`wordcraft-1024.png` (from `astroword-icon.zip`, see ATTRIBUTION.md). The old vector
+master `wordcraft.svg` was moved to `legacy/wordcraft-page-and-pen.svg` and is no longer
+a generation source; `packaging/icons.sh` now refuses to regenerate app icons from it.
 
 ## Files
 
-- `wordcraft.svg`: canonical master (also the hicolor scalable icon).
+- `legacy/wordcraft-page-and-pen.svg`: retired legacy vector master (git history only).
+- `astroword-logo-1024.png`: owner-supplied wordmark variant (not the app icon).
 - `wordcraft-1024.png`: 1024 px full-bleed render.
 - `wordcraft-macos-512.png`: the padded macOS render (Dock, window icon; embedded by the app).
 - `wordcraft.icns`: macOS bundle icon (`CFBundleIconFile`), padded frames.
@@ -21,8 +23,9 @@ Apple's grid, an 824/1024 body with a transparent margin.
 
 ## Regenerate
 
-Replace `wordcraft.svg`, then run `packaging/icons.sh`. It needs `resvg`, plus `iconutil` on macOS;
-`cargo run -p xtask -- ico` packs the Windows icon.
+App icons are owner-supplied raster art (2027-01-01); resize the 1024px master locally
+(Pillow/Lanczos) and pack `.ico` with `cargo run -p xtask -- ico`. `packaging/icons.sh`
+is retired and exits with an error if run.
 
 ## Nightly channel
 

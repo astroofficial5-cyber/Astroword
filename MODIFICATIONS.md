@@ -5,6 +5,7 @@ upstream release, and the upstream project does not support it.
 
 Modifications made by the fork's maintainers, December 2026:
 
+- 2027-01-01: replaced the app icon artwork with owner-supplied raster art from `astroword-icon.zip` (SHA-256 `3aca18f5be9326802aa09beee3176180a9b5e4c273da4c22836b74110438cfd1`); stable/nightly icon outputs under `assets/app-icon/` regenerated locally from the supplied 1024px master (and the supplied `.ico` used as-is); provenance in `ATTRIBUTION.md`. Not yet committed — pending owner approval of the artwork.
 - Rebranded the application as **Astroword**. The upstream product name and
   logos have been removed from user-facing product branding, including the
   interface, window title, About dialog, CLI version, printed document title,

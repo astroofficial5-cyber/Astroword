@@ -1,3 +1,6 @@
+# NOTE (2027-01-01): nightly icons now reuse the owner-supplied raster artwork unchanged
+# (no recolour). This palette derivation targets the retired legacy SVG outputs and is
+# kept for reference; --check drift against the new raster set is expected.
 #!/usr/bin/env python3
 """Derive the Astroword Nightly icon set from the committed stable renders.
 
