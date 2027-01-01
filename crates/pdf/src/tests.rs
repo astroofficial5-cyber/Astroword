@@ -2599,6 +2599,11 @@ fn right_to_left_text_extracts_in_logical_order() {
 /// Quranic PDF text stays searchable and copyable with its source marks and ayah marker intact.
 #[test]
 fn quranic_verse_pdf_text_extracts_exactly_with_marks_and_ayah_marker() {
+    // The verse names Amiri, which is not in the bundled set: without it the run falls back to
+    // whatever Arabic face the host has installed, and Noto Naskh Arabic (CI runners) reshapes
+    // the marks so the extracted sequence no longer matches. Add the repository's own Amiri file
+    // so the named family resolves identically everywhere; add_font skips faces already present.
+    wordcraft_fonts::FontDb::global().add_font(include_bytes!("../../../assets/fonts/Amiri-Regular.ttf").to_vec());
     let verse = include_str!("../../../assets/quran/quran-uthmani.txt")
         .lines()
         .find_map(|line| line.strip_prefix("1|1|"))
