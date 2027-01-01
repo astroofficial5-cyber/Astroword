@@ -4712,8 +4712,7 @@ fn academic_note_document(note_specs: &[AcademicNoteSpec], layers: &[AcademicNot
     (d.last_section.page_w, d.last_section.page_h) = (481.89, 680.31);
     // The 1-inch Word defaults leave only 536pt of height on a 24cm page; set the margins a
     // 17x24 academic book uses so body and all four note streams fit on one page.
-    (d.last_section.margin_top, d.last_section.margin_bottom, d.last_section.margin_left, d.last_section.margin_right) =
-        (54.0, 54.0, 56.7, 42.5);
+    (d.last_section.margin_top, d.last_section.margin_bottom, d.last_section.margin_left, d.last_section.margin_right) = (54.0, 54.0, 56.7, 42.5);
     d.footnote_separators = NoteSeparators { separator: Some(vec![para_block(academic_note_separator("Ordinary separator"))]), ..Default::default() };
 
     for &(stream, name, num_fmt, num_start, separator_label) in layers {
@@ -4745,8 +4744,7 @@ fn academic_note_document(note_specs: &[AcademicNoteSpec], layers: &[AcademicNot
         if stream != 0 {
             d.parts.get_mut(&id).unwrap().stream = stream;
         }
-        d.insert_object(&Pos::body(block, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &props)
-            .unwrap();
+        d.insert_object(&Pos::body(block, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &props).unwrap();
         note_ids.push((stream, id));
     }
     (d, note_ids)
