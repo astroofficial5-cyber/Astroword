@@ -4672,9 +4672,12 @@ fn academic_note_layers() -> [AcademicNoteLayer; 3] {
 }
 
 fn academic_note_separator(label: &str) -> Paragraph {
+    // Name Amiri so Arabic runs resolve to it directly instead of the host fallback face,
+    // whose line height differs per machine (see the three-layers test).
+    let props = CharProps { font: Some("Amiri".into()), font_cs: Some("Amiri".into()), ..Default::default() };
     let mut p = Paragraph::new();
-    p.insert_object(0, InlineObject::note_separator(false), &CharProps::default()).unwrap();
-    p.insert_text(p.len(), label, &CharProps::default()).unwrap();
+    p.insert_object(0, InlineObject::note_separator(false), &props).unwrap();
+    p.insert_text(p.len(), label, &props).unwrap();
     p
 }
 
@@ -4683,11 +4686,34 @@ fn academic_note_document(note_specs: &[AcademicNoteSpec], layers: &[AcademicNot
     use wordcraft_doc::section::{NoteProps, NoteRestart};
     use wordcraft_doc::{NoteSeparators, NoteStream, PartKind, Pos};
 
-    let mut d = Document::from_text(
-        "Ordinary one.\nOrdinary two.\nشرح المحقق one.\nشرح المحقق two.\nتخريج الحديث one.\nتخريج الحديث two.\nفروق النسخ one.\nفروق النسخ two.",
-    );
+    let props = CharProps { font: Some("Amiri".into()), font_cs: Some("Amiri".into()), ..Default::default() };
+    let mut d = Document::new();
+    d.body = [
+        "Ordinary one.",
+        "Ordinary two.",
+        "شرح المحقق one.",
+        "شرح المحقق two.",
+        "تخريج الحديث one.",
+        "تخريج الحديث two.",
+        "فروق النسخ one.",
+        "فروق النسخ two.",
+    ]
+    .iter()
+    .map(|l| {
+        let mut p = Paragraph::with_text(l, props.clone());
+        p.props.space_before = Some(0.0);
+        p.props.space_after = Some(0.0);
+        p.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(1.0));
+        para_block(p)
+    })
+    .collect();
+    d.ensure_nonempty();
     d.last_section.rtl = true;
     (d.last_section.page_w, d.last_section.page_h) = (481.89, 680.31);
+    // The 1-inch Word defaults leave only 536pt of height on a 24cm page; set the margins a
+    // 17x24 academic book uses so body and all four note streams fit on one page.
+    (d.last_section.margin_top, d.last_section.margin_bottom, d.last_section.margin_left, d.last_section.margin_right) =
+        (54.0, 54.0, 56.7, 42.5);
     d.footnote_separators = NoteSeparators { separator: Some(vec![para_block(academic_note_separator("Ordinary separator"))]), ..Default::default() };
 
     for &(stream, name, num_fmt, num_start, separator_label) in layers {
@@ -4711,11 +4737,15 @@ fn academic_note_document(note_specs: &[AcademicNoteSpec], layers: &[AcademicNot
 
     let mut note_ids = Vec::new();
     for (block, (stream, body)) in note_specs.iter().copied().enumerate() {
-        let id = d.add_part(PartKind::Footnote, vec![para_block(Paragraph::with_text(body, CharProps::default()))]);
+        let mut note_para = Paragraph::with_text(body, props.clone());
+        note_para.props.space_before = Some(0.0);
+        note_para.props.space_after = Some(0.0);
+        note_para.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(1.0));
+        let id = d.add_part(PartKind::Footnote, vec![para_block(note_para)]);
         if stream != 0 {
             d.parts.get_mut(&id).unwrap().stream = stream;
         }
-        d.insert_object(&Pos::body(block, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &CharProps::default())
+        d.insert_object(&Pos::body(block, 0), InlineObject::NoteRef { kind: NoteKind::Footnote, id, custom: String::new() }, &props)
             .unwrap();
         note_ids.push((stream, id));
     }
@@ -4782,6 +4812,12 @@ fn assert_academic_note_pdf_export(reopened: &Document, note_specs: &[AcademicNo
 
 #[test]
 fn three_academic_note_layers_keep_their_own_docx_numbering_and_separators() {
+    // The fixture names no font, so Arabic shaping falls back to whatever face the host offers:
+    // the craft-fonts Noto Sans Arabic embedded in CI is far taller (ascent+descent 2.112em)
+    // than Amiri (1.758em), and its lines overflow the 17x24 page onto a second one. Load the
+    // repo Amiri file so the fallback resolves identically everywhere; add_font skips faces
+    // already present.
+    wordcraft_fonts::FontDb::global().add_font(include_bytes!("../../../assets/fonts/Amiri-Regular.ttf").to_vec());
     let note_specs = academic_note_specs();
     let layers = academic_note_layers();
     let (d, note_ids) = academic_note_document(&note_specs, &layers);
