@@ -38,6 +38,18 @@ function Get-PackageTemplate($Database) {
   try { [string]$summary.GetType().InvokeMember('Property', 'GetProperty', $null, $summary, @(7)) }
   finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($summary) }
 }
+function Get-DefaultDirName($Value) {
+  # MSI DefaultDir is "[short|long]" or "[short|long:source]" when a short-name prefix is
+  # present (e.g. 'rzdhj_zu|Astroword' in the compiled fixture). The folder's long name is
+  # the part after the last '|'; '.' means "same name as parent" and stays as-is.
+  if ($null -eq $Value) { return $null }
+  $text = [string]$Value
+  $pipe = $text.LastIndexOf('|')
+  if ($pipe -ge 0) { $text = $text.Substring($pipe + 1) }
+  $colon = $text.IndexOf(':')
+  if ($colon -ge 0) { $text = $text.Substring(0, $colon) }
+  return $text
+}
 $installer = $null; $database = $null; $session = $null
 try {
   $installer = New-Object -ComObject WindowsInstaller.Installer
@@ -55,7 +67,7 @@ try {
     if ($properties['UpgradeCode'].Trim('{}') -ne $policy.upgradeCode) { throw 'Launcher upgrade identity changed.' }
     $dirs = @{}
     foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $dirs[$row[0]] = @($row[1],$row[2]) }
-    if ($dirs['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or $dirs['CraftSuiteFolder'][1] -ne $policy.name -or
+    if ($dirs['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or (Get-DefaultDirName $dirs['CraftSuiteFolder'][1]) -ne $policy.name -or
         $dirs['CraftSuiteFolder'][0] -ne 'LocalProgramsFolder' -or $dirs['LocalProgramsFolder'][0] -ne 'LocalAppDataFolder') {
       throw "Launcher new-install folder must be under the per-user $($policy.name) suite root."
     }
@@ -87,16 +99,15 @@ try {
   foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) {
     $directories[$row[0]] = @($row[1], $row[2])
   }
-  # Diagnostic (2027-01-01): wordcraft.wxs declares the suite folder via StandardDirectory
-  # (ProgramFiles6432Folder), which WiX may not emit as a Directory-table row. Dump the
-  # folder-relevant rows so the next failure shows the actual compiled shape instead of
-  # guessing. This line is informational; the assertion below is unchanged.
+  # Diagnostic (2027-01-01): dump the folder-relevant Directory rows. The compiled fixture
+  # stores DefaultDir with a short-name prefix (e.g. 'rzdhj_zu|Astroword'), so comparisons
+  # below go through Get-DefaultDirName. This dump stays as evidence in the CI log.
   foreach ($key in @('INSTALLFOLDER', 'CraftSuiteFolder', 'ProgramFiles6432Folder', 'ProgramFilesFolder', 'ProgramFiles64Folder', 'LocalProgramsFolder', 'LocalAppDataFolder')) {
     $value = $directories[$key]
     Write-Output "Directory[$key] = parent='$($value[0])' defaultDir='$($value[1])'"
   }
   if ($directories['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or
-      $directories['CraftSuiteFolder'][1] -ne $policy.name) { throw "Expected the app under the $($policy.name) suite folder." }
+      (Get-DefaultDirName $directories['CraftSuiteFolder'][1]) -ne $policy.name) { throw "Expected the app under the $($policy.name) suite folder." }
   $programs = $directories['CraftSuiteFolder'][0]
   if ($programs -eq 'ProgramFiles6432Folder') { $programs = $directories[$programs][0] }
   if ($programs -notin 'ProgramFilesFolder', 'ProgramFiles64Folder') {
