@@ -13,7 +13,7 @@ set -euo pipefail
 echo "error: app icons are now owner-supplied raster art; see ATTRIBUTION.md (legacy SVG in assets/app-icon/legacy/)" >&2
 exit 1
 # The generation code below is retired reference only (kept in git history);
-# shellcheck would otherwise flag it as unreachable (SC2317/SC2329) because of
+# the linter would otherwise flag it as unreachable (SC2317/SC2329) because of
 # the guard exit above. Do not uncomment without restoring a vector master.
 # shellcheck disable=SC2317,SC2329
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
