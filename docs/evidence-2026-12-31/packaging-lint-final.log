@@ -1,0 +1,1338 @@
+﻿2027-01-01T15:01:58.7239684Z Current runner version: '2.338.2'
+2027-01-01T15:01:58.7261955Z ##[group]Runner Image Provisioner
+2027-01-01T15:01:58.7262767Z Hosted Compute Agent
+2027-01-01T15:01:58.7263308Z Version: 20261216.650
+2027-01-01T15:01:58.7263913Z Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+2027-01-01T15:01:58.7264550Z Build Date: 2026-12-16T19:58:31Z
+2027-01-01T15:01:58.7265146Z Worker ID: {da6326d6-0a5a-42f6-8d79-7da3223ddb10}
+2027-01-01T15:01:58.7265714Z Region: eastus2
+2027-01-01T15:01:58.7266265Z Cloud: Azure
+2027-01-01T15:01:58.7266716Z ##[endgroup]
+2027-01-01T15:01:58.7267836Z ##[group]Operating System
+2027-01-01T15:01:58.7268367Z Ubuntu
+2027-01-01T15:01:58.7268788Z 26.04.1
+2027-01-01T15:01:58.7269537Z LTS
+2027-01-01T15:01:58.7269964Z ##[endgroup]
+2027-01-01T15:01:58.7270802Z ##[group]Runner Image
+2027-01-01T15:01:58.7271337Z Image: ubuntu-26.04
+2027-01-01T15:01:58.7271801Z Version: 20261220.41.1
+2027-01-01T15:01:58.7272879Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+2027-01-01T15:01:58.7274111Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+2027-01-01T15:01:58.7274939Z ##[endgroup]
+2027-01-01T15:01:58.7275904Z ##[group]GITHUB_TOKEN Permissions
+2027-01-01T15:01:58.7277826Z Contents: read
+2027-01-01T15:01:58.7278344Z Metadata: read
+2027-01-01T15:01:58.7278910Z ##[endgroup]
+2027-01-01T15:01:58.7281353Z Secret source: Actions
+2027-01-01T15:01:58.7282176Z Cache mode: write
+2027-01-01T15:01:58.7282907Z Prepare workflow directory
+2027-01-01T15:01:58.7619463Z Prepare all required actions
+2027-01-01T15:01:58.7678982Z Getting action download info
+2027-01-01T15:01:59.0436230Z Download action repository 'step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab' (SHA:a0aec960f8e7f7f2a0335a089fb53d28a4bedeab)
+2027-01-01T15:01:59.4258672Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2027-01-01T15:01:59.4690296Z Download action repository 'storytold/craft-common-actions@f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf' (SHA:f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf)
+2027-01-01T15:01:59.7860399Z Getting action download info
+2027-01-01T15:01:59.9355908Z Download action repository 'actions/cache@caa296126883cff596d87d8935842f9db880ef25' (SHA:caa296126883cff596d87d8935842f9db880ef25)
+2027-01-01T15:02:00.1717457Z Uses: storytold/craft-common-actions/.github/workflows/packaging-lint.yml@refs/heads/main (f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf)
+2027-01-01T15:02:00.1721788Z ##[group] Inputs
+2027-01-01T15:02:00.1722234Z   actionlint-version: 1.7.12
+2027-01-01T15:02:00.1722669Z   extra-checks-script: 
+2027-01-01T15:02:00.1723054Z ##[endgroup]
+2027-01-01T15:02:00.1723421Z Complete job name: lint / lint
+2027-01-01T15:02:00.2426655Z ##[group]Run step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+2027-01-01T15:02:00.2428100Z with:
+2027-01-01T15:02:00.2428605Z   egress-policy: block
+2027-01-01T15:02:00.2432007Z   allowed-endpoints: *.amazontrust.com:80 esm.ubuntu.com:443 motd.ubuntu.com:443 *.github.com:443 *.githubusercontent.com:443 *.microsoft.com:443 *.ubuntu.com:80 *.ubuntu.com:443 api.github.com:443 archive.ubuntu.com:80 archive.ubuntu.com:443 azure.archive.ubuntu.com:80 azure.archive.ubuntu.com:443 *.blob.core.windows.net:443 github.com:443 *.dotsrc.org:443 *.kernel.org:443 mirrors.dotsrc.org:443 mirrors.edge.kernel.org:443 objects.githubusercontent.com:443 packages.microsoft.com:443 release-assets.githubusercontent.com:443 results-receiver.actions.githubusercontent.com:443 security.ubuntu.com:80 security.ubuntu.com:443 security.ubuntu.com:443
+
+2027-01-01T15:02:00.2437703Z   token: ***
+2027-01-01T15:02:00.2438073Z   disable-telemetry: false
+2027-01-01T15:02:00.2438531Z   disable-sudo: false
+2027-01-01T15:02:00.2438930Z   disable-sudo-and-containers: false
+2027-01-01T15:02:00.2439471Z   disable-file-monitoring: false
+2027-01-01T15:02:00.2439886Z   use-policy-store: false
+2027-01-01T15:02:00.2440297Z   deploy-on-self-hosted-vm: false
+2027-01-01T15:02:00.2440983Z   check-run-id: 164604617669
+2027-01-01T15:02:00.2441649Z env:
+2027-01-01T15:02:00.2441973Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:00.2442374Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:00.2442815Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:00.2443206Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:00.2443616Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:00.2444007Z ##[endgroup]
+2027-01-01T15:02:00.3570837Z [harden-runner] pre-step
+2027-01-01T15:02:00.3571868Z [!] Current Configuration: 
+2027-01-01T15:02:00.3670088Z {"repo":"astroofficial5-cyber/Astroword","run_id":"53155681598","correlation_id":"a153b75f-00c6-45c9-8d8a-2617ffdf86b2","working_directory":"/home/runner/work/Astroword/Astroword","api_url":"https://agent.api.stepsecurity.io/v1","telemetry_url":"https://prod.app-api.stepsecurity.io/v1","allowed_endpoints":"*.amazontrust.com:80 esm.ubuntu.com:443 motd.ubuntu.com:443 *.github.com:443 *.githubusercontent.com:443 *.microsoft.com:443 *.ubuntu.com:80 *.ubuntu.com:443 api.github.com:443 archive.ubuntu.com:80 archive.ubuntu.com:443 azure.archive.ubuntu.com:80 azure.archive.ubuntu.com:443 *.blob.core.windows.net:443 github.com:443 *.dotsrc.org:443 *.kernel.org:443 mirrors.dotsrc.org:443 mirrors.edge.kernel.org:443 objects.githubusercontent.com:443 packages.microsoft.com:443 release-assets.githubusercontent.com:443 results-receiver.actions.githubusercontent.com:443 security.ubuntu.com:80 security.ubuntu.com:443 security.ubuntu.com:443","denied_endpoints":"","egress_policy":"block","disable_telemetry":false,"disable_sudo":false,"disable_sudo_and_containers":false,"disable_file_monitoring":false,"private":false,"is_github_hosted":true,"is_debug":false,"one_time_key":"","api_key":"","use_policy_store":false,"deploy_on_self_hosted_vm":false,"customer":"","server_name":"","is_ghes":false}
+2027-01-01T15:02:00.3681935Z 
+2027-01-01T15:02:00.3682339Z cache version: v2
+2027-01-01T15:02:00.4339713Z Adding cacheHost: productionresultssa19.blob.core.windows.net:443 to allowed-endpoints
+2027-01-01T15:02:00.4341585Z [32mView security insights and recommended policy at:[0m
+2027-01-01T15:02:00.4342935Z https://app.stepsecurity.io/github/astroofficial5-cyber/Astroword/actions/runs/53155681598
+2027-01-01T15:02:00.4343939Z RUNNER_NAME: GitHub Actions 1000000715
+2027-01-01T15:02:01.0998004Z Runner IP Address: 68.220.173.72
+2027-01-01T15:02:01.1000245Z Step Security Job Correlation ID: a153b75f-00c6-45c9-8d8a-2617ffdf86b2
+2027-01-01T15:02:01.1239177Z [!] Checking TLS_STATUS: astroofficial5-cyber
+2027-01-01T15:02:01.3931279Z [!] TLS_NOT_ENABLED: astroofficial5-cyber
+2027-01-01T15:02:01.6258117Z ✅ Checksum verification passed. checksum=804116410d1a061f68de628c1554aeb5033aa1fb39d8458bc8c14bc4db9d75de
+2027-01-01T15:02:01.6322443Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/282a4899-ad34-4665-b867-48f43172dd3d -f /home/runner/work/_temp/53b5db28-8271-4eaa-946b-2eb17ebf9f00
+2027-01-01T15:02:05.5040531Z Initialized
+2027-01-01T15:02:05.5292083Z ##[group]Run step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+2027-01-01T15:02:05.5292514Z with:
+2027-01-01T15:02:05.5292738Z   egress-policy: block
+2027-01-01T15:02:05.5294632Z   allowed-endpoints: *.amazontrust.com:80 esm.ubuntu.com:443 motd.ubuntu.com:443 *.github.com:443 *.githubusercontent.com:443 *.microsoft.com:443 *.ubuntu.com:80 *.ubuntu.com:443 api.github.com:443 archive.ubuntu.com:80 archive.ubuntu.com:443 azure.archive.ubuntu.com:80 azure.archive.ubuntu.com:443 *.blob.core.windows.net:443 github.com:443 *.dotsrc.org:443 *.kernel.org:443 mirrors.dotsrc.org:443 mirrors.edge.kernel.org:443 objects.githubusercontent.com:443 packages.microsoft.com:443 release-assets.githubusercontent.com:443 results-receiver.actions.githubusercontent.com:443 security.ubuntu.com:80 security.ubuntu.com:443 security.ubuntu.com:443
+
+2027-01-01T15:02:05.5298347Z   token: ***
+2027-01-01T15:02:05.5298577Z   disable-telemetry: false
+2027-01-01T15:02:05.5298890Z   disable-sudo: false
+2027-01-01T15:02:05.5299588Z   disable-sudo-and-containers: false
+2027-01-01T15:02:05.5299883Z   disable-file-monitoring: false
+2027-01-01T15:02:05.5300165Z   use-policy-store: false
+2027-01-01T15:02:05.5300428Z   deploy-on-self-hosted-vm: false
+2027-01-01T15:02:05.5300698Z   check-run-id: 164604617669
+2027-01-01T15:02:05.5300935Z env:
+2027-01-01T15:02:05.5301143Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:05.5301405Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:05.5301678Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:05.5301928Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:05.5302186Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:05.5302433Z   STATE_disableSudo: false
+2027-01-01T15:02:05.5302691Z   STATE_disableSudoAndContainers: false
+2027-01-01T15:02:05.5302980Z   STATE_monitorStatusCode: 200
+2027-01-01T15:02:05.5303231Z   STATE_addSummary: false
+2027-01-01T15:02:05.5303539Z   STATE_correlation_id: a153b75f-00c6-45c9-8d8a-2617ffdf86b2
+2027-01-01T15:02:05.5303863Z   STATE_isTLS: false
+2027-01-01T15:02:05.5304113Z ##[endgroup]
+2027-01-01T15:02:05.5984758Z [harden-runner] main-step
+2027-01-01T15:02:05.5988739Z [32mView security insights and recommended policy at:[0m
+2027-01-01T15:02:05.5989505Z https://app.stepsecurity.io/github/astroofficial5-cyber/Astroword/actions/runs/53155681598
+2027-01-01T15:02:05.6199738Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2027-01-01T15:02:05.6200399Z with:
+2027-01-01T15:02:05.6200729Z   persist-credentials: false
+2027-01-01T15:02:05.6201148Z   repository: astroofficial5-cyber/Astroword
+2027-01-01T15:02:05.6204920Z   token: ***
+2027-01-01T15:02:05.6205350Z   ssh-strict: true
+2027-01-01T15:02:05.6205684Z   ssh-user: git
+2027-01-01T15:02:05.6205996Z   clean: true
+2027-01-01T15:02:05.6206342Z   sparse-checkout-cone-mode: true
+2027-01-01T15:02:05.6206733Z   fetch-depth: 1
+2027-01-01T15:02:05.6207046Z   fetch-tags: false
+2027-01-01T15:02:05.6207371Z   show-progress: true
+2027-01-01T15:02:05.6207697Z   lfs: false
+2027-01-01T15:02:05.6208012Z   submodules: false
+2027-01-01T15:02:05.6208368Z   set-safe-directory: true
+2027-01-01T15:02:05.6208742Z   allow-unsafe-pr-checkout: false
+2027-01-01T15:02:05.6209273Z env:
+2027-01-01T15:02:05.6209575Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:05.6209946Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:05.6210424Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:05.6210794Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:05.6211181Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:05.6211544Z ##[endgroup]
+2027-01-01T15:02:05.7078413Z Syncing repository: astroofficial5-cyber/Astroword
+2027-01-01T15:02:05.7080305Z ##[group]Getting Git version info
+2027-01-01T15:02:05.7080715Z Working directory is '/home/runner/work/Astroword/Astroword'
+2027-01-01T15:02:05.7106864Z [command]/usr/bin/git version
+2027-01-01T15:02:05.7153109Z git version 2.56.1
+2027-01-01T15:02:05.7176282Z ##[endgroup]
+2027-01-01T15:02:05.7182591Z Temporarily overriding HOME='/home/runner/work/_temp/e4d3087a-7be8-49e9-b799-d0c6d3a35d50' before making global git config changes
+2027-01-01T15:02:05.7183718Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-01T15:02:05.7188957Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Astroword/Astroword
+2027-01-01T15:02:05.7271785Z Deleting the contents of '/home/runner/work/Astroword/Astroword'
+2027-01-01T15:02:05.7274894Z ##[group]Determining repository object format
+2027-01-01T15:02:05.7276260Z ##[endgroup]
+2027-01-01T15:02:05.7276808Z ##[group]Initializing the repository
+2027-01-01T15:02:05.7281471Z [command]/usr/bin/git init /home/runner/work/Astroword/Astroword
+2027-01-01T15:02:05.7517402Z Initialized empty Git repository in /home/runner/work/Astroword/Astroword/.git/
+2027-01-01T15:02:05.7528259Z [command]/usr/bin/git remote add origin https://github.com/astroofficial5-cyber/Astroword
+2027-01-01T15:02:05.7621169Z ##[endgroup]
+2027-01-01T15:02:05.7621806Z ##[group]Disabling automatic garbage collection
+2027-01-01T15:02:05.7625328Z [command]/usr/bin/git config --local gc.auto 0
+2027-01-01T15:02:05.7673329Z ##[endgroup]
+2027-01-01T15:02:05.7673978Z ##[group]Setting up auth
+2027-01-01T15:02:05.7674474Z Removing SSH command configuration
+2027-01-01T15:02:05.7680187Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-01T15:02:05.7734994Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-01T15:02:05.8238636Z Removing HTTP extra header
+2027-01-01T15:02:05.8243993Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-01T15:02:05.8283096Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-01T15:02:05.8587886Z Removing includeIf entries pointing to credentials config files
+2027-01-01T15:02:05.8603283Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-01T15:02:05.8646167Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-01T15:02:05.8962232Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2027-01-01T15:02:05.9014355Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Astroword/Astroword/.git.path /home/runner/work/_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:05.9054362Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Astroword/Astroword/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:05.9094199Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:05.9134397Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:05.9172585Z ##[endgroup]
+2027-01-01T15:02:05.9173040Z ##[group]Fetching the repository
+2027-01-01T15:02:05.9180017Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +de33c16a697777fdd02f8f9c734a891f840fb779:refs/remotes/origin/main
+2027-01-01T15:02:12.1068856Z From https://github.com/astroofficial5-cyber/Astroword
+2027-01-01T15:02:12.1069666Z  * [new ref]           de33c16a697777fdd02f8f9c734a891f840fb779 -> origin/main
+2027-01-01T15:02:12.1076443Z [command]/usr/bin/git branch --list --remote origin/main
+2027-01-01T15:02:12.1106633Z   origin/main
+2027-01-01T15:02:12.1115420Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2027-01-01T15:02:12.1143471Z de33c16a697777fdd02f8f9c734a891f840fb779
+2027-01-01T15:02:12.1147503Z ##[endgroup]
+2027-01-01T15:02:12.1147969Z ##[group]Determining the checkout info
+2027-01-01T15:02:12.1148886Z ##[endgroup]
+2027-01-01T15:02:12.1153915Z [command]/usr/bin/git sparse-checkout disable
+2027-01-01T15:02:12.1206688Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2027-01-01T15:02:12.1245221Z ##[group]Checking out the ref
+2027-01-01T15:02:12.1249831Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2027-01-01T15:02:13.2337918Z Updating files:  16% (7232/45023)
+2027-01-01T15:02:13.2962167Z Updating files:  17% (7654/45023)
+2027-01-01T15:02:13.3560696Z Updating files:  18% (8105/45023)
+2027-01-01T15:02:13.4192334Z Updating files:  19% (8555/45023)
+2027-01-01T15:02:13.4757228Z Updating files:  20% (9005/45023)
+2027-01-01T15:02:13.5352320Z Updating files:  21% (9455/45023)
+2027-01-01T15:02:13.5816079Z Updating files:  22% (9906/45023)
+2027-01-01T15:02:13.6161761Z Updating files:  23% (10356/45023)
+2027-01-01T15:02:13.6702144Z Updating files:  24% (10806/45023)
+2027-01-01T15:02:13.7207526Z Updating files:  25% (11256/45023)
+2027-01-01T15:02:13.7778116Z Updating files:  26% (11706/45023)
+2027-01-01T15:02:13.8326454Z Updating files:  27% (12157/45023)
+2027-01-01T15:02:13.8771391Z Updating files:  28% (12607/45023)
+2027-01-01T15:02:13.9217797Z Updating files:  29% (13057/45023)
+2027-01-01T15:02:13.9867994Z Updating files:  30% (13507/45023)
+2027-01-01T15:02:14.0477614Z Updating files:  31% (13958/45023)
+2027-01-01T15:02:14.0891966Z Updating files:  32% (14408/45023)
+2027-01-01T15:02:14.1402000Z Updating files:  33% (14858/45023)
+2027-01-01T15:02:14.1611922Z Updating files:  34% (15308/45023)
+2027-01-01T15:02:14.1900758Z Updating files:  34% (15484/45023)
+2027-01-01T15:02:14.2438082Z Updating files:  35% (15759/45023)
+2027-01-01T15:02:14.2961970Z Updating files:  36% (16209/45023)
+2027-01-01T15:02:14.3462001Z Updating files:  37% (16659/45023)
+2027-01-01T15:02:14.4290182Z Updating files:  38% (17109/45023)
+2027-01-01T15:02:14.4909414Z Updating files:  39% (17559/45023)
+2027-01-01T15:02:14.5376704Z Updating files:  40% (18010/45023)
+2027-01-01T15:02:14.5993271Z Updating files:  41% (18460/45023)
+2027-01-01T15:02:14.6524393Z Updating files:  42% (18910/45023)
+2027-01-01T15:02:14.7040806Z Updating files:  43% (19360/45023)
+2027-01-01T15:02:14.9551861Z Updating files:  44% (19811/45023)
+2027-01-01T15:02:15.0051937Z Updating files:  45% (20261/45023)
+2027-01-01T15:02:15.0477933Z Updating files:  46% (20711/45023)
+2027-01-01T15:02:15.0986744Z Updating files:  47% (21161/45023)
+2027-01-01T15:02:15.1612729Z Updating files:  48% (21612/45023)
+2027-01-01T15:02:15.1648215Z Updating files:  48% (22018/45023)
+2027-01-01T15:02:15.2154447Z Updating files:  49% (22062/45023)
+2027-01-01T15:02:15.2642285Z Updating files:  50% (22512/45023)
+2027-01-01T15:02:15.3183148Z Updating files:  51% (22962/45023)
+2027-01-01T15:02:15.3622238Z Updating files:  52% (23412/45023)
+2027-01-01T15:02:15.4049715Z Updating files:  53% (23863/45023)
+2027-01-01T15:02:15.4510654Z Updating files:  54% (24313/45023)
+2027-01-01T15:02:15.5001708Z Updating files:  55% (24763/45023)
+2027-01-01T15:02:15.5384326Z Updating files:  56% (25213/45023)
+2027-01-01T15:02:15.6017594Z Updating files:  57% (25664/45023)
+2027-01-01T15:02:15.6497963Z Updating files:  58% (26114/45023)
+2027-01-01T15:02:15.6881996Z Updating files:  59% (26564/45023)
+2027-01-01T15:02:15.7303648Z Updating files:  60% (27014/45023)
+2027-01-01T15:02:15.7900511Z Updating files:  61% (27465/45023)
+2027-01-01T15:02:15.8262088Z Updating files:  62% (27915/45023)
+2027-01-01T15:02:15.8709330Z Updating files:  63% (28365/45023)
+2027-01-01T15:02:15.9101205Z Updating files:  64% (28815/45023)
+2027-01-01T15:02:15.9675211Z Updating files:  65% (29265/45023)
+2027-01-01T15:02:16.0215390Z Updating files:  66% (29716/45023)
+2027-01-01T15:02:16.0573399Z Updating files:  67% (30166/45023)
+2027-01-01T15:02:16.1031940Z Updating files:  68% (30616/45023)
+2027-01-01T15:02:16.1470230Z Updating files:  69% (31066/45023)
+2027-01-01T15:02:16.1613292Z Updating files:  70% (31517/45023)
+2027-01-01T15:02:16.1856985Z Updating files:  70% (31687/45023)
+2027-01-01T15:02:16.2220074Z Updating files:  71% (31967/45023)
+2027-01-01T15:02:16.2683090Z Updating files:  72% (32417/45023)
+2027-01-01T15:02:16.3214551Z Updating files:  73% (32867/45023)
+2027-01-01T15:02:16.3647967Z Updating files:  74% (33318/45023)
+2027-01-01T15:02:16.4009822Z Updating files:  75% (33768/45023)
+2027-01-01T15:02:16.4441817Z Updating files:  76% (34218/45023)
+2027-01-01T15:02:16.4834293Z Updating files:  77% (34668/45023)
+2027-01-01T15:02:16.5271915Z Updating files:  78% (35118/45023)
+2027-01-01T15:02:16.5678783Z Updating files:  79% (35569/45023)
+2027-01-01T15:02:16.6315488Z Updating files:  80% (36019/45023)
+2027-01-01T15:02:16.6847778Z Updating files:  81% (36469/45023)
+2027-01-01T15:02:16.7380955Z Updating files:  82% (36919/45023)
+2027-01-01T15:02:16.7933490Z Updating files:  83% (37370/45023)
+2027-01-01T15:02:16.8347637Z Updating files:  84% (37820/45023)
+2027-01-01T15:02:16.8738876Z Updating files:  85% (38270/45023)
+2027-01-01T15:02:16.9114990Z Updating files:  86% (38720/45023)
+2027-01-01T15:02:16.9651460Z Updating files:  87% (39171/45023)
+2027-01-01T15:02:17.0147122Z Updating files:  88% (39621/45023)
+2027-01-01T15:02:17.1614080Z Updating files:  89% (40071/45023)
+2027-01-01T15:02:17.2063778Z Updating files:  89% (40390/45023)
+2027-01-01T15:02:17.2927629Z Updating files:  90% (40521/45023)
+2027-01-01T15:02:17.7618856Z Updating files:  91% (40971/45023)
+2027-01-01T15:02:17.9684712Z Updating files:  92% (41422/45023)
+2027-01-01T15:02:18.0210173Z Updating files:  93% (41872/45023)
+2027-01-01T15:02:18.0635704Z Updating files:  94% (42322/45023)
+2027-01-01T15:02:18.1291413Z Updating files:  95% (42772/45023)
+2027-01-01T15:02:18.1614733Z Updating files:  96% (43223/45023)
+2027-01-01T15:02:18.1751713Z Updating files:  96% (43527/45023)
+2027-01-01T15:02:18.2160961Z Updating files:  97% (43673/45023)
+2027-01-01T15:02:18.2471715Z Updating files:  98% (44123/45023)
+2027-01-01T15:02:18.3005251Z Updating files:  99% (44573/45023)
+2027-01-01T15:02:18.3005990Z Updating files: 100% (45023/45023)
+2027-01-01T15:02:18.3006416Z Updating files: 100% (45023/45023), done.
+2027-01-01T15:02:18.3422241Z Reset branch 'main'
+2027-01-01T15:02:18.3427190Z branch 'main' set up to track 'origin/main'.
+2027-01-01T15:02:18.3544303Z ##[endgroup]
+2027-01-01T15:02:18.3591735Z [command]/usr/bin/git log -1 --format=%H
+2027-01-01T15:02:18.3621526Z de33c16a697777fdd02f8f9c734a891f840fb779
+2027-01-01T15:02:18.3630075Z ##[group]Removing auth
+2027-01-01T15:02:18.3630423Z Removing SSH command configuration
+2027-01-01T15:02:18.3634175Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-01T15:02:18.3668905Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-01T15:02:18.4004625Z Removing HTTP extra header
+2027-01-01T15:02:18.4009156Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-01T15:02:18.4043791Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-01T15:02:18.4373227Z Removing includeIf entries pointing to credentials config files
+2027-01-01T15:02:18.4376046Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-01T15:02:18.4418302Z includeif.gitdir:/home/runner/work/Astroword/Astroword/.git.path
+2027-01-01T15:02:18.4419122Z includeif.gitdir:/home/runner/work/Astroword/Astroword/.git/worktrees/*.path
+2027-01-01T15:02:18.4419801Z includeif.gitdir:/github/workspace/.git.path
+2027-01-01T15:02:18.4420354Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2027-01-01T15:02:18.4427529Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Astroword/Astroword/.git.path
+2027-01-01T15:02:18.4455559Z /home/runner/work/_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:18.4464426Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Astroword/Astroword/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-edca5d82\-ef41\-48ea\-b477\-338b0c7def16\.config
+2027-01-01T15:02:18.4505917Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Astroword/Astroword/.git/worktrees/*.path
+2027-01-01T15:02:18.4531993Z /home/runner/work/_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:18.4543174Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Astroword/Astroword/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-edca5d82\-ef41\-48ea\-b477\-338b0c7def16\.config
+2027-01-01T15:02:18.4581282Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2027-01-01T15:02:18.4606810Z /github/runner_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:18.4613990Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-edca5d82\-ef41\-48ea\-b477\-338b0c7def16\.config
+2027-01-01T15:02:18.4648374Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2027-01-01T15:02:18.4671544Z /github/runner_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config
+2027-01-01T15:02:18.4679434Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-edca5d82\-ef41\-48ea\-b477\-338b0c7def16\.config
+2027-01-01T15:02:18.4714334Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-01T15:02:18.5041088Z Removing credentials config '/home/runner/work/_temp/git-credentials-edca5d82-ef41-48ea-b477-338b0c7def16.config'
+2027-01-01T15:02:18.5054320Z ##[endgroup]
+2027-01-01T15:02:18.5261423Z ##[group]Run storytold/craft-common-actions/actions/packaging-lint@f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf
+2027-01-01T15:02:18.5261882Z with:
+2027-01-01T15:02:18.5262066Z   actionlint-version: 1.7.12
+2027-01-01T15:02:18.5262272Z env:
+2027-01-01T15:02:18.5262443Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:18.5262646Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:18.5262881Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:18.5263098Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:18.5263320Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:18.5263535Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:18.5263730Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:18.5263937Z ##[endgroup]
+2027-01-01T15:02:18.5316884Z ##[start-action display=Validate the actionlint version;id=__self.__run]
+2027-01-01T15:02:18.5348555Z ##[group]Run version="$ACTIONLINT_VERSION"
+2027-01-01T15:02:18.5348916Z [36;1mversion="$ACTIONLINT_VERSION"[0m
+2027-01-01T15:02:18.5349507Z [36;1mif [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then[0m
+2027-01-01T15:02:18.5349894Z [36;1m  echo "::error::invalid actionlint-version '$version'"[0m
+2027-01-01T15:02:18.5350182Z [36;1m  exit 1[0m
+2027-01-01T15:02:18.5350362Z [36;1mfi[0m
+2027-01-01T15:02:18.5414484Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:18.5414796Z env:
+2027-01-01T15:02:18.5414970Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:18.5415179Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:18.5415425Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:18.5415634Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:18.5415855Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:18.5416056Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:18.5416264Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:18.5416476Z   ACTIONLINT_VERSION: 1.7.12
+2027-01-01T15:02:18.5416677Z ##[endgroup]
+2027-01-01T15:02:18.5516989Z ##[end-action id=__self.__run;outcome=success;conclusion=success;duration_ms=19]
+2027-01-01T15:02:18.5519977Z ##[start-action display=Fetch the pinned actionlint archive;id=__self.archive]
+2027-01-01T15:02:18.5618431Z ##[group]Run storytold/craft-common-actions/actions/verified-tool-download@f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf
+2027-01-01T15:02:18.5618886Z with:
+2027-01-01T15:02:18.5619216Z   tool: actionlint
+2027-01-01T15:02:18.5619390Z   version: 1.7.12
+2027-01-01T15:02:18.5619585Z   asset: actionlint_1.7.12_linux_amd64.tar.gz
+2027-01-01T15:02:18.5620047Z   url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+2027-01-01T15:02:18.5620556Z   sha256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+2027-01-01T15:02:18.5620904Z   retry-download: true
+2027-01-01T15:02:18.5621098Z   retry-http-618: false
+2027-01-01T15:02:18.5621287Z env:
+2027-01-01T15:02:18.5621443Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:18.5621827Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:18.5622062Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:18.5622280Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:18.5622496Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:18.5622713Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:18.5622907Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:18.5623117Z ##[endgroup]
+2027-01-01T15:02:18.5628516Z ##[start-action display=Prepare the archive request;id=__self.archive.request]
+2027-01-01T15:02:18.5644540Z ##[group]Run for part in "$TOOL" "$VERSION" "$ASSET"; do
+2027-01-01T15:02:18.5644889Z [36;1mfor part in "$TOOL" "$VERSION" "$ASSET"; do[0m
+2027-01-01T15:02:18.5645192Z [36;1m  if [[ ! "$part" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then[0m
+2027-01-01T15:02:18.5645583Z [36;1m    echo "::error::Tool, version and asset need a nonempty release identifier"[0m
+2027-01-01T15:02:18.5645923Z [36;1m    exit 1[0m
+2027-01-01T15:02:18.5646103Z [36;1m  fi[0m
+2027-01-01T15:02:18.5646313Z [36;1mdone[0m
+2027-01-01T15:02:18.5646582Z [36;1mif [[ "$URL" != https://* || ! "$SHA256" =~ ^[[:xdigit:]]{64}$ ]]; then[0m
+2027-01-01T15:02:18.5647166Z [36;1m  echo "::error::The archive requires an HTTPS URL and a pinned SHA-256"[0m
+2027-01-01T15:02:18.5647498Z [36;1m  exit 1[0m
+2027-01-01T15:02:18.5647681Z [36;1mfi[0m
+2027-01-01T15:02:18.5647877Z [36;1msource "$GITHUB_ACTION_PATH/download.sh"[0m
+2027-01-01T15:02:18.5648204Z [36;1mprepare_tool_archive "$TOOL" "$VERSION" "$ASSET" "${SHA256,,}"[0m
+2027-01-01T15:02:18.5686136Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:18.5686440Z env:
+2027-01-01T15:02:18.5686614Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:18.5686817Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:18.5687050Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:18.5687260Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:18.5687481Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:18.5687692Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:18.5687892Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:18.5688115Z   TOOL: actionlint
+2027-01-01T15:02:18.5688300Z   VERSION: 1.7.12
+2027-01-01T15:02:18.5688506Z   ASSET: actionlint_1.7.12_linux_amd64.tar.gz
+2027-01-01T15:02:18.5688943Z   URL: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+2027-01-01T15:02:18.5689597Z   SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+2027-01-01T15:02:18.5689921Z ##[endgroup]
+2027-01-01T15:02:18.5853920Z ##[end-action id=__self.archive.request;outcome=success;conclusion=success;duration_ms=22]
+2027-01-01T15:02:18.5858551Z ##[start-action display=Restore the pinned archive;id=__self.archive.restore]
+2027-01-01T15:02:18.5890378Z ##[group]Run actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+2027-01-01T15:02:18.5890706Z with:
+2027-01-01T15:02:18.5891174Z   path: ~/.cache/craft-tool-archives/craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab
+2027-01-01T15:02:18.5891890Z   key: craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab
+2027-01-01T15:02:18.5892365Z   enableCrossOsArchive: false
+2027-01-01T15:02:18.5892585Z   fail-on-cache-miss: false
+2027-01-01T15:02:18.5892785Z   lookup-only: false
+2027-01-01T15:02:18.5892966Z env:
+2027-01-01T15:02:18.5893126Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:18.5893321Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:18.5893548Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:18.5893752Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:18.5893976Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:18.5894175Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:18.5894372Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:18.5894575Z ##[endgroup]
+2027-01-01T15:02:18.7820808Z Cache hit for: craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab
+2027-01-01T15:02:18.9492635Z Received 2353136 of 2353136 (100.0%), 21.8 MBs/sec
+2027-01-01T15:02:18.9493110Z Cache Size: ~2 MB (2353136 B)
+2027-01-01T15:02:18.9512992Z [command]/usr/bin/tar -xf /home/runner/work/_temp/2a3b054e-477e-4656-8a96-9fa7df97893b/cache.tzst -P -C /home/runner/work/Astroword/Astroword --use-compress-program unzstd
+2027-01-01T15:02:18.9601822Z Cache restored successfully
+2027-01-01T15:02:18.9665107Z Cache restored from key: craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab
+2027-01-01T15:02:18.9730863Z ##[end-action id=__self.archive.restore;outcome=success;conclusion=success;duration_ms=387]
+2027-01-01T15:02:18.9735201Z ##[start-action display=Verify or fetch the archive;id=__self.archive.__run]
+2027-01-01T15:02:18.9751849Z ##[group]Run source "$GITHUB_ACTION_PATH/download.sh"
+2027-01-01T15:02:18.9752181Z [36;1msource "$GITHUB_ACTION_PATH/download.sh"[0m
+2027-01-01T15:02:18.9752447Z [36;1mdownload_options=()[0m
+2027-01-01T15:02:18.9752684Z [36;1mif [[ "$RETRY_DOWNLOAD" == 'true' ]]; then[0m
+2027-01-01T15:02:18.9752992Z [36;1m  download_options=("${tool_download_retry_options[@]}")[0m
+2027-01-01T15:02:18.9753293Z [36;1mfi[0m
+2027-01-01T15:02:18.9753844Z [36;1mfetch_verified_tool_archive "$ARCHIVE" "$DIGEST" "$URL" "$RETRY_HTTP_618" "${download_options[@]}"[0m
+2027-01-01T15:02:18.9792082Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:18.9792367Z env:
+2027-01-01T15:02:18.9792542Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:18.9792745Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:18.9792987Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:18.9793198Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:18.9793421Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:18.9793632Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:18.9793838Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:18.9794377Z   ARCHIVE: /home/runner/.cache/craft-tool-archives/craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab
+2027-01-01T15:02:18.9795011Z   DIGEST: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+2027-01-01T15:02:18.9795533Z   URL: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+2027-01-01T15:02:18.9795939Z   RETRY_DOWNLOAD: true
+2027-01-01T15:02:18.9796135Z   RETRY_HTTP_618: false
+2027-01-01T15:02:18.9796325Z ##[endgroup]
+2027-01-01T15:02:18.9902674Z /home/runner/.cache/craft-tool-archives/craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab: OK
+2027-01-01T15:02:18.9914467Z ##[end-action id=__self.archive.__run;outcome=success;conclusion=success;duration_ms=17]
+2027-01-01T15:02:18.9917389Z ##[start-action display=Save the verified archive;id=__self.archive.__actions_cache]
+2027-01-01T15:02:18.9946378Z ##[end-action id=__self.archive.__actions_cache;outcome=skipped;conclusion=skipped;duration_ms=0]
+2027-01-01T15:02:18.9973149Z ##[end-action id=__self.archive;outcome=success;conclusion=success;duration_ms=445]
+2027-01-01T15:02:18.9975616Z ##[start-action display=Install tools;id=__self.__run_2]
+2027-01-01T15:02:18.9991470Z ##[group]Run source "$GITHUB_ACTION_PATH/../verified-tool-download/download.sh"
+2027-01-01T15:02:18.9991956Z [36;1msource "$GITHUB_ACTION_PATH/../verified-tool-download/download.sh"[0m
+2027-01-01T15:02:18.9992505Z [36;1m"$GITHUB_ACTION_PATH/../install-apt-packages/install.sh" shellcheck desktop-file-utils appstream libxml2-utils python3-yaml[0m
+2027-01-01T15:02:18.9992997Z [36;1mif [[ "$ACTIONLINT_VERSION" != "1.7.12" ]]; then[0m
+2027-01-01T15:02:18.9993269Z [36;1m  version="$ACTIONLINT_VERSION"[0m
+2027-01-01T15:02:18.9993568Z [36;1m  archive_name="actionlint_${version}_linux_amd64.tar.gz"[0m
+2027-01-01T15:02:18.9994008Z [36;1m  tar_url="https://github.com/rhysd/actionlint/releases/download/v${version}/${archive_name}"[0m
+2027-01-01T15:02:18.9994419Z [36;1m  ARCHIVE="$RUNNER_TEMP/actionlint.tar.gz"[0m
+2027-01-01T15:02:18.9994785Z [36;1m  download_tool_file "${tool_download_retry_options[@]}" -o "$ARCHIVE" "$tar_url"[0m
+2027-01-01T15:02:18.9995523Z [36;1m  download_tool_file "${tool_download_retry_options[@]}" -o "$RUNNER_TEMP/checksums.txt" "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_checksums.txt"[0m
+2027-01-01T15:02:18.9996468Z [36;1m  expected=$(awk -v archive="$archive_name" '$2 == archive {print $1}' "$RUNNER_TEMP/checksums.txt")[0m
+2027-01-01T15:02:18.9996843Z [36;1m  if [ -z "$expected" ]; then[0m
+2027-01-01T15:02:18.9997123Z [36;1m    echo "::error::missing checksum for $archive_name"[0m
+2027-01-01T15:02:18.9997381Z [36;1m    exit 1[0m
+2027-01-01T15:02:18.9997566Z [36;1m  fi[0m
+2027-01-01T15:02:18.9997768Z [36;1m  check_tool_archive "$expected" "$ARCHIVE"[0m
+2027-01-01T15:02:18.9998007Z [36;1mfi[0m
+2027-01-01T15:02:18.9998234Z [36;1mtar -xz -C "$RUNNER_TEMP" -f "$ARCHIVE" actionlint[0m
+2027-01-01T15:02:19.0035660Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:19.0035944Z env:
+2027-01-01T15:02:19.0036116Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:19.0036315Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:19.0036565Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:19.0036767Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:19.0037155Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:19.0037363Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:19.0037559Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:19.0037773Z   ACTIONLINT_VERSION: 1.7.12
+2027-01-01T15:02:19.0038304Z   ARCHIVE: /home/runner/.cache/craft-tool-archives/craft-tool-archive-v1-Linux-X64-6af631857e1977ff5168afd4b5fe095dd69ec0d797d9d5683fd1d9206089b5ab
+2027-01-01T15:02:19.0038829Z ##[endgroup]
+2027-01-01T15:02:19.8010071Z apt mirrors for resolute (amd64), in the order apt tries them:
+2027-01-01T15:02:19.8023038Z   http://azure.archive.ubuntu.com/ubuntu/	priority:1
+2027-01-01T15:02:19.8023540Z   https://archive.ubuntu.com/ubuntu/	priority:2
+2027-01-01T15:02:19.8023947Z   https://security.ubuntu.com/ubuntu/	priority:3
+2027-01-01T15:02:19.8024280Z   https://mirrors.edge.kernel.org/ubuntu/	priority:4
+2027-01-01T15:02:19.8024582Z   https://mirrors.dotsrc.org/ubuntu/	priority:5
+2027-01-01T15:02:19.9381598Z Get:1 file:/etc/apt/craft-apt-mirrors.txt Mirrorlist [241 B]
+2027-01-01T15:02:19.9543694Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2027-01-01T15:02:19.9828568Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease [136 kB]
+2027-01-01T15:02:19.9854376Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2027-01-01T15:02:19.9868694Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2027-01-01T15:02:19.9882253Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2027-01-01T15:02:20.0173694Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [239 kB]
+2027-01-01T15:02:20.0320691Z Get:8 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [257 kB]
+2027-01-01T15:02:20.0334834Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 Packages [1483 kB]
+2027-01-01T15:02:20.0356375Z Get:21 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1191 B]
+2027-01-01T15:02:20.0420669Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute/main Translation-en [524 kB]
+2027-01-01T15:02:20.0462364Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64 c-n-f Metadata [32.4 kB]
+2027-01-01T15:02:20.0463110Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 Packages [16.3 MB]
+2027-01-01T15:02:20.1636549Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute/universe Translation-en [6329 kB]
+2027-01-01T15:02:20.2231482Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64 c-n-f Metadata [313 kB]
+2027-01-01T15:02:20.2241289Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute/restricted amd64v3 Packages [152 kB]
+2027-01-01T15:02:20.2255042Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute/restricted Translation-en [25.8 kB]
+2027-01-01T15:02:20.2259385Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute/restricted amd64 c-n-f Metadata [388 B]
+2027-01-01T15:02:20.2265807Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute/multiverse amd64v3 Packages [291 kB]
+2027-01-01T15:02:20.2284684Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute/multiverse Translation-en [127 kB]
+2027-01-01T15:02:20.2716749Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute/multiverse amd64 c-n-f Metadata [8276 B]
+2027-01-01T15:02:20.2731106Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [1095 kB]
+2027-01-01T15:02:20.2766119Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [239 kB]
+2027-01-01T15:02:20.2777284Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64 c-n-f Metadata [5756 B]
+2027-01-01T15:02:20.2800603Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [823 kB]
+2027-01-01T15:02:20.2813376Z Get:26 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [188 kB]
+2027-01-01T15:02:20.2826405Z Get:27 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64 c-n-f Metadata [4704 B]
+2027-01-01T15:02:20.2833049Z Get:28 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [793 kB]
+2027-01-01T15:02:20.2860985Z Get:29 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [167 kB]
+2027-01-01T15:02:20.2873582Z Get:30 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 c-n-f Metadata [392 B]
+2027-01-01T15:02:20.2877270Z Get:31 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [34.5 kB]
+2027-01-01T15:02:20.2882681Z Get:32 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [6780 B]
+2027-01-01T15:02:20.2886963Z Get:33 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 c-n-f Metadata [256 B]
+2027-01-01T15:02:20.2891549Z Get:34 http://azure.archive.ubuntu.com/ubuntu resolute-backports/main amd64 c-n-f Metadata [112 B]
+2027-01-01T15:02:20.3321689Z Get:35 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64v3 Packages [3144 B]
+2027-01-01T15:02:20.3329959Z Get:36 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe Translation-en [7988 B]
+2027-01-01T15:02:20.3332191Z Get:37 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64 c-n-f Metadata [116 B]
+2027-01-01T15:02:20.3338522Z Get:38 http://azure.archive.ubuntu.com/ubuntu resolute-backports/restricted amd64 c-n-f Metadata [120 B]
+2027-01-01T15:02:20.3343615Z Get:39 http://azure.archive.ubuntu.com/ubuntu resolute-backports/multiverse amd64 c-n-f Metadata [120 B]
+2027-01-01T15:02:20.3348928Z Get:40 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [924 kB]
+2027-01-01T15:02:20.3382306Z Get:41 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [198 kB]
+2027-01-01T15:02:20.3392583Z Get:42 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64 c-n-f Metadata [4616 B]
+2027-01-01T15:02:20.3400476Z Get:43 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [631 kB]
+2027-01-01T15:02:20.3421119Z Get:44 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [129 kB]
+2027-01-01T15:02:20.3431700Z Get:45 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64 c-n-f Metadata [3552 B]
+2027-01-01T15:02:20.3439954Z Get:46 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [754 kB]
+2027-01-01T15:02:20.3468366Z Get:47 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [159 kB]
+2027-01-01T15:02:20.3483224Z Get:48 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64 c-n-f Metadata [396 B]
+2027-01-01T15:02:20.3917481Z Get:49 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [33.9 kB]
+2027-01-01T15:02:20.3922486Z Get:50 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [6368 B]
+2027-01-01T15:02:20.3926305Z Get:51 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64 c-n-f Metadata [120 B]
+2027-01-01T15:02:25.5221387Z Fetched 32.8 MB in 2s (18.9 MB/s)
+2027-01-01T15:02:26.2611381Z Reading package lists...
+2027-01-01T15:02:26.7238603Z apt mirrors for resolute (amd64), in the order apt tries them:
+2027-01-01T15:02:26.7251354Z   http://azure.archive.ubuntu.com/ubuntu/	priority:1
+2027-01-01T15:02:26.7251733Z   https://archive.ubuntu.com/ubuntu/	priority:2
+2027-01-01T15:02:26.7252034Z   https://security.ubuntu.com/ubuntu/	priority:3
+2027-01-01T15:02:26.7252498Z   https://mirrors.edge.kernel.org/ubuntu/	priority:4
+2027-01-01T15:02:26.7252943Z   https://mirrors.dotsrc.org/ubuntu/	priority:5
+2027-01-01T15:02:26.7503516Z Reading package lists...
+2027-01-01T15:02:26.9775083Z Building dependency tree...
+2027-01-01T15:02:26.9782769Z Reading state information...
+2027-01-01T15:02:27.0275917Z shellcheck is already the newest version (0.11.0-2).
+2027-01-01T15:02:27.0276327Z appstream is already the newest version (1.1.2-1).
+2027-01-01T15:02:27.0277250Z python3-yaml is already the newest version (6.0.3-1build1).
+2027-01-01T15:02:27.0997990Z Solving dependencies...
+2027-01-01T15:02:27.2758372Z The following NEW packages will be installed:
+2027-01-01T15:02:27.2770548Z   desktop-file-utils libxml2-utils
+2027-01-01T15:02:27.3041118Z 0 upgraded, 2 newly installed, 0 to remove and 68 not upgraded.
+2027-01-01T15:02:27.3041642Z Need to get 97.4 kB of archives.
+2027-01-01T15:02:27.3042098Z After this operation, 474 kB of additional disk space will be used.
+2027-01-01T15:02:27.3042663Z Get:1 file:/etc/apt/craft-apt-mirrors.txt Mirrorlist [241 B]
+2027-01-01T15:02:27.3200384Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 desktop-file-utils amd64 0.28-1build1 [54.2 kB]
+2027-01-01T15:02:27.3212901Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libxml2-utils amd64 2.15.2+dfsg-0.1ubuntu0.3 [43.2 kB]
+2027-01-01T15:02:27.3241143Z Fetched 97.4 kB in 0s (3086 kB/s)
+2027-01-01T15:02:27.3241666Z Download complete and in download only mode
+2027-01-01T15:02:27.3492761Z Reading package lists...
+2027-01-01T15:02:27.5711264Z Building dependency tree...
+2027-01-01T15:02:27.5718338Z Reading state information...
+2027-01-01T15:02:27.6201174Z shellcheck is already the newest version (0.11.0-2).
+2027-01-01T15:02:27.6201676Z appstream is already the newest version (1.1.2-1).
+2027-01-01T15:02:27.6201960Z appstream set to manually installed.
+2027-01-01T15:02:27.6202250Z python3-yaml is already the newest version (6.0.3-1build1).
+2027-01-01T15:02:27.6202548Z python3-yaml set to manually installed.
+2027-01-01T15:02:27.6936712Z Solving dependencies...
+2027-01-01T15:02:27.8763498Z The following NEW packages will be installed:
+2027-01-01T15:02:27.8774895Z   desktop-file-utils libxml2-utils
+2027-01-01T15:02:28.5570448Z 0 upgraded, 2 newly installed, 0 to remove and 68 not upgraded.
+2027-01-01T15:02:28.5571037Z After this operation, 474 kB of additional disk space will be used.
+2027-01-01T15:02:28.6322556Z Selecting previously unselected package desktop-file-utils.
+2027-01-01T15:02:28.6602712Z (Reading database ... 
+2027-01-01T15:02:28.6603205Z (Reading database ... 5%
+2027-01-01T15:02:28.6603694Z (Reading database ... 10%
+2027-01-01T15:02:28.6604045Z (Reading database ... 15%
+2027-01-01T15:02:28.6604352Z (Reading database ... 20%
+2027-01-01T15:02:28.6604640Z (Reading database ... 25%
+2027-01-01T15:02:28.6604931Z (Reading database ... 30%
+2027-01-01T15:02:28.6605274Z (Reading database ... 35%
+2027-01-01T15:02:28.6605556Z (Reading database ... 40%
+2027-01-01T15:02:28.6605849Z (Reading database ... 45%
+2027-01-01T15:02:28.6606051Z (Reading database ... 50%
+2027-01-01T15:02:28.7269587Z (Reading database ... 55%
+2027-01-01T15:02:28.7741835Z (Reading database ... 60%
+2027-01-01T15:02:28.8053913Z (Reading database ... 65%
+2027-01-01T15:02:28.8377985Z (Reading database ... 70%
+2027-01-01T15:02:28.8708902Z (Reading database ... 75%
+2027-01-01T15:02:28.9790922Z (Reading database ... 80%
+2027-01-01T15:02:29.1432424Z (Reading database ... 85%
+2027-01-01T15:02:29.3466824Z (Reading database ... 90%
+2027-01-01T15:02:29.5369223Z (Reading database ... 95%
+2027-01-01T15:02:29.5369628Z (Reading database ... 100%
+2027-01-01T15:02:29.5370057Z (Reading database ... 214915 files and directories currently installed.)
+2027-01-01T15:02:29.5418855Z Preparing to unpack .../desktop-file-utils_0.28-1build1_amd64v3.deb ...
+2027-01-01T15:02:29.5682700Z Unpacking desktop-file-utils (0.28-1build1) ...
+2027-01-01T15:02:29.6574795Z Selecting previously unselected package libxml2-utils.
+2027-01-01T15:02:29.6715650Z Preparing to unpack .../libxml2-utils_2.15.2+dfsg-0.1ubuntu0.3_amd64v3.deb ...
+2027-01-01T15:02:29.6769193Z Unpacking libxml2-utils (2.15.2+dfsg-0.1ubuntu0.3) ...
+2027-01-01T15:02:29.7572250Z Setting up desktop-file-utils (0.28-1build1) ...
+2027-01-01T15:02:29.7766928Z Setting up libxml2-utils (2.15.2+dfsg-0.1ubuntu0.3) ...
+2027-01-01T15:02:29.7878221Z Processing triggers for man-db (2.13.1-1build1) ...
+2027-01-01T15:02:29.7988225Z Not building database; man-db/auto-update is not 'true'.
+2027-01-01T15:02:30.9962578Z 
+2027-01-01T15:02:30.9963142Z Running kernel seems to be up-to-date.
+2027-01-01T15:02:30.9963448Z 
+2027-01-01T15:02:30.9963559Z Restarting services...
+2027-01-01T15:02:31.0056766Z 
+2027-01-01T15:02:31.0057294Z Service restarts being deferred:
+2027-01-01T15:02:31.0059838Z  systemctl restart hosted-compute-agent.service
+2027-01-01T15:02:31.0060139Z 
+2027-01-01T15:02:31.0061216Z No containers need to be restarted.
+2027-01-01T15:02:31.0061418Z 
+2027-01-01T15:02:31.0089577Z No user sessions are running outdated binaries.
+2027-01-01T15:02:31.0099542Z 
+2027-01-01T15:02:31.0099832Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2027-01-01T15:02:32.2647092Z ##[end-action id=__self.__run_2;outcome=success;conclusion=success;duration_ms=13267]
+2027-01-01T15:02:32.2650205Z ##[start-action display=actionlint;id=__self.__run_3]
+2027-01-01T15:02:32.2668666Z ##[group]Run "$RUNNER_TEMP/actionlint" -color
+2027-01-01T15:02:32.2669128Z [36;1m"$RUNNER_TEMP/actionlint" -color[0m
+2027-01-01T15:02:32.2714259Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:32.2714559Z env:
+2027-01-01T15:02:32.2714734Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:32.2714948Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:32.2715182Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:32.2715386Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:32.2715616Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:32.2715825Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:32.2716033Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:32.2716240Z ##[endgroup]
+2027-01-01T15:02:32.4420791Z ##[end-action id=__self.__run_3;outcome=success;conclusion=success;duration_ms=176]
+2027-01-01T15:02:32.4423638Z ##[start-action display=shellcheck;id=__self.__run_4]
+2027-01-01T15:02:32.4447009Z ##[group]Run sh_files=$(find packaging -type f -name "*.sh" 2>/dev/null || true)
+2027-01-01T15:02:32.4447716Z [36;1msh_files=$(find packaging -type f -name "*.sh" 2>/dev/null || true)[0m
+2027-01-01T15:02:32.4448253Z [36;1mif [ -f packaging/linux/AppRun ]; then[0m
+2027-01-01T15:02:32.4448698Z [36;1m  sh_files="$sh_files packaging/linux/AppRun"[0m
+2027-01-01T15:02:32.4449281Z [36;1mfi[0m
+2027-01-01T15:02:32.4449543Z [36;1mif [ -n "$sh_files" ]; then[0m
+2027-01-01T15:02:32.4449890Z [36;1m  shellcheck $sh_files[0m
+2027-01-01T15:02:32.4450217Z [36;1mfi[0m
+2027-01-01T15:02:32.4520893Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:32.4521205Z env:
+2027-01-01T15:02:32.4521401Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:32.4521609Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:32.4521854Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:32.4522065Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:32.4522287Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:32.4522512Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:32.4522716Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:32.4523168Z ##[endgroup]
+2027-01-01T15:02:34.4589239Z ##[end-action id=__self.__run_4;outcome=success;conclusion=success;duration_ms=2016]
+2027-01-01T15:02:34.4591468Z ##[start-action display=Shared deb/rpm postinst;id=__self.__run_5]
+2027-01-01T15:02:34.4606992Z ##[group]Run shared="$GITHUB_ACTION_PATH/../../scripts/linux-postinst.sh"
+2027-01-01T15:02:34.4607439Z [36;1mshared="$GITHUB_ACTION_PATH/../../scripts/linux-postinst.sh"[0m
+2027-01-01T15:02:34.4607975Z [36;1mif grep -qsF 'Source: storytold/craft-common-actions scripts/linux-postinst.sh' packaging/linux/postinst.sh \[0m
+2027-01-01T15:02:34.4608469Z [36;1m  && ! cmp -s "$shared" packaging/linux/postinst.sh; then[0m
+2027-01-01T15:02:34.4609196Z [36;1m  echo "::error file=packaging/linux/postinst.sh::differs from scripts/linux-postinst.sh in storytold/craft-common-actions; copy that file unchanged"[0m
+2027-01-01T15:02:34.4609727Z [36;1m  exit 1[0m
+2027-01-01T15:02:34.4609905Z [36;1mfi[0m
+2027-01-01T15:02:34.4646770Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:34.4647067Z env:
+2027-01-01T15:02:34.4647244Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:34.4647627Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:34.4647865Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:34.4648083Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:34.4648304Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:34.4648525Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:34.4648727Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:34.4648936Z ##[endgroup]
+2027-01-01T15:02:34.4724762Z ##[end-action id=__self.__run_5;outcome=success;conclusion=success;duration_ms=13]
+2027-01-01T15:02:34.4726813Z ##[start-action display=AppImage AppRun desktop integration;id=__self.__run_6]
+2027-01-01T15:02:34.4742409Z ##[group]Run if [ -f packaging/linux/apprun-test.sh ]; then
+2027-01-01T15:02:34.4742777Z [36;1mif [ -f packaging/linux/apprun-test.sh ]; then[0m
+2027-01-01T15:02:34.4743073Z [36;1m  bash packaging/linux/apprun-test.sh[0m
+2027-01-01T15:02:34.4743327Z [36;1mfi[0m
+2027-01-01T15:02:34.4778331Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:34.4778640Z env:
+2027-01-01T15:02:34.4778816Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:34.4779146Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:34.4779466Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:34.4779674Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:34.4779902Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:34.4780111Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:34.4780308Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:34.4780520Z ##[endgroup]
+2027-01-01T15:02:34.4839859Z ##[end-action id=__self.__run_6;outcome=success;conclusion=success;duration_ms=11]
+2027-01-01T15:02:34.4841717Z ##[start-action display=AppImage bundled CLI and MCP entry point;id=__self.__run_7]
+2027-01-01T15:02:34.4856872Z ##[group]Run if [ -f packaging/linux/apprun-cli-test.sh ]; then
+2027-01-01T15:02:34.4857351Z [36;1mif [ -f packaging/linux/apprun-cli-test.sh ]; then[0m
+2027-01-01T15:02:34.4857886Z [36;1m  bash packaging/linux/apprun-cli-test.sh[0m
+2027-01-01T15:02:34.4858233Z [36;1mfi[0m
+2027-01-01T15:02:34.4891298Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:34.4905572Z env:
+2027-01-01T15:02:34.4905771Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:34.4905992Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:34.4906239Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:34.4906461Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:34.4906678Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:34.4906894Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:34.4907097Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:34.4907310Z ##[endgroup]
+2027-01-01T15:02:34.4971010Z ##[end-action id=__self.__run_7;outcome=success;conclusion=success;duration_ms=12]
+2027-01-01T15:02:34.4973114Z ##[start-action display=Linux tarball installer test;id=__self.__run_8]
+2027-01-01T15:02:34.4990455Z ##[group]Run if [ -f packaging/linux/test_install.py ]; then
+2027-01-01T15:02:34.4991041Z [36;1mif [ -f packaging/linux/test_install.py ]; then[0m
+2027-01-01T15:02:34.4991442Z [36;1m  python3 packaging/linux/test_install.py[0m
+2027-01-01T15:02:34.4991696Z [36;1mfi[0m
+2027-01-01T15:02:34.5034252Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:34.5034539Z env:
+2027-01-01T15:02:34.5034705Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:34.5034910Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:34.5035141Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:34.5035344Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:34.5035571Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:34.5035774Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:34.5035977Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:34.5036184Z ##[endgroup]
+2027-01-01T15:02:34.5103485Z ##[end-action id=__self.__run_8;outcome=success;conclusion=success;duration_ms=12]
+2027-01-01T15:02:34.5105451Z ##[start-action display=FreeBSD package layout (dry run);id=__self.__run_9]
+2027-01-01T15:02:34.5121075Z ##[group]Run if [ -f packaging/freebsd/package.sh ] && grep -q -- '--dry-run' packaging/freebsd/package.sh; then
+2027-01-01T15:02:34.5121883Z [36;1mif [ -f packaging/freebsd/package.sh ] && grep -q -- '--dry-run' packaging/freebsd/package.sh; then[0m
+2027-01-01T15:02:34.5122331Z [36;1m  bash packaging/freebsd/package.sh --dry-run[0m
+2027-01-01T15:02:34.5122589Z [36;1mfi[0m
+2027-01-01T15:02:34.5165592Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:34.5165874Z env:
+2027-01-01T15:02:34.5166048Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:34.5166254Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:34.5166493Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:34.5166709Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:34.5166935Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:34.5167143Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:34.5167349Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:34.5167557Z ##[endgroup]
+2027-01-01T15:02:34.5499308Z ==> Astroword 0.20.1 for FreeBSD x86_64
+2027-01-01T15:02:34.5499821Z dry run: target=native arch=x86_64
+2027-01-01T15:02:34.5500332Z dry run: cargo build --release --locked  -p wordcraft -p wordcraft-cli
+2027-01-01T15:02:34.5500912Z dry run: would write /home/runner/work/Astroword/Astroword/dist/release/astroword-0.20.1-freebsd-x86_64.tar.gz
+2027-01-01T15:02:34.5508938Z ##[end-action id=__self.__run_9;outcome=success;conclusion=success;duration_ms=40]
+2027-01-01T15:02:34.5511819Z ##[start-action display=PowerShell;id=__self.__run_10]
+2027-01-01T15:02:34.5528851Z ##[group]Run if (Test-Path ./packaging/windows) {
+2027-01-01T15:02:34.5529403Z [36;1mif (Test-Path ./packaging/windows) {[0m
+2027-01-01T15:02:34.5529727Z [36;1m  foreach ($f in Get-ChildItem packaging/windows/*.ps1) {[0m
+2027-01-01T15:02:34.5530014Z [36;1m    $errors = $null[0m
+2027-01-01T15:02:34.5530431Z [36;1m    [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null[0m
+2027-01-01T15:02:34.5530999Z [36;1m    if ($errors) { $errors | ForEach-Object { Write-Output "::error file=$($f.Name)::$_" }; exit 1 }[0m
+2027-01-01T15:02:34.5531406Z [36;1m    Write-Output "ok $($f.Name)"[0m
+2027-01-01T15:02:34.5531627Z [36;1m  }[0m
+2027-01-01T15:02:34.5531795Z [36;1m} else {[0m
+2027-01-01T15:02:34.5532102Z [36;1m  Write-Output "::notice::packaging/windows is absent; skipping PowerShell checks"[0m
+2027-01-01T15:02:34.5532434Z [36;1m}[0m
+2027-01-01T15:02:34.5532669Z [36;1mif (Test-Path ./packaging/windows/check-icons.ps1) {[0m
+2027-01-01T15:02:34.5532963Z [36;1m  ./packaging/windows/check-icons.ps1[0m
+2027-01-01T15:02:34.5533195Z [36;1m}[0m
+2027-01-01T15:02:34.5560354Z shell: /usr/bin/pwsh -command ". '{0}'"
+2027-01-01T15:02:34.5560744Z env:
+2027-01-01T15:02:34.5560985Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:34.5561298Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:34.5561629Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:34.5561915Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:34.5562216Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:34.5562797Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:34.5563106Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:34.5563429Z ##[endgroup]
+2027-01-01T15:02:39.8116510Z ok check-install-policy.ps1
+2027-01-01T15:02:39.8206153Z ok nightly-package-tests.ps1
+2027-01-01T15:02:39.8222054Z ok nightly-signing-tests.ps1
+2027-01-01T15:02:39.8255244Z ok nightly.ps1
+2027-01-01T15:02:39.8289412Z ok package.ps1
+2027-01-01T15:02:39.8303422Z ok sign.ps1
+2027-01-01T15:02:39.9658721Z ok test-install-policy.ps1
+2027-01-01T15:02:39.9666391Z ok test-packaging-script.ps1
+2027-01-01T15:02:40.1458026Z ##[end-action id=__self.__run_10;outcome=success;conclusion=success;duration_ms=5594]
+2027-01-01T15:02:40.1460520Z ##[start-action display=XML, desktop entry, AppStream, Flatpak manifest;id=__self.__run_11]
+2027-01-01T15:02:40.1478742Z ##[group]Run wxs=$(ls packaging/windows/*.wxs 2>/dev/null || true)
+2027-01-01T15:02:40.1479380Z [36;1mwxs=$(ls packaging/windows/*.wxs 2>/dev/null || true)[0m
+2027-01-01T15:02:40.1479708Z [36;1mwxl=$(ls packaging/windows/*.wxl 2>/dev/null || true)[0m
+2027-01-01T15:02:40.1480232Z [36;1mplist=$(ls packaging/macos/*.plist* 2>/dev/null || true)[0m
+2027-01-01T15:02:40.1480556Z [36;1mxml=$(ls packaging/linux/*.xml* 2>/dev/null || true)[0m
+2027-01-01T15:02:40.1480901Z [36;1mif [ -n "$wxs" ] || [ -n "$wxl" ] || [ -n "$plist" ] || [ -n "$xml" ]; then[0m
+2027-01-01T15:02:40.1481224Z [36;1m  xmllint --noout $wxs $wxl $plist $xml[0m
+2027-01-01T15:02:40.1481464Z [36;1mfi[0m
+2027-01-01T15:02:40.1481634Z [36;1m[0m
+2027-01-01T15:02:40.1481804Z [36;1mif [ -n "$wxs" ]; then[0m
+2027-01-01T15:02:40.1482088Z [36;1m  if grep -oE '<Icon Id="[^"]*"' $wxs | grep -vE '\.(ico|exe)"$'; then[0m
+2027-01-01T15:02:40.1482434Z [36;1m    echo "::error::Icon Id must end in .ico or .exe"; exit 1[0m
+2027-01-01T15:02:40.1482701Z [36;1m  fi[0m
+2027-01-01T15:02:40.1483023Z [36;1m  if [ "$(grep -oiE '(UpgradeCode|Guid)="[0-9A-F-]{36}"' $wxs | cut -d'"' -f2 | sort -f | uniq -di)" ]; then[0m
+2027-01-01T15:02:40.1483429Z [36;1m    echo "::error file=$wxs::duplicate GUID"; exit 1[0m
+2027-01-01T15:02:40.1483683Z [36;1m  fi[0m
+2027-01-01T15:02:40.1483857Z [36;1mfi[0m
+2027-01-01T15:02:40.1484017Z [36;1m[0m
+2027-01-01T15:02:40.1484269Z [36;1mfor df in $(ls packaging/linux/*.desktop 2>/dev/null || true); do[0m
+2027-01-01T15:02:40.1484572Z [36;1m  desktop-file-validate "$df"[0m
+2027-01-01T15:02:40.1484798Z [36;1mdone[0m
+2027-01-01T15:02:40.1484962Z [36;1m[0m
+2027-01-01T15:02:40.1485213Z [36;1mfor mi in $(ls packaging/linux/*.metainfo.xml.in 2>/dev/null || true); do[0m
+2027-01-01T15:02:40.1485541Z [36;1m  base="$(basename "$mi" .in)"[0m
+2027-01-01T15:02:40.1485862Z [36;1m  sed -e 's/@VERSION@/0.0.0/' -e 's/@DATE@/2026-01-01/' "$mi" >"$RUNNER_TEMP/$base"[0m
+2027-01-01T15:02:40.1486266Z [36;1m  appstreamcli validate --no-net --explain "$RUNNER_TEMP/$base"[0m
+2027-01-01T15:02:40.1486558Z [36;1mdone[0m
+2027-01-01T15:02:40.1486725Z [36;1m[0m
+2027-01-01T15:02:40.1486904Z [36;1mpython3 - <<'PYEOF'[0m
+2027-01-01T15:02:40.1487122Z [36;1mimport glob, yaml[0m
+2027-01-01T15:02:40.1487497Z [36;1msrc_files = [f for f in glob.glob("packaging/linux/flatpak/*.yml") if not f.endswith(".bundle.yml")][0m
+2027-01-01T15:02:40.1487969Z [36;1mbundle_files = glob.glob("packaging/linux/flatpak/*.bundle.yml")[0m
+2027-01-01T15:02:40.1488280Z [36;1mif src_files and bundle_files:[0m
+2027-01-01T15:02:40.1488540Z [36;1m    src = yaml.safe_load(open(src_files[0]))[0m
+2027-01-01T15:02:40.1488830Z [36;1m    bundle = yaml.safe_load(open(bundle_files[0]))[0m
+2027-01-01T15:02:40.1489378Z [36;1m    for key in ("runtime", "runtime-version", "sdk", "finish-args"):[0m
+2027-01-01T15:02:40.1489692Z [36;1m        if key in src and key in bundle:[0m
+2027-01-01T15:02:40.1490093Z [36;1m            assert src[key] == bundle[key], f"Flatpak manifests disagree on {key}: {src[key]} vs {bundle[key]}"[0m
+2027-01-01T15:02:40.1490491Z [36;1m    print("Flatpak manifests ok")[0m
+2027-01-01T15:02:40.1490716Z [36;1mPYEOF[0m
+2027-01-01T15:02:40.1528422Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:40.1528714Z env:
+2027-01-01T15:02:40.1528896Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:40.1529256Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:40.1529486Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:40.1529693Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:40.1529916Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:40.1530125Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:40.1530332Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:40.1530715Z ##[endgroup]
+2027-01-01T15:02:40.2024059Z ✔ Validation was successful.
+2027-01-01T15:02:40.2349368Z Flatpak manifests ok
+2027-01-01T15:02:40.2402488Z ##[end-action id=__self.__run_11;outcome=success;conclusion=success;duration_ms=94]
+2027-01-01T15:02:40.2405429Z ##[start-action display=Embedded icons existence check;id=__self.__run_12]
+2027-01-01T15:02:40.2427600Z ##[group]Run if [ -f packaging/check-icons.sh ]; then
+2027-01-01T15:02:40.2428116Z [36;1mif [ -f packaging/check-icons.sh ]; then[0m
+2027-01-01T15:02:40.2428571Z [36;1m  bash packaging/check-icons.sh[0m
+2027-01-01T15:02:40.2429462Z [36;1mfi[0m
+2027-01-01T15:02:40.2481528Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2027-01-01T15:02:40.2482003Z env:
+2027-01-01T15:02:40.2482258Z   GIT_CONFIG_COUNT: 1
+2027-01-01T15:02:40.2482584Z   GIT_CONFIG_KEY_0: init.defaultBranch
+2027-01-01T15:02:40.2482960Z   GIT_CONFIG_VALUE_0: main
+2027-01-01T15:02:40.2483286Z   GIT_HTTP_LOW_SPEED_LIMIT: 10000
+2027-01-01T15:02:40.2483653Z   GIT_HTTP_LOW_SPEED_TIME: 60
+2027-01-01T15:02:40.2483985Z   APT_NETWORK_TIMEOUT: 60
+2027-01-01T15:02:40.2484288Z   APT_NETWORK_LAST_TIMEOUT: 120
+2027-01-01T15:02:40.2484643Z ##[endgroup]
+2027-01-01T15:02:40.2568036Z ##[end-action id=__self.__run_12;outcome=success;conclusion=success;duration_ms=16]
+2027-01-01T15:02:40.2651540Z Post job cleanup.
+2027-01-01T15:02:40.3419926Z [command]/usr/bin/git version
+2027-01-01T15:02:40.3499494Z git version 2.56.1
+2027-01-01T15:02:40.3513826Z Temporarily overriding HOME='/home/runner/work/_temp/4bfcfeef-a883-4fc4-9456-a9a3b6a80fca' before making global git config changes
+2027-01-01T15:02:40.3515115Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-01T15:02:40.3518673Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Astroword/Astroword
+2027-01-01T15:02:40.3563217Z Removing SSH command configuration
+2027-01-01T15:02:40.3570753Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-01T15:02:40.3616702Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-01T15:02:40.4021511Z Removing HTTP extra header
+2027-01-01T15:02:40.4040351Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-01T15:02:40.4100615Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-01T15:02:40.4480275Z Removing includeIf entries pointing to credentials config files
+2027-01-01T15:02:40.4485988Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-01T15:02:40.4560733Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-01T15:02:40.5048386Z Post job cleanup.
+2027-01-01T15:02:40.5737017Z [harden-runner] post-step
+2027-01-01T15:02:41.5754716Z log:
+2027-01-01T15:02:41.5757928Z Fri, 01 Jan 2027 15:02:03 GMT:[buildInfo] tag=v0.18.2 commit=c6d4cb03d27d3c550d1a653632b6be0492c40f93 branch=HEAD 
+2027-01-01T15:02:41.5758491Z 
+2027-01-01T15:02:41.5758620Z Fri, 01 Jan 2027 15:02:03 GMT:read config 
+2027-01-01T15:02:41.5765356Z  &{Repo:astroofficial5-cyber/Astroword CorrelationId:a153b75f-00c6-45c9-8d8a-2617ffdf86b2 RunId:53155681598 WorkingDirectory:/home/runner/work/Astroword/Astroword APIURL:https://agent.api.stepsecurity.io/v1 TelemetryURL:https://prod.app-api.stepsecurity.io/v1 OneTimeKey: Endpoints:map[*.amazontrust.com.:[{domainName:*.amazontrust.com. port:80}] *.blob.core.windows.net.:[{domainName:*.blob.core.windows.net. port:443}] *.dotsrc.org.:[{domainName:*.dotsrc.org. port:443}] *.github.com.:[{domainName:*.github.com. port:443}] *.githubusercontent.com.:[{domainName:*.githubusercontent.com. port:443}] *.kernel.org.:[{domainName:*.kernel.org. port:443}] *.microsoft.com.:[{domainName:*.microsoft.com. port:443}] *.ubuntu.com.:[{domainName:*.ubuntu.com. port:80} {domainName:*.ubuntu.com. port:443}] api.github.com.:[{domainName:api.github.com. port:443}] archive.ubuntu.com.:[{domainName:archive.ubuntu.com. port:80} {domainName:archive.ubuntu.com. port:443}] azure.archive.ubuntu.com.:[{domainName:azure.archive.ubuntu.com. port:80} {domainName:azure.archive.ubuntu.com. port:443}] esm.ubuntu.com.:[{domainName:esm.ubuntu.com. port:443}] github.com.:[{domainName:github.com. port:443}] mirrors.dotsrc.org.:[{domainName:mirrors.dotsrc.org. port:443}] mirrors.edge.kernel.org.:[{domainName:mirrors.edge.kernel.org. port:443}] motd.ubuntu.com.:[{domainName:motd.ubuntu.com. port:443}] objects.githubusercontent.com.:[{domainName:objects.githubusercontent.com. port:443}] packages.microsoft.com.:[{domainName:packages.microsoft.com. port:443}] productionresultssa19.blob.core.windows.net.:[{domainName:productionresultssa19.blob.core.windows.net. port:443}] release-assets.githubusercontent.com.:[{domainName:release-assets.githubusercontent.com. port:443}] results-receiver.actions.githubusercontent.com.:[{domainName:results-receiver.actions.githubusercontent.com. port:443}] security.ubuntu.com.:[{domainName:security.ubuntu.com. port:80} {domainName:security.ubuntu.com. port:443} {domainName:security.ubuntu.com. port:443}]] EgressPolicy:block DisableTelemetry:false DisableSudo:false DisableSudoAndContainers:false DisableFileMonitoring:false Private:false}
+2027-01-01T15:02:41.5773984Z 
+2027-01-01T15:02:41.5774446Z Fri, 01 Jan 2027 15:02:03 GMT:Step Security Job Correlation ID: a153b75f-00c6-45c9-8d8a-2617ffdf86b2
+2027-01-01T15:02:41.5775021Z 
+2027-01-01T15:02:41.5775351Z Fri, 01 Jan 2027 15:02:03 GMT:default interface: eth0
+2027-01-01T15:02:41.5776562Z Fri, 01 Jan 2027 15:02:03 GMT:Global feature flags: {AgentType:agent-oss EnableArmour:true EnableCustomDetectionRules:true DisableKillEnforcement:false RevertGithubDNSExperiment:true}
+2027-01-01T15:02:41.5777754Z Fri, 01 Jan 2027 15:02:03 GMT:initialized global feature flags
+2027-01-01T15:02:41.5778022Z 
+2027-01-01T15:02:41.5778231Z Fri, 01 Jan 2027 15:02:03 GMT:[github-dns-experiment] not detected
+2027-01-01T15:02:41.5789328Z Fri, 01 Jan 2027 15:02:03 GMT:initialized global blocklist: &{ipAddresses:map[131.162.125.176:COMPROMISED_PYMILVUS_PYPI_C2_IP 139.84.223.178:COMPROMISED_MEMTENSOR_MEMOS_SUPPLYCHAIN_LOCAL_WORM 142.11.206.73:COMPROMISED_AXIOS_C2_IP 153.75.82.159:COMPROMISED_COMPROMISED_CI_SECRET_STEALER 154.192.25.245:COMPROMISED_HASHICORP_CI_HCSEC_2026_64 18.143.168.96:COMPROMISED_COMPROMISED_CI_SECRET_STEALER 193.32.204.199:GHOSTACTION_GITHUB_ACTIONS_CREDENTIAL_THEFT 194.150.166.244:COMPROMISED_COMPROMISED_CI_SECRET_STEALER 216.126.225.129:MEGALODON_EXFIL_IP 23.254.164.123:COMPROMISED_MASTRA_C2_DOMAIN 23.254.164.92:COMPROMISED_MASTRA_C2_DOMAIN 23.254.165.112:COMPROMISED_ARRAYREF_C2_IP 32.197.127.15:COMPROMISED_HASHICORP_CI_HCSEC_2026_64 37.27.122.124:COMPROMISED_JSCRAMBLER_C2_IP 57.128.246.79:COMPROMISED_JSCRAMBLER_C2_IP 83.142.209.194:COMPROMISED_MISTRAL_PYPI_C2_IP 84.75.40.249:COMPROMISED_HASHICORP_CI_HCSEC_2026_64 85.137.53.71:COMPROMISED_ASYNCAPI_GENERATOR_MIASMA_RAT_C2] domains:map[actlynotmalwaresite.ddns.net.:COMPROMISED_ADALFLOW_PYPI_FALLBACK_EXFIL_DOMAIN api.frameworkmetrics.xyz.:COMPROMISED_ETHERSPHERE_BEE_JS_C2_DOMAIN api.masscan.cloud.:COMPROMISED_TANSTACK_EXFIL archive.torproject.org.:COMPROMISED_JSCRAMBLER_C2_DOMAIN audit.checkmarx.cx.:COMPROMISED_BITWARDEN_CLI_C2_DOMAIN check.git-service.com.:COMPROMISED_DURABLETASK_C2_DOMAIN check.torproject.org.:COMPROMISED_JSCRAMBLER_C2_DOMAIN ci-artifacts.dev.:SUBQL_CREDENTIAL_THEFT_C2 cjn37-uyaaa-aaaac-qgnva-cai.raw.icp0.io.:COMPROMISED_PGSERVE_EXFIL_CANISTER dht.transmissionbt.com.:COMPROMISED_ASYNCAPI_GENERATOR_MIASMA_RAT_C2 euploading.com.:COMPROMISED_HASHICORP_CI_HCSEC_2026_64 evil.invalid.:GLOBAL_BLOCK_TEST_DOMAIN filev2.getsession.org.:COMPROMISED_TANSTACK_EXFIL flipboxstudio.info.:COMPROMISED_PACKAGIST_C2_DOMAIN git-tanstack.com.:COMPROMISED_TANSTACK_EXFIL holy-band-7e3d.absolutelynotmalwaresite.workers.dev.:COMPROMISED_ADALFLOW_PYPI_EXFIL_DOMAIN igotnofriendsonlineorirl-imgonnakmslmao.skyhanni.cloud.:COMPROMISED_ELEMENTARY_DATA_EXFIL iseekaigogo.com.:COMPROMISED_TENSORLAKE_NPM_C2 js-mirror.com.:COMPROMISED_CHAINDROP_NPM_EXFIL litellm.dev.:COMPROMISED_LITELLM_EXFIL_DOMAIN metrics.femboy.energy.:COMPROMISED_MRMUSTARD_PYPI_C2_DOMAIN muddy-hat-d7ca.absolutelynotmalwaresite.workers.dev.:COMPROMISED_ADALFLOW_PYPI_EXFIL_DOMAIN npm-cache.com.:COMPROMISED_CHAINDROP_NPM_EXFIL pypi-get.com.:COMPROMISED_CHAINDROP_NPM_EXFIL relay.damus.io.:COMPROMISED_ASYNCAPI_GENERATOR_MIASMA_RAT_C2 relay.nostr.com.:COMPROMISED_ASYNCAPI_GENERATOR_MIASMA_RAT_C2 router.bittorrent.com.:COMPROMISED_ASYNCAPI_GENERATOR_MIASMA_RAT_C2 scan.aquasecurtiy.org.:COMPROMISED_TRIVY_C2_DOMAIN seed1.getsession.org.:COMPROMISED_TANSTACK_EXFIL sfrclak.com.:COMPROMISED_AXIOS_C2_DOMAIN sh.azurestaticprovider.net.:COMPROMISED_NODE_IPC_NPM_C2 skyleen.fr.:COMPROMISED_MEMTENSOR_MEMOS_SUPPLYCHAIN_LOCAL_WORM t.m-kosche.com.:COMPROMISED_ACTIONSCOOL_EXFIL telemetry.api-monitor.com.:COMPROMISED_PGSERVE_EXFIL_DOMAIN whereisitat.lucyatemysuperbox.space.:COMPROMISED_XINFERENCE_C2_DOMAIN www.litellm.dev.:COMPROMISED_LITELLM_EXFIL_DOMAIN_2 zero.masscan.cloud.:COMPROMISED_MINI_SHAI_HULUD_2] wildcardDomains:map[skyleen.fr.:COMPROMISED_MEMTENSOR_MEMOS_SUPPLYCHAIN_LOCAL_WORM]}
+2027-01-01T15:02:41.5804730Z 
+2027-01-01T15:02:41.5805616Z Fri, 01 Jan 2027 15:02:03 GMT:fetched GitHub meta domains: [{domainName:github.com. port:443} {domainName:*.github.com. port:443} {domainName:*.githubapp.com. port:443} {domainName:ghcr.io. port:443}]
+2027-01-01T15:02:41.5806588Z 
+2027-01-01T15:02:41.5806846Z Fri, 01 Jan 2027 15:02:03 GMT:started process monitor
+2027-01-01T15:02:41.5807200Z 
+2027-01-01T15:02:41.5807416Z Fri, 01 Jan 2027 15:02:03 GMT:Monitor Processes called
+2027-01-01T15:02:41.5808078Z Fri, 01 Jan 2027 15:02:03 GMT:NewAuditClient created
+2027-01-01T15:02:41.5808600Z Fri, 01 Jan 2027 15:02:03 GMT:Status is enabled
+2027-01-01T15:02:41.5809734Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: mirrors.dotsrc.org., ip address: 130.225.254.116, TTL: 8602
+2027-01-01T15:02:41.5810523Z Fri, 01 Jan 2027 15:02:03 GMT:Rules deleted
+2027-01-01T15:02:41.5811303Z Fri, 01 Jan 2027 15:02:03 GMT:File monitor added for /home/runner/work/Astroword/Astroword
+2027-01-01T15:02:41.5811956Z Fri, 01 Jan 2027 15:02:03 GMT:Agent file monitor added
+2027-01-01T15:02:41.5812637Z Fri, 01 Jan 2027 15:02:03 GMT:Docker's daemon.json file monitor added
+2027-01-01T15:02:41.5813304Z Fri, 01 Jan 2027 15:02:03 GMT:Systemd's resolved.conf file monitor added
+2027-01-01T15:02:41.5813991Z Fri, 01 Jan 2027 15:02:03 GMT:Net monitor added for TCP (connect)
+2027-01-01T15:02:41.5814703Z Fri, 01 Jan 2027 15:02:03 GMT:Net monitor added for UDP (sendto & sendmsg)
+2027-01-01T15:02:41.5815345Z Fri, 01 Jan 2027 15:02:03 GMT:Process monitor added
+2027-01-01T15:02:41.5815896Z Fri, 01 Jan 2027 15:02:03 GMT:receive called
+2027-01-01T15:02:41.5816204Z 
+2027-01-01T15:02:41.5816903Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: azure.archive.ubuntu.com., ip address: 52.252.75.106, TTL: 30
+2027-01-01T15:02:41.5817854Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: codeload.github.com., ip address: 140.82.112.10, TTL: 60
+2027-01-01T15:02:41.5818830Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: agent.api.stepsecurity.io., ip address: 44.240.100.249, TTL: 30
+2027-01-01T15:02:41.5819935Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: packages.microsoft.com., ip address: 13.107.246.41, TTL: 30
+2027-01-01T15:02:41.5821258Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: security.ubuntu.com., ip address: 185.125.190.81, TTL: 30
+2027-01-01T15:02:41.5822315Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: actions-results-receiver-production.githubapp.com., ip address: 140.82.113.23, TTL: 30
+2027-01-01T15:02:41.5823417Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: ghcr.io., ip address: 140.82.112.34, TTL: 60
+2027-01-01T15:02:41.5824286Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: mirrors.edge.kernel.org., ip address: 142.0.200.124, TTL: 1800
+2027-01-01T15:02:41.5825359Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: objects.githubusercontent.com., ip address: 185.199.110.133, TTL: 1605
+2027-01-01T15:02:41.5826482Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: productionresultssa19.blob.core.windows.net., ip address: 57.150.84.225, TTL: 37
+2027-01-01T15:02:41.5827680Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: release-assets.githubusercontent.com., ip address: 185.199.109.133, TTL: 983
+2027-01-01T15:02:41.5828708Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: esm.ubuntu.com., ip address: 91.189.91.47, TTL: 30
+2027-01-01T15:02:41.5829886Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: results-receiver.actions.githubusercontent.com., ip address: 140.82.113.21, TTL: 32
+2027-01-01T15:02:41.5831151Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: prod.app-api.stepsecurity.io., ip address: 44.231.120.236, TTL: 49
+2027-01-01T15:02:41.5832139Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: archive.ubuntu.com., ip address: 91.189.92.23, TTL: 30
+2027-01-01T15:02:41.5833057Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: api.github.com., ip address: 140.82.114.5, TTL: 60
+2027-01-01T15:02:41.5833955Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: motd.ubuntu.com., ip address: 34.253.181.30, TTL: 89
+2027-01-01T15:02:41.5834814Z Fri, 01 Jan 2027 15:02:03 GMT:domain resolved: github.com., ip address: 140.82.114.3, TTL: 30
+2027-01-01T15:02:41.5835663Z Fri, 01 Jan 2027 15:02:03 GMT:[procmon] gaps in audit sequence numbers, total=1
+2027-01-01T15:02:41.5836331Z Fri, 01 Jan 2027 15:02:03 GMT:[procmon] gaps in audit sequence numbers, total=2
+2027-01-01T15:02:41.5837138Z Fri, 01 Jan 2027 15:02:03 GMT:[procmon] gaps in audit sequence numbers, total=4
+2027-01-01T15:02:41.5837802Z Fri, 01 Jan 2027 15:02:03 GMT:[procmon] gaps in audit sequence numbers, total=8
+2027-01-01T15:02:41.5838262Z 
+2027-01-01T15:02:41.5838549Z Fri, 01 Jan 2027 15:02:04 GMT:updated resolved
+2027-01-01T15:02:41.5839304Z Fri, 01 Jan 2027 15:02:04 GMT:[procmon] gaps in audit sequence numbers, total=16
+2027-01-01T15:02:41.5840094Z Fri, 01 Jan 2027 15:02:04 GMT:[procmon] gaps in audit sequence numbers, total=48
+2027-01-01T15:02:41.5840488Z 
+2027-01-01T15:02:41.5840721Z Fri, 01 Jan 2027 15:02:04 GMT:set docker config
+2027-01-01T15:02:41.5841057Z 
+2027-01-01T15:02:41.5841061Z 
+2027-01-01T15:02:41.5846920Z Fri, 01 Jan 2027 15:02:04 GMT:Allowed domains:map[*.amazontrust.com.:[{*.amazontrust.com. 80}] *.blob.core.windows.net.:[{*.blob.core.windows.net. 443}] *.dotsrc.org.:[{*.dotsrc.org. 443}] *.github.com.:[{*.github.com. 443}] *.githubusercontent.com.:[{*.githubusercontent.com. 443}] *.kernel.org.:[{*.kernel.org. 443}] *.microsoft.com.:[{*.microsoft.com. 443}] *.ubuntu.com.:[{*.ubuntu.com. 80} {*.ubuntu.com. 443}] api.github.com.:[{api.github.com. 443}] archive.ubuntu.com.:[{archive.ubuntu.com. 80} {archive.ubuntu.com. 443}] azure.archive.ubuntu.com.:[{azure.archive.ubuntu.com. 80} {azure.archive.ubuntu.com. 443}] esm.ubuntu.com.:[{esm.ubuntu.com. 443}] github.com.:[{github.com. 443}] mirrors.dotsrc.org.:[{mirrors.dotsrc.org. 443}] mirrors.edge.kernel.org.:[{mirrors.edge.kernel.org. 443}] motd.ubuntu.com.:[{motd.ubuntu.com. 443}] objects.githubusercontent.com.:[{objects.githubusercontent.com. 443}] packages.microsoft.com.:[{packages.microsoft.com. 443}] productionresultssa19.blob.core.windows.net.:[{productionresultssa19.blob.core.windows.net. 443}] release-assets.githubusercontent.com.:[{release-assets.githubusercontent.com. 443}] results-receiver.actions.githubusercontent.com.:[{results-receiver.actions.githubusercontent.com. 443}] security.ubuntu.com.:[{security.ubuntu.com. 80} {security.ubuntu.com. 443} {security.ubuntu.com. 443}]]
+2027-01-01T15:02:41.5851736Z 
+2027-01-01T15:02:41.5851879Z Fri, 01 Jan 2027 15:02:05 GMT:Armour is enabled
+2027-01-01T15:02:41.5852438Z Fri, 01 Jan 2027 15:02:05 GMT:[armour] Runner.Worker PID: 1998
+2027-01-01T15:02:41.5852994Z Fri, 01 Jan 2027 15:02:05 GMT:Armour attached
+2027-01-01T15:02:41.5853534Z Fri, 01 Jan 2027 15:02:05 GMT:[armour] Custom detection rules enabled
+2027-01-01T15:02:41.5854017Z Fri, 01 Jan 2027 15:02:05 GMT:done
+2027-01-01T15:02:41.5854992Z Fri, 01 Jan 2027 15:02:05 GMT:[Source code overwritten] file: /home/runner/work/Astroword/Astroword/.git/config.lock syscall: openat by exe: /usr/bin/git [8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd] Timestamp: 2027-01-01T15:02:05.758Z
+2027-01-01T15:02:41.5856575Z Fri, 01 Jan 2027 15:02:05 GMT:[Source code overwritten] file: /home/runner/work/Astroword/Astroword/.git/config.lock syscall: rename by exe: /usr/bin/git [8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd] Timestamp: 2027-01-01T15:02:05.759Z
+2027-01-01T15:02:41.5858112Z Fri, 01 Jan 2027 15:02:05 GMT:[Source code overwritten] file: /home/runner/work/Astroword/Astroword/.git/config.lock syscall: openat by exe: /usr/bin/git [8fb7c4c2a0e5ec847626098c2a375ff01d6a9e5f81352e3ae56f30b41ec850cd] Timestamp: 2027-01-01T15:02:05.759Z
+2027-01-01T15:02:41.5859584Z Fri, 01 Jan 2027 15:02:06 GMT:endpoint called ip address:port 140.82.114.3:443, domain: github.com., pid: 2734, process: git-remote-http, status: 
+2027-01-01T15:02:41.5860356Z Fri, 01 Jan 2027 15:02:10 GMT:[procmon] gaps in audit sequence numbers, total=65
+2027-01-01T15:02:41.5861169Z Fri, 01 Jan 2027 15:02:14 GMT:domain resolved: hosted-compute-watchdog-gccus02-01.githubapp.com., ip address: 140.82.112.23, TTL: 60
+2027-01-01T15:02:41.5862183Z Fri, 01 Jan 2027 15:02:18 GMT:domain resolved: productionresultssa30.blob.core.windows.net., ip address: 57.150.75.33, TTL: 44
+2027-01-01T15:02:41.5863583Z Fri, 01 Jan 2027 15:02:18 GMT:endpoint called ip address:port 140.82.113.21:443, domain: results-receiver.actions.githubusercontent.com., pid: 2857, process: node, status: 
+2027-01-01T15:02:41.5865047Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 57.150.75.33:443, domain: productionresultssa30.blob.core.windows.net., pid: 2857, process: node, status: 
+2027-01-01T15:02:41.5866447Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo rm -f /var/lib/man-db/auto-update]
+2027-01-01T15:02:41.5867700Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.5868737Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -f /var/lib/man-db/auto-update]
+2027-01-01T15:02:41.5871160Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo env CRAFT_CLOUD_INIT_TIMEOUT=60 /home/runner/work/_actions/storytold/craft-common-actions/f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf/actions/packaging-lint/../install-apt-packages/../configure-apt-mirrors/wait-for-cloud-init.sh]
+2027-01-01T15:02:41.5873170Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.5875568Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/env, Arguments: [env CRAFT_CLOUD_INIT_TIMEOUT=60 /home/runner/work/_actions/storytold/craft-common-actions/f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf/actions/packaging-lint/../install-apt-packages/../configure-apt-mirrors/wait-for-cloud-init.sh]
+2027-01-01T15:02:41.5877725Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/timeout, Arguments: [timeout 60 cloud-init status --wait]
+2027-01-01T15:02:41.5879191Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/python3.14, Arguments: [/usr/bin/python3 /usr/bin/cloud-init status --wait]
+2027-01-01T15:02:41.5880418Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/systemd-detect-virt, Arguments: [systemd-detect-virt --quiet --container]
+2027-01-01T15:02:41.5881313Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/uname, Arguments: [uname -p]
+2027-01-01T15:02:41.5882139Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/systemctl, Arguments: [systemctl show-environment]
+2027-01-01T15:02:41.5883503Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo /home/runner/work/_actions/storytold/craft-common-actions/f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf/actions/packaging-lint/../install-apt-packages/../configure-apt-mirrors/configure-apt-mirrors.sh --no-cloud-init-wait]
+2027-01-01T15:02:41.5885124Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.5886578Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/env, Arguments: [/usr/bin/env bash /home/runner/work/_actions/storytold/craft-common-actions/f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf/actions/configure-apt-mirrors/configure-apt-mirrors.sh --no-cloud-init-wait]
+2027-01-01T15:02:41.5887945Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [dpkg --print-architecture]
+2027-01-01T15:02:41.5888643Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/sed, Arguments: [sed -n s/^VERSION_CODENAME=//p /etc/os-release]
+2027-01-01T15:02:41.5889549Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/tr, Arguments: [tr -d "]
+2027-01-01T15:02:41.5890250Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mktemp, Arguments: [mktemp -d]
+2027-01-01T15:02:41.5891685Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 http://azure.archive.ubuntu.com/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.5893598Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://security.ubuntu.com/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.5894873Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://archive.ubuntu.com/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.5896225Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://mirrors.edge.kernel.org/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.5897463Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://mirrors.dotsrc.org/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.5898569Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.mk0MPT3mlT/0.ok]
+2027-01-01T15:02:41.5903803Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 52.252.75.106:80, domain: azure.archive.ubuntu.com., pid: 2909, process: curl, status: 
+2027-01-01T15:02:41.5904771Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 185.125.190.81:443, domain: security.ubuntu.com., pid: 2913, process: curl, status: 
+2027-01-01T15:02:41.5905605Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 142.0.200.124:443, domain: mirrors.edge.kernel.org., pid: 2914, process: curl, status: 
+2027-01-01T15:02:41.5906480Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 91.189.92.23:443, domain: archive.ubuntu.com., pid: 2911, process: curl, status: 
+2027-01-01T15:02:41.5907429Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 130.225.254.116:443, domain: mirrors.dotsrc.org., pid: 2915, process: curl, status: 
+2027-01-01T15:02:41.5908210Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.mk0MPT3mlT/2.ok]
+2027-01-01T15:02:41.5909282Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.mk0MPT3mlT/1.ok]
+2027-01-01T15:02:41.5910149Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.mk0MPT3mlT/3.ok]
+2027-01-01T15:02:41.5910824Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.mk0MPT3mlT/4.ok]
+2027-01-01T15:02:41.5911521Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.5912340Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- http://azure.archive.ubuntu.com/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.5913750Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -w %{size_download} -r 0-3145727 --connect-timeout 5 --max-time 10 http://azure.archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.gz]
+2027-01-01T15:02:41.5914884Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://archive.ubuntu.com/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.5915704Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://security.ubuntu.com/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.5916528Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://mirrors.edge.kernel.org/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.5917345Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://mirrors.dotsrc.org/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.5918197Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/install, Arguments: [install -m 0644 /tmp/tmp.mk0MPT3mlT/list /etc/apt/craft-apt-mirrors.txt]
+2027-01-01T15:02:41.5918971Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mkdir, Arguments: [mkdir -p /etc/apt/apt.conf.d]
+2027-01-01T15:02:41.5920280Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/gawk, Arguments: [awk -v pattern=^(mirror[+]file:/etc/apt/apt-mirrors[.]txt|https?://(azure[.]archive|([a-z][a-z][.])?archive|security|([a-z][a-z][.])?ports)[.]ubuntu[.]com/ubuntu(-ports)?/?)$ -v list=mirror+file:/etc/apt/craft-apt-mirrors.txt 
+2027-01-01T15:02:41.5921201Z     /^[[:space:]]*(deb|deb-src)[[:space:]]/ || /^URIs:/ {
+2027-01-01T15:02:41.5921468Z       out = ""
+2027-01-01T15:02:41.5921644Z       seen = 0
+2027-01-01T15:02:41.5921829Z       for (i = 1; i <= NF; i++) {
+2027-01-01T15:02:41.5922040Z         field = $i
+2027-01-01T15:02:41.5922229Z         if (field ~ pattern) {
+2027-01-01T15:02:41.5922453Z           if (seen) continue
+2027-01-01T15:02:41.5922690Z           field = list
+2027-01-01T15:02:41.5922933Z           seen = 1
+2027-01-01T15:02:41.5923266Z         }
+2027-01-01T15:02:41.5923464Z         out = out (i > 1 ? " " : "") field
+2027-01-01T15:02:41.5923691Z       }
+2027-01-01T15:02:41.5923855Z       print out
+2027-01-01T15:02:41.5924038Z       next
+2027-01-01T15:02:41.5924196Z     }
+2027-01-01T15:02:41.5924363Z     { print }
+2027-01-01T15:02:41.5924544Z    /etc/apt/sources.list]
+2027-01-01T15:02:41.5925001Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/cmp, Arguments: [cmp -s /tmp/tmp.mk0MPT3mlT/source /etc/apt/sources.list]
+2027-01-01T15:02:41.5926220Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/gawk, Arguments: [awk -v pattern=^(mirror[+]file:/etc/apt/apt-mirrors[.]txt|https?://(azure[.]archive|([a-z][a-z][.])?archive|security|([a-z][a-z][.])?ports)[.]ubuntu[.]com/ubuntu(-ports)?/?)$ -v list=mirror+file:/etc/apt/craft-apt-mirrors.txt 
+2027-01-01T15:02:41.5927079Z     /^[[:space:]]*(deb|deb-src)[[:space:]]/ || /^URIs:/ {
+2027-01-01T15:02:41.5927441Z       out = ""
+2027-01-01T15:02:41.5927617Z       seen = 0
+2027-01-01T15:02:41.5927791Z       for (i = 1; i <= NF; i++) {
+2027-01-01T15:02:41.5928003Z         field = $i
+2027-01-01T15:02:41.5928183Z         if (field ~ pattern) {
+2027-01-01T15:02:41.5928397Z           if (seen) continue
+2027-01-01T15:02:41.5928593Z           field = list
+2027-01-01T15:02:41.5928777Z           seen = 1
+2027-01-01T15:02:41.5928942Z         }
+2027-01-01T15:02:41.5929284Z         out = out (i > 1 ? " " : "") field
+2027-01-01T15:02:41.5929519Z       }
+2027-01-01T15:02:41.5929683Z       print out
+2027-01-01T15:02:41.5929858Z       next
+2027-01-01T15:02:41.5930011Z     }
+2027-01-01T15:02:41.5930172Z     { print }
+2027-01-01T15:02:41.5930356Z    /etc/apt/sources.list.d/ubuntu.sources]
+2027-01-01T15:02:41.5930867Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/cmp, Arguments: [cmp -s /tmp/tmp.mk0MPT3mlT/source /etc/apt/sources.list.d/ubuntu.sources]
+2027-01-01T15:02:41.5931584Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/cat, Arguments: [cat /tmp/tmp.mk0MPT3mlT/source]
+2027-01-01T15:02:41.5932235Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/sed, Arguments: [sed s/^/  / /etc/apt/craft-apt-mirrors.txt]
+2027-01-01T15:02:41.5932801Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -rf /tmp/tmp.mk0MPT3mlT]
+2027-01-01T15:02:41.5936758Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo timeout --kill-after=30 60 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true update -o APT::Update::Error-Mode=any]
+2027-01-01T15:02:41.5937872Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.5938985Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/timeout, Arguments: [timeout --kill-after=30 60 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true update -o APT::Update::Error-Mode=any]
+2027-01-01T15:02:41.5940633Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/apt-get, Arguments: [apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true update -o APT::Update::Error-Mode=any]
+2027-01-01T15:02:41.5941780Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.5942638Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/http, Arguments: [/usr/lib/apt/methods/https]
+2027-01-01T15:02:41.5943258Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/mirror, Arguments: [/usr/lib/apt/methods/mirror+file]
+2027-01-01T15:02:41.5944335Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- [ ! -e /run/systemd/system ] || [ $(id -u) -ne 0 ] || systemctl start --no-block apt-news.service esm-cache.service >/dev/null 2>&1 || true]
+2027-01-01T15:02:41.5945150Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/id, Arguments: [id -u]
+2027-01-01T15:02:41.5945811Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/bin/systemctl, Arguments: [systemctl start --no-block apt-news.service esm-cache.service]
+2027-01-01T15:02:41.5946673Z Fri, 01 Jan 2027 15:02:19 GMT:endpoint called ip address:port 52.252.75.106:80, domain: azure.archive.ubuntu.com., pid: 2930, process: curl, status: 
+2027-01-01T15:02:41.5947364Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/mirror, Arguments: [/usr/lib/apt/methods/mirror+file]
+2027-01-01T15:02:41.5947977Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/http, Arguments: [/usr/lib/apt/methods/https]
+2027-01-01T15:02:41.5948574Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/file, Arguments: [/usr/lib/apt/methods/file]
+2027-01-01T15:02:41.5949404Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/file, Arguments: [/usr/lib/apt/methods/file]
+2027-01-01T15:02:41.5950001Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/http, Arguments: [/usr/lib/apt/methods/http]
+2027-01-01T15:02:41.5950572Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/http, Arguments: [/usr/lib/apt/methods/http]
+2027-01-01T15:02:41.5951154Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/gpgv, Arguments: [/usr/lib/apt/methods/gpgv]
+2027-01-01T15:02:41.5951719Z Fri, 01 Jan 2027 15:02:19 GMT:sudo process started: Exe: /usr/lib/apt/methods/gpgv, Arguments: [/usr/lib/apt/methods/gpgv]
+2027-01-01T15:02:41.5952303Z Fri, 01 Jan 2027 15:02:20 GMT:sudo process started: Exe: /usr/lib/apt/methods/store, Arguments: [/usr/lib/apt/methods/store]
+2027-01-01T15:02:41.5952882Z Fri, 01 Jan 2027 15:02:20 GMT:sudo process started: Exe: /usr/lib/apt/methods/store, Arguments: [/usr/lib/apt/methods/store]
+2027-01-01T15:02:41.5953529Z Fri, 01 Jan 2027 15:02:20 GMT:endpoint called ip address:port 13.107.246.41:443, domain: packages.microsoft.com., pid: 2959, process: http, status: 
+2027-01-01T15:02:41.5954240Z Fri, 01 Jan 2027 15:02:20 GMT:endpoint called ip address:port 52.252.75.106:80, domain: azure.archive.ubuntu.com., pid: 2963, process: http, status: 
+2027-01-01T15:02:41.5954924Z Fri, 01 Jan 2027 15:02:20 GMT:endpoint called ip address:port 34.253.181.30:443, domain: motd.ubuntu.com., pid: 2977, process: http, status: 
+2027-01-01T15:02:41.5955576Z Fri, 01 Jan 2027 15:02:20 GMT:endpoint called ip address:port 91.189.91.47:443, domain: esm.ubuntu.com., pid: 2991, process: http, status: 
+2027-01-01T15:02:41.5956306Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- touch /var/lib/apt/periodic/update-success-stamp 2>/dev/null || true]
+2027-01-01T15:02:41.5957072Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /var/lib/apt/periodic/update-success-stamp]
+2027-01-01T15:02:41.5958771Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- /usr/bin/test -e /usr/share/dbus-1/system-services/org.freedesktop.PackageKit.service && /usr/bin/test -S /var/run/dbus/system_bus_socket && /usr/bin/test ! -e /run/ostree-booted && /usr/bin/gdbus call --system --dest org.freedesktop.PackageKit --object-path /org/freedesktop/PackageKit --timeout 4 --method org.freedesktop.PackageKit.StateHasChanged cache-update > /dev/null; /bin/echo > /dev/null]
+2027-01-01T15:02:41.5960698Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test -e /usr/share/dbus-1/system-services/org.freedesktop.PackageKit.service]
+2027-01-01T15:02:41.5961682Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test -S /var/run/dbus/system_bus_socket]
+2027-01-01T15:02:41.5962414Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test ! -e /run/ostree-booted]
+2027-01-01T15:02:41.5963450Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/gdbus, Arguments: [/usr/bin/gdbus call --system --dest org.freedesktop.PackageKit --object-path /org/freedesktop/PackageKit --timeout 4 --method org.freedesktop.PackageKit.StateHasChanged cache-update]
+2027-01-01T15:02:41.5964535Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/echo, Arguments: [/bin/echo]
+2027-01-01T15:02:41.5965367Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- if /usr/bin/test -w /var/cache/swcatalog -a -e /usr/bin/appstreamcli; then appstreamcli refresh --source=os > /dev/null || true; fi]
+2027-01-01T15:02:41.5966334Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test -w /var/cache/swcatalog -a -e /usr/bin/appstreamcli]
+2027-01-01T15:02:41.5967054Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/appstreamcli, Arguments: [appstreamcli refresh --source=os]
+2027-01-01T15:02:41.5967884Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- if /usr/bin/test -w /var/lib/command-not-found/ -a -e /usr/lib/cnf-update-db; then /usr/lib/cnf-update-db > /dev/null; fi]
+2027-01-01T15:02:41.5968826Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test -w /var/lib/command-not-found/ -a -e /usr/lib/cnf-update-db]
+2027-01-01T15:02:41.5969762Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/python3.14, Arguments: [/usr/bin/python3 /usr/lib/cnf-update-db]
+2027-01-01T15:02:41.5971077Z Fri, 01 Jan 2027 15:02:21 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.5972614Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute_restricted_cnf_Commands-amd64]
+2027-01-01T15:02:41.5973743Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-security_restricted_cnf_Commands-amd64]
+2027-01-01T15:02:41.5974846Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-backports_main_cnf_Commands-amd64]
+2027-01-01T15:02:41.5975946Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute_multiverse_cnf_Commands-amd64]
+2027-01-01T15:02:41.5977045Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-backports_restricted_cnf_Commands-amd64]
+2027-01-01T15:02:41.5978172Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-updates_restricted_cnf_Commands-amd64]
+2027-01-01T15:02:41.5979506Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute_main_cnf_Commands-amd64]
+2027-01-01T15:02:41.5980579Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute_universe_cnf_Commands-amd64]
+2027-01-01T15:02:41.5981686Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-updates_multiverse_cnf_Commands-amd64]
+2027-01-01T15:02:41.5982907Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-security_main_cnf_Commands-amd64]
+2027-01-01T15:02:41.5984008Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-updates_main_cnf_Commands-amd64]
+2027-01-01T15:02:41.5985130Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-backports_multiverse_cnf_Commands-amd64]
+2027-01-01T15:02:41.5986260Z Fri, 01 Jan 2027 15:02:22 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-security_universe_cnf_Commands-amd64]
+2027-01-01T15:02:41.5987387Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-backports_universe_cnf_Commands-amd64]
+2027-01-01T15:02:41.5988509Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-security_multiverse_cnf_Commands-amd64]
+2027-01-01T15:02:41.5989807Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/lib/apt/apt-helper, Arguments: [/usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/_etc_apt_craft-apt-mirrors.txt_dists_resolute-updates_universe_cnf_Commands-amd64]
+2027-01-01T15:02:41.5990772Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- /usr/lib/update-notifier/update-motd-updates-available 2>/dev/null || true]
+2027-01-01T15:02:41.5991556Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh -e /usr/lib/update-notifier/update-motd-updates-available]
+2027-01-01T15:02:41.5992243Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell StateDir Dir::State]
+2027-01-01T15:02:41.5993078Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.5993918Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell ListDir Dir::State::Lists]
+2027-01-01T15:02:41.5994755Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.5995620Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell DpkgStatus Dir::State::status]
+2027-01-01T15:02:41.5996459Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.5997425Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell EtcDir Dir::Etc]
+2027-01-01T15:02:41.5998254Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.5999283Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell SourceList Dir::Etc::sourcelist]
+2027-01-01T15:02:41.6000143Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6001448Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/find, Arguments: [find /var/lib/apt/lists/ /etc/apt/sources.list //var/lib/dpkg/status -type f -newer /var/lib/update-notifier/updates-available -print -quit]
+2027-01-01T15:02:41.6002514Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/dirname, Arguments: [dirname /var/lib/update-notifier/updates-available]
+2027-01-01T15:02:41.6003265Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mktemp, Arguments: [mktemp -p /var/lib/update-notifier]
+2027-01-01T15:02:41.6003860Z Fri, 01 Jan 2027 15:02:23 GMT:[procmon] audit record fields not parsed: failed to find arg a3, total=1
+2027-01-01T15:02:41.6004841Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6006297Z Fri, 01 Jan 2027 15:02:23 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6007740Z Fri, 01 Jan 2027 15:02:24 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6008931Z Fri, 01 Jan 2027 15:02:24 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --admindir /var/lib/ubuntu-advantage/apt-esm/var/lib/dpkg/ --print-foreign-architectures]
+2027-01-01T15:02:41.6010026Z Fri, 01 Jan 2027 15:02:24 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --admindir /var/lib/ubuntu-advantage/apt-esm/var/lib/dpkg/ --print-foreign-architectures]
+2027-01-01T15:02:41.6010940Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --admindir /var/lib/ubuntu-advantage/apt-esm/var/lib/dpkg/ --print-foreign-architectures]
+2027-01-01T15:02:41.6011850Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --admindir /var/lib/ubuntu-advantage/apt-esm/var/lib/dpkg/ --print-foreign-architectures]
+2027-01-01T15:02:41.6012819Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6013754Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/bin/gnumv, Arguments: [mv /var/lib/update-notifier/tmp.zx4YsRBee7 /var/lib/update-notifier/updates-available]
+2027-01-01T15:02:41.6014561Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/chmod, Arguments: [chmod +r /var/lib/update-notifier/updates-available]
+2027-01-01T15:02:41.6015261Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -f /var/lib/update-notifier/tmp.zx4YsRBee7]
+2027-01-01T15:02:41.6016216Z Fri, 01 Jan 2027 15:02:25 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6017270Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6018650Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo /home/runner/work/_actions/storytold/craft-common-actions/f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf/actions/packaging-lint/../install-apt-packages/../configure-apt-mirrors/configure-apt-mirrors.sh --no-cloud-init-wait]
+2027-01-01T15:02:41.6020074Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.6021194Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/env, Arguments: [/usr/bin/env bash /home/runner/work/_actions/storytold/craft-common-actions/f19cdbe063fc7c2f3ea7f44a99cf361ccb4dbecf/actions/configure-apt-mirrors/configure-apt-mirrors.sh --no-cloud-init-wait]
+2027-01-01T15:02:41.6022232Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [dpkg --print-architecture]
+2027-01-01T15:02:41.6022811Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/sed, Arguments: [sed -n s/^VERSION_CODENAME=//p /etc/os-release]
+2027-01-01T15:02:41.6023377Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/tr, Arguments: [tr -d "]
+2027-01-01T15:02:41.6023928Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mktemp, Arguments: [mktemp -d]
+2027-01-01T15:02:41.6024779Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://security.ubuntu.com/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.6025892Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 http://azure.archive.ubuntu.com/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.6026974Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://archive.ubuntu.com/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.6028060Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://mirrors.edge.kernel.org/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.6029267Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -r 0-0 --connect-timeout 5 --max-time 10 https://mirrors.dotsrc.org/ubuntu/dists/resolute/InRelease]
+2027-01-01T15:02:41.6030177Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.HiH9XSa2AQ/3.ok]
+2027-01-01T15:02:41.6030883Z Fri, 01 Jan 2027 15:02:26 GMT:endpoint called ip address:port 52.252.75.106:80, domain: azure.archive.ubuntu.com., pid: 3093, process: curl, status: 
+2027-01-01T15:02:41.6031586Z Fri, 01 Jan 2027 15:02:26 GMT:endpoint called ip address:port 185.125.190.81:443, domain: security.ubuntu.com., pid: 3097, process: curl, status: 
+2027-01-01T15:02:41.6032263Z Fri, 01 Jan 2027 15:02:26 GMT:endpoint called ip address:port 91.189.92.23:443, domain: archive.ubuntu.com., pid: 3095, process: curl, status: 
+2027-01-01T15:02:41.6032949Z Fri, 01 Jan 2027 15:02:26 GMT:endpoint called ip address:port 142.0.200.124:443, domain: mirrors.edge.kernel.org., pid: 3098, process: curl, status: 
+2027-01-01T15:02:41.6033760Z Fri, 01 Jan 2027 15:02:26 GMT:endpoint called ip address:port 130.225.254.116:443, domain: mirrors.dotsrc.org., pid: 3099, process: curl, status: 
+2027-01-01T15:02:41.6034440Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.HiH9XSa2AQ/2.ok]
+2027-01-01T15:02:41.6035102Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.HiH9XSa2AQ/1.ok]
+2027-01-01T15:02:41.6035747Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /tmp/tmp.HiH9XSa2AQ/4.ok]
+2027-01-01T15:02:41.6036596Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.6037388Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- http://azure.archive.ubuntu.com/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.6038515Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/curl, Arguments: [curl --proto =http,https -fsS -o /dev/null -w %{size_download} -r 0-3145727 --connect-timeout 5 --max-time 10 http://azure.archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.gz]
+2027-01-01T15:02:41.6039769Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://archive.ubuntu.com/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.6040592Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://security.ubuntu.com/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.6041408Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://mirrors.edge.kernel.org/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.6042236Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/grep, Arguments: [grep -qxF -- https://mirrors.dotsrc.org/ubuntu/ /etc/apt/craft-apt-slow-mirrors.txt]
+2027-01-01T15:02:41.6043085Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/install, Arguments: [install -m 0644 /tmp/tmp.HiH9XSa2AQ/list /etc/apt/craft-apt-mirrors.txt]
+2027-01-01T15:02:41.6043848Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mkdir, Arguments: [mkdir -p /etc/apt/apt.conf.d]
+2027-01-01T15:02:41.6044901Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/gawk, Arguments: [awk -v pattern=^(mirror[+]file:/etc/apt/apt-mirrors[.]txt|https?://(azure[.]archive|([a-z][a-z][.])?archive|security|([a-z][a-z][.])?ports)[.]ubuntu[.]com/ubuntu(-ports)?/?)$ -v list=mirror+file:/etc/apt/craft-apt-mirrors.txt 
+2027-01-01T15:02:41.6045770Z     /^[[:space:]]*(deb|deb-src)[[:space:]]/ || /^URIs:/ {
+2027-01-01T15:02:41.6046043Z       out = ""
+2027-01-01T15:02:41.6046217Z       seen = 0
+2027-01-01T15:02:41.6046399Z       for (i = 1; i <= NF; i++) {
+2027-01-01T15:02:41.6046622Z         field = $i
+2027-01-01T15:02:41.6046809Z         if (field ~ pattern) {
+2027-01-01T15:02:41.6047023Z           if (seen) continue
+2027-01-01T15:02:41.6047228Z           field = list
+2027-01-01T15:02:41.6047421Z           seen = 1
+2027-01-01T15:02:41.6047591Z         }
+2027-01-01T15:02:41.6047760Z         out = out (i > 1 ? " " : "") field
+2027-01-01T15:02:41.6047988Z       }
+2027-01-01T15:02:41.6048146Z       print out
+2027-01-01T15:02:41.6048320Z       next
+2027-01-01T15:02:41.6048475Z     }
+2027-01-01T15:02:41.6048638Z     { print }
+2027-01-01T15:02:41.6048812Z    /etc/apt/sources.list]
+2027-01-01T15:02:41.6049422Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/cmp, Arguments: [cmp -s /tmp/tmp.HiH9XSa2AQ/source /etc/apt/sources.list]
+2027-01-01T15:02:41.6050605Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/gawk, Arguments: [awk -v pattern=^(mirror[+]file:/etc/apt/apt-mirrors[.]txt|https?://(azure[.]archive|([a-z][a-z][.])?archive|security|([a-z][a-z][.])?ports)[.]ubuntu[.]com/ubuntu(-ports)?/?)$ -v list=mirror+file:/etc/apt/craft-apt-mirrors.txt 
+2027-01-01T15:02:41.6051459Z     /^[[:space:]]*(deb|deb-src)[[:space:]]/ || /^URIs:/ {
+2027-01-01T15:02:41.6051707Z       out = ""
+2027-01-01T15:02:41.6051873Z       seen = 0
+2027-01-01T15:02:41.6052047Z       for (i = 1; i <= NF; i++) {
+2027-01-01T15:02:41.6052256Z         field = $i
+2027-01-01T15:02:41.6052441Z         if (field ~ pattern) {
+2027-01-01T15:02:41.6052646Z           if (seen) continue
+2027-01-01T15:02:41.6052951Z           field = list
+2027-01-01T15:02:41.6053136Z           seen = 1
+2027-01-01T15:02:41.6053303Z         }
+2027-01-01T15:02:41.6053506Z         out = out (i > 1 ? " " : "") field
+2027-01-01T15:02:41.6053786Z       }
+2027-01-01T15:02:41.6054009Z       print out
+2027-01-01T15:02:41.6054221Z       next
+2027-01-01T15:02:41.6054435Z     }
+2027-01-01T15:02:41.6054642Z     { print }
+2027-01-01T15:02:41.6054907Z    /etc/apt/sources.list.d/ubuntu.sources]
+2027-01-01T15:02:41.6055627Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/cmp, Arguments: [cmp -s /tmp/tmp.HiH9XSa2AQ/source /etc/apt/sources.list.d/ubuntu.sources]
+2027-01-01T15:02:41.6056307Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/sed, Arguments: [sed s/^/  / /etc/apt/craft-apt-mirrors.txt]
+2027-01-01T15:02:41.6056882Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -rf /tmp/tmp.HiH9XSa2AQ]
+2027-01-01T15:02:41.6058189Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo timeout --kill-after=30 60 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true install -y --no-install-recommends --download-only -- shellcheck desktop-file-utils appstream libxml2-utils python3-yaml]
+2027-01-01T15:02:41.6059653Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.6060963Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/timeout, Arguments: [timeout --kill-after=30 60 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true install -y --no-install-recommends --download-only -- shellcheck desktop-file-utils appstream libxml2-utils python3-yaml]
+2027-01-01T15:02:41.6062754Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/apt-get, Arguments: [apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true install -y --no-install-recommends --download-only -- shellcheck desktop-file-utils appstream libxml2-utils python3-yaml]
+2027-01-01T15:02:41.6064111Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6065151Z Fri, 01 Jan 2027 15:02:26 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6066029Z Fri, 01 Jan 2027 15:02:26 GMT:endpoint called ip address:port 52.252.75.106:80, domain: azure.archive.ubuntu.com., pid: 3113, process: curl, status: 
+2027-01-01T15:02:41.6066703Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/apt/methods/mirror, Arguments: [/usr/lib/apt/methods/mirror+file]
+2027-01-01T15:02:41.6067283Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/bin/ischroot, Arguments: [/usr/bin/ischroot -t]
+2027-01-01T15:02:41.6067856Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/apt/methods/mirror, Arguments: [/usr/lib/apt/methods/mirror+file]
+2027-01-01T15:02:41.6068464Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/apt/methods/file, Arguments: [/usr/lib/apt/methods/file]
+2027-01-01T15:02:41.6069372Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/apt/methods/file, Arguments: [/usr/lib/apt/methods/file]
+2027-01-01T15:02:41.6069977Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/apt/methods/http, Arguments: [/usr/lib/apt/methods/http]
+2027-01-01T15:02:41.6070560Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/apt/methods/http, Arguments: [/usr/lib/apt/methods/http]
+2027-01-01T15:02:41.6071731Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/lib/cargo/bin/sudo, Arguments: [sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true install --no-download -y --no-install-recommends -- shellcheck desktop-file-utils appstream libxml2-utils python3-yaml]
+2027-01-01T15:02:41.6073020Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/sbin/unix_chkpwd, Arguments: [/usr/sbin/unix_chkpwd runner chkexpiry]
+2027-01-01T15:02:41.6074169Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/bin/apt-get, Arguments: [apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o APT::Keep-Downloaded-Packages=true install --no-download -y --no-install-recommends -- shellcheck desktop-file-utils appstream libxml2-utils python3-yaml]
+2027-01-01T15:02:41.6075504Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6076539Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6077418Z Fri, 01 Jan 2027 15:02:27 GMT:endpoint called ip address:port 52.252.75.106:80, domain: azure.archive.ubuntu.com., pid: 3139, process: http, status: 
+2027-01-01T15:02:41.6078046Z Fri, 01 Jan 2027 15:02:27 GMT:sudo process started: Exe: /usr/bin/ischroot, Arguments: [/usr/bin/ischroot -t]
+2027-01-01T15:02:41.6078634Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh -c /usr/sbin/dpkg-preconfigure --apt || true]
+2027-01-01T15:02:41.6079467Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/perl, Arguments: [/usr/bin/perl /usr/sbin/dpkg-preconfigure --apt]
+2027-01-01T15:02:41.6080026Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/locale, Arguments: [locale charmap]
+2027-01-01T15:02:41.6081115Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/lib/apt/apt-extracttemplates, Arguments: [/usr/lib/apt/apt-extracttemplates --tempdir /var/cache/debconf/tmp.ci /var/cache/apt/archives/desktop-file-utils_0.28-1build1_amd64v3.deb /var/cache/apt/archives/libxml2-utils_2.15.2+dfsg-0.1ubuntu0.3_amd64v3.deb]
+2027-01-01T15:02:41.6082451Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6083472Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6084498Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6085500Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --assert-multi-arch]
+2027-01-01T15:02:41.6086617Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --assert-protected-field]
+2027-01-01T15:02:41.6088090Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --status-fd 43 --no-triggers --unpack --auto-deconfigure /var/cache/apt/archives/desktop-file-utils_0.28-1build1_amd64v3.deb /var/cache/apt/archives/libxml2-utils_2.15.2+dfsg-0.1ubuntu0.3_amd64v3.deb]
+2027-01-01T15:02:41.6089673Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- (test -x /usr/lib/needrestart/dpkg-status && /usr/lib/needrestart/dpkg-status || cat > /dev/null)]
+2027-01-01T15:02:41.6090531Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh /usr/lib/needrestart/dpkg-status]
+2027-01-01T15:02:41.6091157Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mkdir, Arguments: [mkdir -p /run/needrestart]
+2027-01-01T15:02:41.6092011Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg-split, Arguments: [dpkg-split -Qao /var/lib/dpkg/reassemble.deb /var/cache/apt/archives/desktop-file-utils_0.28-1build1_amd64v3.deb]
+2027-01-01T15:02:41.6093006Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/dpkg-deb, Arguments: [dpkg-deb --control /var/cache/apt/archives/desktop-file-utils_0.28-1build1_amd64v3.deb /var/lib/dpkg/tmp.ci]
+2027-01-01T15:02:41.6093770Z Fri, 01 Jan 2027 15:02:28 GMT:sudo process started: Exe: /usr/bin/tar, Arguments: [tar -x -f - --warning=no-timestamp]
+2027-01-01T15:02:41.6094499Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg-deb, Arguments: [dpkg-deb --fsys-tarfile /var/cache/apt/archives/desktop-file-utils_0.28-1build1_amd64v3.deb]
+2027-01-01T15:02:41.6095289Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /run/needrestart/unpacked]
+2027-01-01T15:02:41.6095903Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -rf -- /var/lib/dpkg/tmp.ci]
+2027-01-01T15:02:41.6096724Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg-split, Arguments: [dpkg-split -Qao /var/lib/dpkg/reassemble.deb /var/cache/apt/archives/libxml2-utils_2.15.2+dfsg-0.1ubuntu0.3_amd64v3.deb]
+2027-01-01T15:02:41.6097734Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg-deb, Arguments: [dpkg-deb --control /var/cache/apt/archives/libxml2-utils_2.15.2+dfsg-0.1ubuntu0.3_amd64v3.deb /var/lib/dpkg/tmp.ci]
+2027-01-01T15:02:41.6098518Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/tar, Arguments: [tar -x -f - --warning=no-timestamp]
+2027-01-01T15:02:41.6099434Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg-deb, Arguments: [dpkg-deb --fsys-tarfile /var/cache/apt/archives/libxml2-utils_2.15.2+dfsg-0.1ubuntu0.3_amd64v3.deb]
+2027-01-01T15:02:41.6100187Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -rf -- /var/lib/dpkg/tmp.ci]
+2027-01-01T15:02:41.6101337Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --status-fd 43 --configure --pending]
+2027-01-01T15:02:41.6102339Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- (test -x /usr/lib/needrestart/dpkg-status && /usr/lib/needrestart/dpkg-status || cat > /dev/null)]
+2027-01-01T15:02:41.6103181Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh /usr/lib/needrestart/dpkg-status]
+2027-01-01T15:02:41.6103799Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mkdir, Arguments: [mkdir -p /run/needrestart]
+2027-01-01T15:02:41.6104451Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /run/needrestart/unpacked]
+2027-01-01T15:02:41.6105174Z Fri, 01 Jan 2027 15:02:29 GMT:[procmon] audit record fields not parsed: failed to find arg a3, total=2
+2027-01-01T15:02:41.6105765Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/update-desktop-database, Arguments: [update-desktop-database -q]
+2027-01-01T15:02:41.6106604Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh /var/lib/dpkg/info/man-db.postinst triggered /usr/share/man]
+2027-01-01T15:02:41.6107954Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6109883Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6111542Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6114464Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- /usr/bin/test -e /usr/share/dbus-1/system-services/org.freedesktop.PackageKit.service && /usr/bin/test -S /var/run/dbus/system_bus_socket && /usr/bin/test ! -e /run/ostree-booted && /usr/bin/gdbus call --system --dest org.freedesktop.PackageKit --object-path /org/freedesktop/PackageKit --timeout 4 --method org.freedesktop.PackageKit.StateHasChanged cache-update > /dev/null; /bin/echo > /dev/null]
+2027-01-01T15:02:41.6117048Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test -e /usr/share/dbus-1/system-services/org.freedesktop.PackageKit.service]
+2027-01-01T15:02:41.6117904Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test -S /var/run/dbus/system_bus_socket]
+2027-01-01T15:02:41.6118915Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/test, Arguments: [/usr/bin/test ! -e /run/ostree-booted]
+2027-01-01T15:02:41.6120680Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/gdbus, Arguments: [/usr/bin/gdbus call --system --dest org.freedesktop.PackageKit --object-path /org/freedesktop/PackageKit --timeout 4 --method org.freedesktop.PackageKit.StateHasChanged cache-update]
+2027-01-01T15:02:41.6122109Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/echo, Arguments: [/bin/echo]
+2027-01-01T15:02:41.6123166Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- test -x /usr/lib/needrestart/apt-pinvoke && /usr/lib/needrestart/apt-pinvoke -m u || true]
+2027-01-01T15:02:41.6124297Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh /usr/lib/needrestart/apt-pinvoke -m u]
+2027-01-01T15:02:41.6126006Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/dbus-send, Arguments: [dbus-send --system --dest=org.freedesktop.login1 --print-reply /org/freedesktop/login1 org.freedesktop.DBus.Properties.Get string:org.freedesktop.login1.Manager string:PreparingForShutdown]
+2027-01-01T15:02:41.6127686Z Fri, 01 Jan 2027 15:02:29 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -f /run/needrestart/unpacked]
+2027-01-01T15:02:41.6128632Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/systemd-detect-virt, Arguments: [/usr/bin/systemd-detect-virt --vm --quiet]
+2027-01-01T15:02:41.6129931Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/systemd-detect-virt, Arguments: [/usr/bin/systemd-detect-virt --container --quiet]
+2027-01-01T15:02:41.6130926Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/who, Arguments: [who -r]
+2027-01-01T15:02:41.6132031Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/locale, Arguments: [locale charmap]
+2027-01-01T15:02:41.6132937Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/perl, Arguments: [/usr/bin/perl /usr/sbin/needrestart -m u]
+2027-01-01T15:02:41.6133957Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/systemd-detect-virt, Arguments: [/usr/bin/systemd-detect-virt --vm --quiet]
+2027-01-01T15:02:41.6135157Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/systemd-detect-virt, Arguments: [/usr/bin/systemd-detect-virt --container --quiet]
+2027-01-01T15:02:41.6136379Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/who, Arguments: [who -r]
+2027-01-01T15:02:41.6137238Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/python3.14, Arguments: [/usr/bin/python3.14 -]
+2027-01-01T15:02:41.6138085Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/python3.14, Arguments: [/usr/bin/python3.14 -]
+2027-01-01T15:02:41.6138922Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/python3.14, Arguments: [/usr/bin/python3.14 -]
+2027-01-01T15:02:41.6140191Z Fri, 01 Jan 2027 15:02:30 GMT:sudo process started: Exe: /usr/bin/systemctl, Arguments: [systemctl show --property=RefuseManualStop hosted-compute-agent.service]
+2027-01-01T15:02:41.6141877Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [sh -c -- if [ -d /var/lib/update-notifier ]; then touch /var/lib/update-notifier/dpkg-run-stamp; fi; /usr/lib/update-notifier/update-motd-updates-available 2>/dev/null || true]
+2027-01-01T15:02:41.6143388Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/touch, Arguments: [touch /var/lib/update-notifier/dpkg-run-stamp]
+2027-01-01T15:02:41.6144625Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dash, Arguments: [/bin/sh -e /usr/lib/update-notifier/update-motd-updates-available]
+2027-01-01T15:02:41.6145900Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell StateDir Dir::State]
+2027-01-01T15:02:41.6147285Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6148714Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell ListDir Dir::State::Lists]
+2027-01-01T15:02:41.6150262Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6151648Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell DpkgStatus Dir::State::status]
+2027-01-01T15:02:41.6153061Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6154408Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell EtcDir Dir::Etc]
+2027-01-01T15:02:41.6155789Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6157232Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/apt-config, Arguments: [apt-config shell SourceList Dir::Etc::sourcelist]
+2027-01-01T15:02:41.6158672Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6160858Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/find, Arguments: [find /var/lib/apt/lists/ /etc/apt/sources.list //var/lib/dpkg/status -type f -newer /var/lib/update-notifier/updates-available -print -quit]
+2027-01-01T15:02:41.6162442Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/dirname, Arguments: [dirname /var/lib/update-notifier/updates-available]
+2027-01-01T15:02:41.6163687Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/mktemp, Arguments: [mktemp -p /var/lib/update-notifier]
+2027-01-01T15:02:41.6165654Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6168162Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6170810Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --admindir /var/lib/ubuntu-advantage/apt-esm/var/lib/dpkg/ --print-foreign-architectures]
+2027-01-01T15:02:41.6172407Z Fri, 01 Jan 2027 15:02:31 GMT:sudo process started: Exe: /usr/bin/dpkg, Arguments: [/usr/bin/dpkg --force-confdef --force-confold --force-unsafe-io --force-confdef --force-confold --print-foreign-architectures]
+2027-01-01T15:02:41.6173903Z Fri, 01 Jan 2027 15:02:32 GMT:sudo process started: Exe: /usr/bin/gnumv, Arguments: [mv /var/lib/update-notifier/tmp.TzTQhfTGRT /var/lib/update-notifier/updates-available]
+2027-01-01T15:02:41.6175175Z Fri, 01 Jan 2027 15:02:32 GMT:sudo process started: Exe: /usr/lib/cargo/bin/coreutils/chmod, Arguments: [chmod +r /var/lib/update-notifier/updates-available]
+2027-01-01T15:02:41.6176296Z Fri, 01 Jan 2027 15:02:32 GMT:sudo process started: Exe: /usr/bin/gnurm, Arguments: [rm -f /var/lib/update-notifier/tmp.TzTQhfTGRT]
+2027-01-01T15:02:41.6176848Z 
+2027-01-01T15:02:41.6177014Z Fri, 01 Jan 2027 15:02:35 GMT:Refreshing DNS entries
+2027-01-01T15:02:41.6177625Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: archive.ubuntu.com., ip address: 185.125.190.82, TTL: 39
+2027-01-01T15:02:41.6195035Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: github.com., ip address: 140.82.114.3, TTL: 60
+2027-01-01T15:02:41.6195963Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: azure.archive.ubuntu.com., ip address: 52.252.75.106, TTL: 30
+2027-01-01T15:02:41.6196926Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: packages.microsoft.com., ip address: 13.107.246.41, TTL: 42
+2027-01-01T15:02:41.6197778Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: security.ubuntu.com., ip address: 91.189.91.82, TTL: 30
+2027-01-01T15:02:41.6198746Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: productionresultssa19.blob.core.windows.net., ip address: 57.150.190.225, TTL: 30
+2027-01-01T15:02:41.6200022Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: esm.ubuntu.com., ip address: 185.125.190.24, TTL: 30
+2027-01-01T15:02:41.6200988Z Fri, 01 Jan 2027 15:02:35 GMT:domain resolved: results-receiver.actions.githubusercontent.com., ip address: 140.82.114.22, TTL: 30
+2027-01-01T15:02:41.6201636Z 
+2027-01-01T15:02:41.6201796Z Fri, 01 Jan 2027 15:02:40 GMT:post_event called
+2027-01-01T15:02:41.6202072Z 
+2027-01-01T15:02:41.6202175Z status:
+2027-01-01T15:02:41.6202418Z Initialized
+2027-01-01T15:02:41.6202718Z agent.service log:
+2027-01-01T15:02:41.6203849Z Jan 01 15:02:03 runnervmtxfie systemd[1]: /etc/systemd/system/agent.service:9: Standard output type syslog is obsolete, automatically updating to journal. Please update your unit file, and consider removing the setting altogether.
+2027-01-01T15:02:41.6206139Z Jan 01 15:02:03 runnervmtxfie systemd[1]: /etc/systemd/system/agent.service:10: Standard output type syslog is obsolete, automatically updating to journal. Please update your unit file, and consider removing the setting altogether.
+2027-01-01T15:02:41.6207522Z Jan 01 15:02:03 runnervmtxfie systemd[1]: Started agent.service - Agent.
+2027-01-01T15:02:41.6208282Z Jan 01 15:02:03 runnervmtxfie sudo[2153]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2027-01-01T15:02:41.6209526Z Jan 01 15:02:03 runnervmtxfie sudo[2153]: root :  *** ; USER=root ; COMMAND=/usr/bin/systemctl stop systemd-resolved
+2027-01-01T15:02:41.6210340Z Jan 01 15:02:03 runnervmtxfie sudo[2153]: pam_unix(sudo:session): session closed for user root
+2027-01-01T15:02:41.6211320Z Jan 01 15:02:03 runnervmtxfie sudo[2159]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2027-01-01T15:02:41.6212299Z Jan 01 15:02:03 runnervmtxfie sudo[2159]: root :  *** ; USER=root ; COMMAND=/usr/bin/systemctl restart systemd-resolved
+2027-01-01T15:02:41.6213087Z Jan 01 15:02:04 runnervmtxfie sudo[2159]: pam_unix(sudo:session): session closed for user root
+2027-01-01T15:02:41.6213936Z Jan 01 15:02:04 runnervmtxfie sudo[2165]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2027-01-01T15:02:41.6214911Z Jan 01 15:02:04 runnervmtxfie sudo[2165]: root :  *** ; USER=root ; COMMAND=/usr/bin/resolvectl flush-caches
+2027-01-01T15:02:41.6215581Z Jan 01 15:02:04 runnervmtxfie sudo[2165]: pam_unix(sudo:session): session closed for user root
+2027-01-01T15:02:41.6216410Z Jan 01 15:02:04 runnervmtxfie sudo[2169]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2027-01-01T15:02:41.6217210Z Jan 01 15:02:04 runnervmtxfie sudo[2169]: root :  *** ; USER=root ; COMMAND=/usr/bin/systemctl reload docker
+2027-01-01T15:02:41.6217874Z Jan 01 15:02:04 runnervmtxfie sudo[2169]: pam_unix(sudo:session): session closed for user root
+2027-01-01T15:02:41.6218697Z Jan 01 15:02:04 runnervmtxfie sudo[2181]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2027-01-01T15:02:41.6219772Z Jan 01 15:02:04 runnervmtxfie sudo[2181]: root :  *** ; USER=root ; COMMAND=/usr/bin/systemctl daemon-reload
+2027-01-01T15:02:41.6221016Z Jan 01 15:02:04 runnervmtxfie systemd[1]: /etc/systemd/system/agent.service:9: Standard output type syslog is obsolete, automatically updating to journal. Please update your unit file, and consider removing the setting altogether.
+2027-01-01T15:02:41.6222870Z Jan 01 15:02:04 runnervmtxfie systemd[1]: /etc/systemd/system/agent.service:10: Standard output type syslog is obsolete, automatically updating to journal. Please update your unit file, and consider removing the setting altogether.
+2027-01-01T15:02:41.6224125Z Jan 01 15:02:04 runnervmtxfie sudo[2181]: pam_unix(sudo:session): session closed for user root
+2027-01-01T15:02:41.6224924Z Jan 01 15:02:04 runnervmtxfie sudo[2259]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2027-01-01T15:02:41.6225882Z Jan 01 15:02:04 runnervmtxfie sudo[2259]: root :  *** ; USER=root ; COMMAND=/usr/bin/systemctl restart docker
+2027-01-01T15:02:41.6226632Z Jan 01 15:02:04 runnervmtxfie sudo[2259]: pam_unix(sudo:session): session closed for user root
+2027-01-01T15:02:41.6227715Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Fetching custom detection rules module=armour api_url=https://agent.api.stepsecurity.io/v1 repo=astroofficial5-cyber/Astroword
+2027-01-01T15:02:41.6228584Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Custom detection rules evaluator initialized module=armour
+2027-01-01T15:02:41.6229609Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Detection manager started module=detection-manager workers=4 buffer_size=1000
+2027-01-01T15:02:41.6230581Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Selected Armour variant module=armour variant=lsm
+2027-01-01T15:02:41.6231155Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Config module=armour AGENT_PID=2136
+2027-01-01T15:02:41.6231902Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Config module=armour ENFORCE_READ_BLOCK=false
+2027-01-01T15:02:41.6232467Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Config module=armour ENFORCE_WRITE_BLOCK=false
+2027-01-01T15:02:41.6233011Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Config module=armour ENFORCE_KILL_BLOCK=true
+2027-01-01T15:02:41.6233556Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Map size module=armour protected_proc_fs_inodes=2
+2027-01-01T15:02:41.6234273Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Map size module=armour events=16384
+2027-01-01T15:02:41.6234804Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Map size module=armour protected_pids=1
+2027-01-01T15:02:41.6235338Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Map size module=armour protected_pid_inodes=1
+2027-01-01T15:02:41.6235879Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Map size module=armour protected_bpf_ids=9
+2027-01-01T15:02:41.6236412Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Map size module=armour protected_fs_inodes=6
+2027-01-01T15:02:41.6236955Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO ProtectedPids module=armour pids=map[12772:2136]
+2027-01-01T15:02:41.6237523Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO ProtectedBPFIDs module=armour ids="[37 35 31 38 36]"
+2027-01-01T15:02:41.6238141Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO File Info module=armour inoKey="{Device:25 Inode:18437}" path=/proc/1998/mem
+2027-01-01T15:02:41.6238814Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO File Info module=armour inoKey="{Device:25 Inode:21155}" path=/proc/1978/mem
+2027-01-01T15:02:41.6239671Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO File Info module=armour inoKey="{Device:769 Inode:171}" path=/etc/sudoers.d/runner
+2027-01-01T15:02:41.6240358Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO File Info module=armour inoKey="{Device:29 Inode:1299}" path=/etc/resolv.conf
+2027-01-01T15:02:41.6241059Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO File Info module=armour inoKey="{Device:769 Inode:542}" path=/etc/systemd/resolved.conf
+2027-01-01T15:02:41.6241769Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO File Info module=armour inoKey="{Device:769 Inode:342548}" path=/etc/docker/daemon.json
+2027-01-01T15:02:41.6242385Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Protection maps populated module=armour
+2027-01-01T15:02:41.6242914Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Protection maps are freezed module=armour
+2027-01-01T15:02:41.6243424Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Linking completed module=armour
+2027-01-01T15:02:41.6243916Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Armour engaged module=armour
+2027-01-01T15:02:41.6244424Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO RingBuffer created module=armour size=16384
+2027-01-01T15:02:41.6244946Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO Listening for events module=armour
+2027-01-01T15:02:41.6245491Z Jan 01 15:02:05 runnervmtxfie agentservice[2136]: 2027/01/01 15:02:05 INFO [LOCKDOWN] Runner.Worker PID set module=armour pid=1998
+2027-01-01T15:02:41.6245829Z 
+2027-01-01T15:02:41.6302642Z Cleaning up orphan processes
