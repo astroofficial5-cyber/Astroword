@@ -1,48 +1,48 @@
 {
-  "title": "Astroword nightly deep-background icons",
+  "title": "Astroword nightly icons (owner-supplied raster artwork, reused unchanged)",
   "author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "source_commit": null,
   "inputs": [
     {
       "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png",
-      "sha256": "8927e406e70515b7fc154a9eee0aa78ffcbfd2ff74eb4756269d31c58b6249b6",
-      "purpose": "Windows/Linux native256 master"
+      "sha256": "db5274730d36e3c983ce485012d53a73ef59468e81dcf30b3edf7fa06908e338",
+      "purpose": "full-bleed 256 px master (owner-supplied raster, 2027-01-01)"
     },
     {
       "path": "assets/app-icon/wordcraft.ico",
-      "sha256": "7f4474dc336e83e0e16dda57877d81cc2a0f75d0f7145ea7ae97ca106503fb73",
-      "purpose": "nine full-bleed frames, 16-256 px"
+      "sha256": "564fd910f1ac290c2d07758ac8cf557444d1c999d60f88a5c5c6cd71ba339fd2",
+      "purpose": "stable .ico frames 16-256 px; nightly adds 20/40 px by area-average downsample"
     },
     {
       "path": "assets/app-icon/wordcraft.icns",
-      "sha256": "6ce01e600e20def29d3c34e36919ff26f70aaaec93fc22f65911ca2e419fac14",
-      "purpose": "padded macOS frames, 32-1024 px"
+      "sha256": "a926984087aabf2568c752fb82a4c14985f2bb9659e10f84e91d5ca832b4ad12",
+      "purpose": "stable padded macOS frames (TOC container); nightly copies PNG slots frame-for-frame"
     },
     {
       "path": "assets/app-icon/wordcraft-macos-512.png",
-      "sha256": "5a76cd7f060a9a3d3b9ed1376ab746a2a502119f43006918a85abe95f4b690f5",
+      "sha256": "e4ac11babe5a6f1a1fe71641e314ede1c0862ac0111521e3e6b8261d794e26d1",
       "purpose": "padded macOS master (box-filtered down to the 16/32/64 px slots, never upscaled)"
     }
   ],
   "method": {
-    "kind": "derived from the project-owned stable renders by a committed, reproducible script",
+    "kind": "re-derived from the current stable containers by a committed, reproducible script (2027-01-01)",
+    "transform": "Nightly icons reuse the owner-supplied raster artwork unchanged: no palette recolour is applied to raster art. The nine .ico frames, the 256 px PNG and the eleven .icns PNG slots are copied frame-for-frame from the stable containers; missing intermediate .ico sizes (20/40 px) and the small .icns slots (16/32/64 px) are area-average downsamples of the committed masters, never upscaled. The legacy ink/paper/background recolour targeted the retired SVG in assets/app-icon/legacy/ and is kept in git history.",
+    "generator": "packaging/nightly-icons.py",
+    "generator_sha256": "7ccef34dbcbe48420581e2c884fc6c3deaefe1ae386b35f98259f1ff861236fb",
+    "reproduce": "python3 packaging/nightly-icons.py --check",
     "original_palette": {
       "ink": "#0b0b0c",
       "paper": "#efe9dc",
       "background": "#3b5bdb"
     },
-    "nightly_background": "#232c67",
-    "transform": "Decompose every pixel in the stable three-colour palette (ink, paper, background) and rebuild it with the Nightly background, keeping the ink and paper weights, alpha and padding. Clamped and renormalised where an antialiased pixel falls outside the triangle. No crescent, letter or badge.",
-    "generator": "packaging/nightly-icons.py",
-    "generator_sha256": "640d153c2568f4950164ef2e2bf62e58b4b51642bc6ef7090c77cf55d6092c40",
-    "reproduce": "python3 packaging/nightly-icons.py --check"
+    "nightly_background": "#232c67"
   },
   "outputs": {
-    "assets/app-icon/wordcraft-nightly.png": "0db5860315c481358ffb89c53747e8b7ad973d9d06dccbeb1fef709b253b9e61",
-    "assets/app-icon/wordcraft-nightly.ico": "c4a9be4b0af979a6dee9720be93b8e0a5fb5e6b50271e7ba6b2083260ff2c5be",
-    "assets/app-icon/wordcraft-nightly-1024.png": "2b6404aaee1d2df1ba9314f4c6e9630a692df470ba3ff2ef9eb2a0af41f0704d",
-    "assets/app-icon/wordcraft-nightly.icns": "a61f0ca0710e8b4862ddab70004cf10a5a318221f2075ff148f23e1cd98dddf3"
+    "assets/app-icon/wordcraft-nightly.png": "db5274730d36e3c983ce485012d53a73ef59468e81dcf30b3edf7fa06908e338",
+    "assets/app-icon/wordcraft-nightly.ico": "b410b61126a9a342e4268814719071567e868bb784cf11b2688b9ea2dae9ebca",
+    "assets/app-icon/wordcraft-nightly-1024.png": "ca3666e2b67db9004f7b79ca6e440ad122fd301e7f4fdaa631206cbcadc56a72",
+    "assets/app-icon/wordcraft-nightly.icns": "a5cd2320119f2f05103a7802ed41b7e0c67538071cd7de2309ac14a32d140ff5"
   },
   "ico_frame_sizes": [
     16,
@@ -68,5 +68,5 @@
     "ic11": 32,
     "ic12": 64
   },
-  "validation": "Every output is re-derived from the committed inputs by the committed script (--check) and compared by SHA-256; the frames' pixel dimensions and the containers' members are checked while deriving; the foreground and padding were compared visually against the stable renders. Native Explorer/Finder qualification is unrun."
+  "validation": "Every output is re-derived from the committed inputs by the committed script (--check) and compared by SHA-256; frame dimensions and container members are checked while deriving. Native Explorer/Finder qualification is unrun."
 }

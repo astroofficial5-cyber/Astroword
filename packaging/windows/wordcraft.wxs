@@ -33,7 +33,7 @@
     </UI>
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="Astroword">
+      <Directory Id="CraftSuiteFolder" Name="$(var.SuiteFolder)">
         <Directory Id="INSTALLFOLDER" Name="Astroword" />
       </Directory>
     </StandardDirectory>

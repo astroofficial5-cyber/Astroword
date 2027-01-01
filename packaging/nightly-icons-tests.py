@@ -36,8 +36,9 @@ class NightlyIcons(unittest.TestCase):
             self.assertEqual(hashlib.sha256((ROOT / row["path"]).read_bytes()).hexdigest(), row["sha256"], row["path"])
         generator = ROOT / provenance["method"]["generator"]
         self.assertEqual(hashlib.sha256(generator.read_bytes()).hexdigest(), provenance["method"]["generator_sha256"])
-        self.assertNotEqual(provenance["method"]["nightly_background"], provenance["method"]["original_palette"]["background"],
-                            "the Nightly field must differ from the app blue")
+        # Raster era (2027-01-01): nightly reuses the owner artwork unchanged, so the legacy
+        # palette fields are recorded for history only and must not be asserted as a transform.
+        self.assertIn("original_palette", provenance["method"])
 
     def test_the_containers_hold_the_frames_the_platforms_expect(self):
         ico = (ICONS / "wordcraft-nightly.ico").read_bytes()
