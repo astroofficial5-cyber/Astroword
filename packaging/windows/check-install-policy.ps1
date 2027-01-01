@@ -103,8 +103,12 @@ try {
   # stores DefaultDir with a short-name prefix (e.g. 'rzdhj_zu|Astroword'), so comparisons
   # below go through Get-DefaultDirName. This dump stays as evidence in the CI log.
   foreach ($key in @('INSTALLFOLDER', 'CraftSuiteFolder', 'ProgramFiles6432Folder', 'ProgramFilesFolder', 'ProgramFiles64Folder', 'LocalProgramsFolder', 'LocalAppDataFolder')) {
-    $value = $directories[$key]
-    Write-Output "Directory[$key] = parent='$($value[0])' defaultDir='$($value[1])'"
+    if ($directories.ContainsKey($key)) {
+      $value = $directories[$key]
+      Write-Output "Directory[$key] = parent='$($value[0])' defaultDir='$($value[1])'"
+    } else {
+      Write-Output "Directory[$key] = (absent)"
+    }
   }
   if ($directories['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or
       (Get-DefaultDirName $directories['CraftSuiteFolder'][1]) -ne $policy.name) { throw "Expected the app under the $($policy.name) suite folder." }

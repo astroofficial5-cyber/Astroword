@@ -18,8 +18,8 @@ check_alias() {
 
   publish_legacy_appimage_zsync "$appimage" "$work/dist"
   alias_name="$(legacy_appimage_zsync_name "$(basename "$appimage")")"
+  # shellcheck disable=SC2254 -- $legacy_glob below is an intentional glob pattern; quoting it would break the match.
   case "$alias_name" in
-    # shellcheck disable=SC2254 -- $legacy_glob is an intentional glob pattern, do not quote it
     $legacy_glob) ;;
     *) printf 'error: %s does not match legacy glob %s\n' "$alias_name" "$legacy_glob" >&2; exit 1 ;;
   esac
