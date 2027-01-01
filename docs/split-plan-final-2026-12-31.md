@@ -100,3 +100,27 @@
 3. موافقة المستخدم الصريحة على الدمج.
 
 ما فيش دمج قبل الشروط دي كلها.
+
+## ٥. مراجعة قراءة فقط: Release وPrinting وPackaging lint (١ يناير ٢٠٢٧)
+
+على `d2e0004bf`. لا تعديل كود، ولا دمج.
+
+**Release / Git dependencies come from storytold** (run 53125798344)
+- ما فيش annotation ولا سطر خطأ واضح في اللوج؛ الـjob بيفشل في الـstep اللي اسمه نفس اسم الـcheck، والاسم ده بييجي من workflow خارجي (`storytold/craft-common-actions`).
+- `.cargo/config.toml` على الـhead كله مصادر git من storytold (egui، harfbuzz، winit، craft-libs، craft-ai-integrations، vectorcraft، winprint.rs)، بس فيه `[source.crates-io] replace-with = "vendored-sources"`.
+- **فرضية، مش متحقق منها:** الـcheck بيرفض أي `replace-with` أو override على مستوى الـsource مش git من storytold، فيحسب `crates-io` نفسها مخالفة. ماقدرتش أقرأ الـcheck لأن الريبو الخارجي مش متاح للـsession ده.
+- **أصغر إصلاح مقترح (لو الفرضية صح):** اختبار الـcheck على ملف config مُعدّل محليًا؛ ولو بيرفض `crates-io`، يتحط الـvendoring كـ`directory` source بدون `replace-with` على الـcrates-io، أو يتطلب استثناء في الـcheck داخل craft-common-actions (ده بره الريبو ويحتاج RFC).
+
+**Print / gate (macos, windows)** (run 53002679321)
+- الـannotation الحقيقي: `Gate timed out`، الـgate اتوقف بعد تجاوز الـtimeout، والـlog بيقول يشوف مجموعة "Processes running one minute before the gate timeout" ومجموعة "cargo test has been running for over 60 seconds" عشان يعرف الاختبار المعلّق.
+- سطور `dev-codegen-units` و`env: expected KEY=VALUE` و`craft-i18n.rev` تظهر في اللوج كنص سكربت (`'$rev'` مش متوسعة)، فمش متحقق منها كسبب فشل.
+- **السبب الجذري المحتمل:** اختبار معلّق أو بطيء، مش خطأ config. محتاج فحص مجموعة "has been running for over 60 seconds" في اللوج.
+- **أصغر إصلاح مقترح:** نعرف اسم الاختبار المعلّق من الـlog أولاً، وبعدين نقرر (إصلاح الاختبار أو زيادة الـtimeout مع سبب). ممنوع نمسح الاختبار أو نعمل `#[ignore]` (قاعدة 31).
+
+**Packaging lint** (runs 53002679230)
+- **Windows installation policy**: annotation حقيقي: `Expected the app under the Astroword suite folder.` و`Compiled installer policy failed for x64 (exit 1).`
+- **السبب المحتمل:** الـinstaller بيتبني تحت اسم `wordcraft` بينما الـpolicy بتتوقع مجلد `Astroword`. ده متسق مع إعادة التسمية (commit `linux-name` وpackaging names)، بس مش متحقق منه بدون فحص ملفات الـfixtures.
+- **lint / Run packaging lint**: سطور `invalid actionlint-version` و`missing checksum` ظاهرة في اللوج بصيغة سكربت، فمش متحقق منها كسبب. محتاج فحص الـstep نفسه.
+- **أصغر إصلاح مقترح:** تحديث الـexpected folder في الـpolicy ليطابق اسم المجلد الفعلي للـbuild، بعد التأكد من الاسم من الـlog.
+
+**ملاحظة:** الـ`main` الحالي `f1fadb987`، وCI عليه ما اتشغلش بعد. الأرقام دي على `d2e0004bf`.
