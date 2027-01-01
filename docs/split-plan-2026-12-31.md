@@ -98,3 +98,11 @@
 
 - `main` موجود على الـremote (`78b196cc3`)، وده مش «fork بدون main».
 - تعديل الـvendor لـ`xml-1.4.0` ما زال موجوداً على `green-baseline`، والإصلاح الصح على `vendor-versioned-dirs` فقط. لازم ينتقل لأي PR على `main`.
+
+## ملحق تصحيحي 2027-01-01 (حالة محدثة من GitHub مباشرة)
+
+- `origin/main` و`origin/green-baseline` الآن عند `f1fadb98798fff5895cc5c6eb5bec73754507a90` (كوميت الأيقونة الجديدة فوق `d2e0004bf`). الـ`78b196cc3` أصل تاريخي داخل في `main`، فلا قرار رجوع (no rollback).
+- أيقونة `wordcraft.svg` القديمة أُحيلت للتقاعد ونُقلت إلى `assets/app-icon/legacy/wordcraft-page-and-pen.svg` (و`ai.storyteller.wordcraft-scalable.svg`)؛ الأيقونة الحالية من zip المالك `astroword-icon.zip` بتاريخ 2027-01-01، والماستر `astroword-icon-1024.png` (SHA-256 `851b2e9e7d117e17780ae3ad79a30e38d43b393ed633f1b765ee99d9392661d1`). `packaging/icons.sh` يرفض الآن إعادة التوليد.
+- فرع `vendor-versioned-dirs` له unrelated-history ويحتاج إعادة توليد `cargo vendor --versioned-dirs` على الـlock الحالي في PR منفصل لاحق — لا يُدمج في هذه الجولة.
+- أدلة القبول ومسودة ملاحظات الإصدار موجودة في `docs/evidence-2026-12-31/` (REPORT.md، العينة PDF/DOCX للطبقات الثلاث، RELEASE-NOTES-DRAFT.md).
+- هذا الفرع يبقى draft ولا يُدمج في هذه الجولة.
