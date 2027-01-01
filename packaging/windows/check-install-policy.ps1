@@ -87,6 +87,14 @@ try {
   foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) {
     $directories[$row[0]] = @($row[1], $row[2])
   }
+  # Diagnostic (2027-01-01): wordcraft.wxs declares the suite folder via StandardDirectory
+  # (ProgramFiles6432Folder), which WiX may not emit as a Directory-table row. Dump the
+  # folder-relevant rows so the next failure shows the actual compiled shape instead of
+  # guessing. This line is informational; the assertion below is unchanged.
+  foreach ($key in @('INSTALLFOLDER', 'CraftSuiteFolder', 'ProgramFiles6432Folder', 'ProgramFilesFolder', 'ProgramFiles64Folder', 'LocalProgramsFolder', 'LocalAppDataFolder')) {
+    $value = $directories[$key]
+    Write-Output "Directory[$key] = parent='$($value[0])' defaultDir='$($value[1])'"
+  }
   if ($directories['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or
       $directories['CraftSuiteFolder'][1] -ne $policy.name) { throw "Expected the app under the $($policy.name) suite folder." }
   $programs = $directories['CraftSuiteFolder'][0]

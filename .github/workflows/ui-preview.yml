@@ -189,7 +189,7 @@ jobs:
           kill "$APP" 2>/dev/null || true
           echo "== app log (tail) =="; tail -40 /tmp/app.log || true
           echo "== steps =="; cat /tmp/ui-steps.json || true
-          ls -l "$SHOTS" $RUNNER_TEMP/ui-preview.mp4 || true
+          ls -l "$SHOTS" "$RUNNER_TEMP/ui-preview.mp4" || true
       - name: Keep the video
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
