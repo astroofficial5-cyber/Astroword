@@ -54,9 +54,21 @@ fn default_agent_name_matches_product_and_reads_the_legacy_folder() {
     let (roots, problem) = roots_for(&AgentSettings::default(), Some(&current));
     assert!(problem.is_none(), "{problem:?}");
     // AutomationRoots canonicalises its roots (symlinks resolved, e.g. macOS /var -> /private/var
-    // and Windows 8.3 short names), so compare against the canonical form, not the raw temp path.
-    assert_eq!(roots.read_root(), Some(std::fs::canonicalize(&legacy).unwrap().as_path()));
-    assert_eq!(roots.write_root(), Some(std::fs::canonicalize(&current).unwrap().as_path()));
+    // and Windows 8.3 short names) and read_root()/write_root() return the shown form without
+    // Windows' `\\?\` prefix, so compare against the canonical path stripped of that prefix.
+    fn shown(path: &Path) -> PathBuf {
+        let canon = std::fs::canonicalize(path).unwrap();
+        let text = canon.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        match text.strip_prefix(r"\\?\") {
+            Some(rest) => PathBuf::from(rest),
+            None => canon,
+        }
+    }
+    assert_eq!(roots.read_root(), Some(shown(&legacy).as_path()));
+    assert_eq!(roots.write_root(), Some(shown(&current).as_path()));
     let old_file_path = old_file.to_string_lossy();
     assert!(roots.check(&old_file_path, wordcraft_engine::file_access::Access::Read).is_ok());
     assert!(roots.check(&old_file_path, wordcraft_engine::file_access::Access::Write).is_err());
