@@ -227,19 +227,23 @@ fn cmd_i18n_report() -> Result<(), String> {
 /// packages, which builds a dependency two ways and fails with E0050). `nextest` and `libtest`
 /// are the same filter arguments for every package.
 fn test_run(nextest: &[&str], libtest: &[&str]) -> Result<(), String> {
-    let packages = workspace_packages()?;
+    let packages = workspace_package_targets()?;
     let use_nextest = nextest_available();
     if !use_nextest {
         eprintln!("note: cargo-nextest is not installed, running cargo test (cargo install cargo-nextest --locked)");
     }
-    for (i, pkg) in packages.iter().enumerate() {
+    for (i, (pkg, has_lib)) in packages.iter().enumerate() {
         let mut c = cargo();
         let label = format!("({}/{}) {pkg}", i + 1, packages.len());
+        // `--lib` fails with "no library targets found" on binary-only packages
+        // (astroword-min, wordcraft-web, xtask, ...), so pass it only where a
+        // library target exists; `--bins --tests` still cover the rest.
+        let lib_flag: &[&str] = if *has_lib { &["--lib"] } else { &[] };
         if use_nextest {
-            c.args(["nextest", "run", "-p", pkg, "--lib", "--bins", "--tests"]).args(nextest);
+            c.args(["nextest", "run", "-p", pkg]).args(lib_flag).args(["--bins", "--tests"]).args(nextest);
             run(c, &format!("cargo nextest run -p {pkg} {label}"))?;
         } else {
-            c.args(["test", "-p", pkg, "--lib", "--bins", "--tests", "--"]).args(libtest);
+            c.args(["test", "-p", pkg]).args(lib_flag).args(["--bins", "--tests", "--"]).args(libtest);
             run(c, &format!("cargo test -p {pkg} {label}"))?;
         }
     }
@@ -255,6 +259,11 @@ fn cmd_doctest() -> Result<(), String> {
 
 /// The workspace's packages, as `cargo metadata` lists them.
 fn workspace_packages() -> Result<Vec<String>, String> {
+    Ok(workspace_package_targets()?.into_iter().map(|(name, _)| name).collect())
+}
+
+/// The workspace's packages with whether each has a library target, as `cargo metadata` lists them.
+fn workspace_package_targets() -> Result<Vec<(String, bool)>, String> {
     let mut c = cargo();
     c.args(["metadata", "--no-deps", "--format-version", "1"]);
     let out = c.output().map_err(|e| format!("cargo metadata: {e}"))?;
@@ -263,11 +272,22 @@ fn workspace_packages() -> Result<Vec<String>, String> {
     }
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     let packages = v.get("packages").and_then(serde_json::Value::as_array).ok_or("cargo metadata: no packages")?;
-    let names: Vec<String> = packages.iter().filter_map(|p| p.get("name").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
-    if names.is_empty() {
+    let named: Vec<(String, bool)> = packages
+        .iter()
+        .filter_map(|p| {
+            let name = p.get("name").and_then(serde_json::Value::as_str)?.to_string();
+            let has_lib = p.get("targets").and_then(serde_json::Value::as_array).is_some_and(|targets| {
+                targets
+                    .iter()
+                    .any(|t| t.get("kind").and_then(serde_json::Value::as_array).is_some_and(|kinds| kinds.iter().any(|k| k.as_str() == Some("lib"))))
+            });
+            Some((name, has_lib))
+        })
+        .collect();
+    if named.is_empty() {
         return Err("cargo metadata: no packages".into());
     }
-    Ok(names)
+    Ok(named)
 }
 
 /// Clippy, one package at a time. `--workspace` resolves every package's features together, and
