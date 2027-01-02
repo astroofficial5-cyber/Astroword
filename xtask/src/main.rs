@@ -226,6 +226,19 @@ fn cmd_i18n_report() -> Result<(), String> {
 /// A test run over one package at a time (see `cmd_clippy`: `--workspace` unifies features across
 /// packages, which builds a dependency two ways and fails with E0050). `nextest` and `libtest`
 /// are the same filter arguments for every package.
+/// The `cargo nextest run` arguments for one package. `--lib` only where a library target
+/// exists (see `test_run`), and `--no-tests` so a package with no test targets at all
+/// (astroword-min) does not fail with nextest's exit 4 "no tests to run".
+fn nextest_run_args<'a>(pkg: &'a str, has_lib: bool, nextest: &'a [&'a str]) -> Vec<&'a str> {
+    let mut args = vec!["nextest", "run", "-p", pkg];
+    if has_lib {
+        args.push("--lib");
+    }
+    args.extend(["--bins", "--tests", "--no-tests"]);
+    args.extend_from_slice(nextest);
+    args
+}
+
 fn test_run(nextest: &[&str], libtest: &[&str]) -> Result<(), String> {
     let packages = workspace_package_targets()?;
     let use_nextest = nextest_available();
@@ -240,7 +253,7 @@ fn test_run(nextest: &[&str], libtest: &[&str]) -> Result<(), String> {
         // library target exists; `--bins --tests` still cover the rest.
         let lib_flag: &[&str] = if *has_lib { &["--lib"] } else { &[] };
         if use_nextest {
-            c.args(["nextest", "run", "-p", pkg]).args(lib_flag).args(["--bins", "--tests"]).args(nextest);
+            c.args(nextest_run_args(pkg, *has_lib, nextest));
             run(c, &format!("cargo nextest run -p {pkg} {label}"))?;
         } else {
             c.args(["test", "-p", pkg]).args(lib_flag).args(["--bins", "--tests", "--"]).args(libtest);
@@ -383,6 +396,19 @@ Tests that use a corpus skip cleanly when it is absent.
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The nextest invocation must carry `--no-tests`: binary-only packages with no
+    /// test targets (astroword-min) make nextest exit 4 otherwise, while libtest
+    /// exits 0 for the same package.
+    #[test]
+    fn nextest_run_allows_packages_without_any_tests() {
+        let args = nextest_run_args("astroword-min", false, &["-E", "not (test(x))"]);
+        assert!(args.contains(&"--no-tests"), "nextest args must include --no-tests: {args:?}");
+        assert!(!args.contains(&"--lib"), "binary-only package must not get --lib: {args:?}");
+        let with_lib = nextest_run_args("wordcraft-doc", true, &[]);
+        assert!(with_lib.contains(&"--lib"), "library package must keep --lib: {with_lib:?}");
+        assert!(with_lib.contains(&"--no-tests"), "library package also keeps --no-tests: {with_lib:?}");
+    }
 
     #[test]
     fn wasm_summary_lists_only_crates_with_checked_test_targets() {
