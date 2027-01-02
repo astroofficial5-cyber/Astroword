@@ -68,7 +68,9 @@ fn scratch(name: &str) -> std::path::PathBuf {
 
 fn cli(env: &str, cmds: &[String]) -> std::process::Output {
     let mut run = Command::new(std::env::var("CARGO_BIN_EXE_wordcraft-cli").expect("CARGO_BIN_EXE_wordcraft-cli is set by cargo test"));
-    run.arg("run").env("SOURCE_DATE_EPOCH", env);
+    // A tracked change's `w:date` is the local wall-clock time with a `Z` (#6851), so this
+    // comparison against `now_iso` (UTC) only holds at UTC: pin the child to UTC.
+    run.arg("run").env("SOURCE_DATE_EPOCH", env).env("TZ", "UTC");
     for c in cmds {
         run.arg("--cmd").arg(c);
     }
