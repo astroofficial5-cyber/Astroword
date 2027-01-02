@@ -1,0 +1,24 @@
+=== CI on 3ddaaf8b9 (run 53201197478): FAIL test astroword-min (18/22), exit 101 no library targets ===
+2027-01-01T22:25:49.4446919Z CI summary:
+2027-01-01T22:25:49.4447259Z   ok    fmt
+2027-01-01T22:25:49.4447574Z   ok    clippy
+2027-01-01T22:25:49.4448051Z   FAIL  test: cargo nextest run -p astroword-min (18/22) astroword-min: exited with exit status: 101
+2027-01-01T22:25:49.4448650Z   skip  i18n-report
+2027-01-01T22:25:49.4448946Z   skip  language
+
+=== CI on 1a4433402 (run 53224385546): FAIL test astroword-min (18/22), nextest exit 4 no tests to run ===
+────────────
+[33;1m     Summary[0m [   0.000s] [1m0[0m tests run: [1m0[0m [32;1mpassed[0m, [1m0[0m [33;1mskipped[0m
+[31;1merror[0m: no tests to run
+(hint: use `--no-tests` to customize)
+error: ci failed at `test`
+  FAIL  test: cargo nextest run -p astroword-min (18/22) astroword-min: exited with exit status: 4
+
+=== CI on e05400097 (run 53234648293): FAIL test bookkit (1/22), exit 2 bare --no-tests ===
+$ cargo nextest run -p bookkit (1/22) bookkit
+error: a value is required for '--no-tests <ACTION>' but none was supplied
+  [possible values: auto, pass, warn, fail]
+
+
+=== CI on ab2670eea (run 53238674006): completed/success ===
+gate/gate (ubuntu-24.04) job 164868582251 completed success; Windows x64 53238672066 success; SonarCloud 53238674117 success
