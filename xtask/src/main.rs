@@ -227,14 +227,14 @@ fn cmd_i18n_report() -> Result<(), String> {
 /// packages, which builds a dependency two ways and fails with E0050). `nextest` and `libtest`
 /// are the same filter arguments for every package.
 /// The `cargo nextest run` arguments for one package. `--lib` only where a library target
-/// exists (see `test_run`), and `--no-tests` so a package with no test targets at all
+/// exists (see `test_run`), and `--no-tests=pass` so a package with no test targets at all
 /// (astroword-min) does not fail with nextest's exit 4 "no tests to run".
 fn nextest_run_args<'a>(pkg: &'a str, has_lib: bool, nextest: &'a [&'a str]) -> Vec<&'a str> {
     let mut args = vec!["nextest", "run", "-p", pkg];
     if has_lib {
         args.push("--lib");
     }
-    args.extend(["--bins", "--tests", "--no-tests"]);
+    args.extend(["--bins", "--tests", "--no-tests=pass"]);
     args.extend_from_slice(nextest);
     args
 }
@@ -399,15 +399,16 @@ mod tests {
 
     /// The nextest invocation must carry `--no-tests`: binary-only packages with no
     /// test targets (astroword-min) make nextest exit 4 otherwise, while libtest
-    /// exits 0 for the same package.
+    /// exits 0 for the same package. The flag needs an explicit action in current
+    /// nextest (`--no-tests=pass`); a bare `--no-tests` is a usage error (exit 2).
     #[test]
     fn nextest_run_allows_packages_without_any_tests() {
         let args = nextest_run_args("astroword-min", false, &["-E", "not (test(x))"]);
-        assert!(args.contains(&"--no-tests"), "nextest args must include --no-tests: {args:?}");
+        assert!(args.contains(&"--no-tests=pass"), "nextest args must include --no-tests=pass: {args:?}");
         assert!(!args.contains(&"--lib"), "binary-only package must not get --lib: {args:?}");
         let with_lib = nextest_run_args("wordcraft-doc", true, &[]);
         assert!(with_lib.contains(&"--lib"), "library package must keep --lib: {with_lib:?}");
-        assert!(with_lib.contains(&"--no-tests"), "library package also keeps --no-tests: {with_lib:?}");
+        assert!(with_lib.contains(&"--no-tests=pass"), "library package also keeps --no-tests=pass: {with_lib:?}");
     }
 
     #[test]
