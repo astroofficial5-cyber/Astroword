@@ -124,3 +124,20 @@
 - **أصغر إصلاح مقترح:** تحديث الـexpected folder في الـpolicy ليطابق اسم المجلد الفعلي للـbuild، بعد التأكد من الاسم من الـlog.
 
 **ملاحظة:** الـ`main` الحالي `f1fadb987`، وCI عليه ما اتشغلش بعد. الأرقام دي على `d2e0004bf`.
+
+## ٦. الحالة النهائية (٢ يناير ٢٠٢٧، تحقق من GitHub)
+
+- `main` = `ab2670eea` (الهاش النهائي). `78b196cc3` أصل داخل `main` (تم التحقق بعد `--unshallow`).
+- CI `53238674006` على `ab2670eea`: **success** (gate ubuntu نجح، والباقي skipped حسب الـworkflow).
+- Windows x64 (unsigned) run `53238672066` على `ab2670eea`: **success**، وله artifact `astroword-windows-x86_64-unsigned` (110435577 bytes). حجم الـzip في المسودة (110435287) مختلف، ومحتاج يتأكد إن الفرق بسبب الـwrapping بتاع الـartifact وإلا يتصحح.
+- SonarCloud `53238674117` على `ab2670eea`: **success**.
+- Release: **لم يشتغل بعد على `ab2670eea`**؛ آخر فشل على `d2e0004bf` (`53125798344`).
+- PR #1: draft، مفتوح، غير مدموج.
+- Releases منشورة على الريموت: `nightly-2026-12-09` و`astroword-v0.20.1-nightly.20261209.4` (pre-release). `v0.20.1` محلي فقط، ولا يوجد GitHub Release لـ`v0.20.1`.
+
+### فشل Release وسبب رفض `replace-with` (قراءة فقط)
+
+- الفحص خارجي في `storytold/craft-common-actions` (`release.yml` بيستدعي workflow من هناك). مش قادر أقرأ كوده من الـsession ده، فالسبب **مش متحقق منه بالكامل**.
+- `.cargo/config.toml` على `main` فيه `[source.crates-io] replace-with = "vendored-sources"`، وكل مصادر git فيه من storytold.
+- **السبب المرجّح:** الفحص بيرفض أي override على `crates-io` بـ`replace-with`، حتى لو كل مصادر git من storytold.
+- **أصغر حل:** لازم نشوف نص الفحص أولاً. لو بيسمح باستثناء، نضيفه في `craft-common-actions` بـRFC. إزالة `replace-with` **تكسر البناء offline** للـvendored، فمش حل مقبول.
