@@ -1,0 +1,7 @@
+=== git diff --check ===
+DIFFCHECK_OK
+=== cargo xtask assets ===
+    Finished `dev` profile [optimized + debuginfo] target(s) in 2.31s
+     Running `target/debug/xtask assets`
+assets: all 1547 asset files attributed in ATTRIBUTION.md
+assets_exit=0

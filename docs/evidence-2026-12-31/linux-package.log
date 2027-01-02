@@ -1,0 +1,10 @@
+nohup: ignoring input
+==> Astroword 0.20.1 for Linux aarch64 (tar, channel=stable)
+   Compiling wordcraft-ui-egui v0.20.1 (/workspace/Astroword/crates/ui-egui)
+   Compiling wordcraft v0.20.1 (/workspace/Astroword/apps/wordcraft)
+    Finished `release` profile [optimized] target(s) in 28m 23s
+wrote /workspace/Astroword/dist/release/astroword-0.20.1-linux-aarch64.tar.gz
+wordcraft-cli 0.20.1
+==> done
+total 93M
+-rw-r--r-- 1 ubuntu ubuntu 93M Jan  1 16:54 astroword-0.20.1-linux-aarch64.tar.gz
