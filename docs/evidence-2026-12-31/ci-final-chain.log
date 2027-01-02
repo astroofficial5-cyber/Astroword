@@ -22,3 +22,12 @@ error: a value is required for '--no-tests <ACTION>' but none was supplied
 
 === CI on ab2670eea (run 53238674006): completed/success ===
 gate/gate (ubuntu-24.04) job 164868582251 completed success; Windows x64 53238672066 success; SonarCloud 53238674117 success
+
+=== Final hash ab2670eea45f8594dfc7b2eb94a89de41b55d58b — real runs (2027-01-02) ===
+CI 53238674006 completed/success (gate/gate ubuntu-24.04 job 164868582251).
+Windows x64 (unsigned) 53238672066 completed/success; artifact astroword-windows-x86_64-unsigned 18442849760 = 110435577 bytes container wrapping one inner zip of 110435287 bytes (SHA-256 24f2fa93b850c9ecec69a005253d8c5bb9af8ebd9355fb0f13810d47dbf96dc5); 290-byte difference is container overhead.
+SonarCloud 53238674117 completed/success.
+Packaging lint 53273259149 completed/success on ab2670eea.
+Printing 53273257263 completed/success on attempt 3: attempt 1 Windows gate 164978654462 + lint 164978654048 success, macOS jobs cancelled after 15 min with no runner assigned; attempt 2 Windows gate 164992594685 + macOS lint 164992594481 success, macOS gate 164992594631 cancelled the same way; attempt 3 macOS gate 165009180560 completed/success. No code change was needed — both cancellations were runner provisioning, reproduced as identical 15-minute queued cancellations with no steps run.
+Linux smoke on the exact tarball: wordcraft-cli --version -> "wordcraft-cli 0.20.1".
+Release (scheduled dry-run) 53280365934 on ab2670eea: completed/failure at job "Git dependencies come from storytold" (165002106916), log line: ".cargo/config.toml replaces, patches or overrides a source" — the external git-sources check, verbatim. All build jobs skipped. This is the documented owner-decision blocker; nothing was changed for it.
